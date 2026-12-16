@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In the room</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html" aria-current="page">In the room</a></nav>
+</div></header>
+<main class="wrap">
+<h1>What to say in the room</h1>
+<p class="lede">One page, read on the way in. Every claim here is something the repo backs, and every number came from a run on the laptop.</p>
+
+<h2>The first twenty seconds</h2>
+<p>"I build content pipelines: pages in, finished video out, with a checker and a budget in the middle. I brought one - seventeen briefs through an eight-stage video pipeline with QC, retries and a per-item cost ceiling, plus the retrieval and agent layers underneath. I can draw any part of it on the board."</p>
+<p>Then stop talking and let them pick. They will pick the pipeline.</p>
+
+<h2>The 10,000-video answer, spoken</h2>
+<p>Five sentences. Say them in this order, and do not add a sixth until they ask.</p>
+<ol>
+  <li>"Ten thousand is a queue problem, not a model problem. The unit of work is one brief per product page, written to a file, so the run is countable and resumable after a crash."</li>
+  <li>"Every item goes through the same stages: constraints, script, presenter, shots, subtitles, render, QC. Each stage is separately cacheable, so a retry re-pays only for what actually changed."</li>
+  <li>"Money is a ledger, not a prompt. Every stage charges before it runs, and a charge that would cross the item's ceiling escalates that item instead of overspending the batch."</li>
+  <li>"QC states its criteria in code and every issue names its repair, so the retry loop is bounded at three attempts and then a human sees it, with the reasons attached."</li>
+  <li>"Throughput is workers times stages. The bottleneck is the render farm, and the biggest lever is the first-pass rate, because every retry is a render you pay for twice."</li>
+</ol>
+
+<h2>If they ask about cost, draw this</h2>
+<figure class="diagram"><svg class="dg dg-bars" viewBox="0 0 420 186" role="img" aria-label="Cost of one video by line item: presenter 600, render 28.60, subtitles 0.13, tokens 0.02" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><text class="dg-rl" x="4" y="39.0">Presenter, day rate / 20</text><path class="dg-box" d="M153.2,25.3 Q236.8,25.5 320.5,25.3 Q324.5,25.3 324.5,29.3 Q324.1,36.0 324.5,42.8 Q324.5,46.8 320.5,46.8 Q236.8,45.6 153.2,46.8 Q149.2,46.8 149.2,42.8 Q150.0,36.0 149.2,29.3 Q149.2,25.3 153.2,25.3 Z" fill="#1f5f4f" stroke="#1f5f4f"/><text class="dg-rv" x="416" y="40.0" style="text-anchor:end">INR 600.00</text></g><g class="dg-node"><text class="dg-rl" x="4" y="69.0">Render, 26 seconds</text><path class="dg-box" d="M152.3,55.7 Q154.2,56.5 156.0,55.7 Q158.1,55.7 158.1,57.8 Q157.4,65.5 158.1,73.3 Q158.1,75.3 156.0,75.3 Q154.2,74.8 152.3,75.3 Q150.3,75.3 150.3,73.3 Q150.6,65.5 150.3,57.8 Q150.3,55.7 152.3,55.7 Z" fill="#9db3ac" stroke="#9db3ac"/><text class="dg-rv" x="416" y="70.0" style="text-anchor:end">INR 28.60</text></g><g class="dg-node"><text class="dg-rl" x="4" y="99.0">Subtitles</text><path class="dg-box" d="M150.8,85.2 Q150.9,84.6 151.0,85.2 Q151.5,85.2 151.5,85.7 Q151.0,95.6 151.5,105.6 Q151.5,106.1 151.0,106.1 Q150.9,106.7 150.8,106.1 Q150.3,106.1 150.3,105.6 Q150.5,95.6 150.3,85.7 Q150.3,85.2 150.8,85.2 Z" fill="#9db3ac" stroke="#9db3ac"/><text class="dg-rv" x="416" y="100.0" style="text-anchor:end">INR 0.13</text></g><g class="dg-node"><text class="dg-rl" x="4" y="129.0">Script tokens</text><path class="dg-box" d="M150.3,116.3 Q150.5,117.3 150.6,116.3 Q151.1,116.3 151.1,116.8 Q151.7,126.2 151.1,135.6 Q151.1,136.1 150.6,136.1 Q150.5,135.2 150.3,136.1 Q149.8,136.1 149.8,135.6 Q150.5,126.2 149.8,116.8 Q149.8,116.3 150.3,116.3 Z" fill="#9db3ac" stroke="#9db3ac"/><text class="dg-rv" x="416" y="130.0" style="text-anchor:end">INR 0.02</text></g><text class="dg-label" x="4" y="158.0" style="text-anchor:start">One 26-second item: INR 628.75 of a 900 ceiling.</text><text class="dg-label" x="4" y="172.0" style="text-anchor:start">The model is 0.003% of it.</text></svg><figcaption>Bars are to scale, from the real run. The presenter is the cost; the model is a rounding error.</figcaption></figure>
+<p>The line that lands: <strong>"the model is three thousandths of one percent of a video, so anyone optimising prompts to save money is optimising the wrong line item. The money is presenter days, render time and human review."</strong></p>
+<p>Then the second half: at a first-pass rate of 0.529 with 1.62 attempts per item you pay for 1.62 renders per shipped video. Getting first-pass to 0.8 cuts roughly a third of the render bill on the same batch. That is the engineering work, and it is measurable.</p>
+
+<h2>If they ask about RAG</h2>
+<p>Do not describe the happy path. Name one failure per stage, in order, because that is what a debugging question is really testing:</p>
+<ul>
+  <li><strong>Question:</strong> the words share no vocabulary with the documents.</li>
+  <li><strong>Embed:</strong> the question is really two questions in one vector.</li>
+  <li><strong>Vector search:</strong> the fact is split across a chunk boundary.</li>
+  <li><strong>Rerank:</strong> the ranker prefers wording over meaning.</li>
+  <li><strong>Context:</strong> the middle of a long prompt gets dropped.</li>
+  <li><strong>Answer:</strong> fluent sentence, nothing in the chunks supports it.</li>
+  <li><strong>Citation check:</strong> the id exists, the sentence is not in it.</li>
+</ul>
+<p>Measured on 30 questions: recall@1 0.926, MRR 0.951, nDCG 0.963, faithfulness 1.000 with the cross-encoder. Without the optional model download: 0.741 recall@1. Say both numbers; the second one is why the interface exists.</p>
+
+<h2>If they ask about agents</h2>
+<p>"An agent is a loop with tools and a cap. The cap is the design: six steps, then it answers with what it has and says it ran out. Every tool returns an error string instead of raising, because one bad tool call should not take the run down. Anything that mutates state pauses for approval."</p>
+<p>If they ask what the framework is for: "LangChain for tool schemas, LangGraph for state, checkpointing and the approval interrupt. I also wrote the same loop without either, in about 150 lines, because that is how I know which parts are earning their keep."</p>
+
+<h2>Python, because they opened with it last time</h2>
+<div class="card">
+<h3>Mutable default arguments</h3>
+<p><code>def add(item, bucket=[])</code> creates the list once, when the function is defined, and every call shares it. The fix is a <code>None</code> sentinel, not a shorter default. This is the one they will ask, so have the sentence ready: "the default is evaluated at def time and stored on the function object, so it is shared mutable state."</p>
+</div>
+<div class="card">
+<h3>The next four they usually follow with</h3>
+<ul>
+  <li><code>is</code> versus <code>==</code>: identity versus equality, and why small ints and interned strings lie to you.</li>
+  <li>Late binding in closures: every lambda in a loop sees the last value.</li>
+  <li>Generators versus lists: memory, and the fact that a generator is consumed once.</li>
+  <li>Threads versus processes for the batch runner: the GIL makes threads right for IO and wrong for CPU.</li>
+</ul>
+</div>
+
+<h2>Numbers to have ready</h2>
+<table>
+  <tr><th>Question</th><th>Number</th></tr>
+  <tr><td>First-pass QC rate, 17 briefs</td><td>0.529</td></tr>
+  <tr><td>After retries</td><td>0.647</td></tr>
+  <tr><td>Attempts per item</td><td>1.62</td></tr>
+  <tr><td>Cost per shipped item</td><td>INR 805.37</td></tr>
+  <tr><td>Batch spend against the ceiling</td><td>INR 8,859.10 of INR 14,700</td></tr>
+  <tr><td>Recall@1 with the cross-encoder</td><td>0.926</td></tr>
+  <tr><td>Faithfulness, 30 questions</td><td>1.000</td></tr>
+</table>
+
+<h2>Three questions to ask them</h2>
+<ol>
+  <li>"How much of a client's pipeline is genuinely bespoke, and how much is a template with different constraints?" The answer tells you whether the job is platform work or services work.</li>
+  <li>"Where does human review sit today, and what is the overturn rate?" If they do not know the number, that is the first thing worth building.</li>
+  <li>"What does a video cost you now, and what would halve it?" It puts you in the cost conversation as an engineer rather than a candidate.</li>
+</ol>
+
+<h2>What not to claim</h2>
+<p>No production experience with Veo, ComfyUI or a GPU farm. Say what is true: the renderer is an interface with a stub implementation, the accounting and the QC are real, and swapping in a provider is one class. That answer is stronger than a vague one, and it is the one they can check.</p>
+
+<div class="sixty">
+  <p class="eyebrow">If you only remember one thing</p>
+  <p>Every stage in this pipeline is bounded and accounted for: the loop has a step cap, the retry has an attempt cap, the spend has a ceiling, and the checker names the repair. Bounded, accounted, resumable - say those three words and then show the code that proves each one.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

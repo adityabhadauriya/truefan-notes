@@ -24,7 +24,8 @@
 <a href="python.html">Python</a>
 <a href="questions.html">Questions</a>
 <a href="cards.html">60-second cards</a>
-<a href="demo.html">Demo</a></nav>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></nav>
 </div></header>
 <main class="wrap">
 <h1>LangChain</h1>
@@ -141,7 +142,7 @@ chain = ChatPromptTemplate.from_messages([
   <li><strong>When you cannot afford the debugging cost.</strong> A stack trace through five runnables is a bad place to be at 2 a.m.</li>
   <li><strong>When the abstraction hides the quality lever.</strong> A retriever that hides the fusion weights hides the thing you are paid to tune.</li>
 </ul>
-<h2>Two files without the framework</h2>
+<h2 id="lessons">Two files without the framework</h2>
 <p>The fastest way to show you understand a framework is to build the same thing without it. Both files are in the repo under <code>lessons/</code>, run offline with the standard library only, and print their own reasoning.</p>
 <p><code>lessons/minimal_rag.py</code> is chunk, embed, search, prompt, answer, citation check in under 150 lines. The agent loop is shorter than the code around it:</p>
 <figure class="code"><figcaption>lessons/minimal_agent.py:120</figcaption><pre><code>    for step in range(1, MAX_STEPS + 1):

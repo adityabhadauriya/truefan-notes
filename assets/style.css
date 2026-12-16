@@ -155,3 +155,14 @@ figure.diagram figcaption {
   .dg .dg-edge, .dg .dg-loop { animation: none; }
   .typing::after { animation: none; }
 }
+
+/* The cost bars grow from the left when their diagram lights up, so the eye
+   reads the proportion instead of the numbers. */
+.dg .dg-rl { font-size: 11px; fill: var(--ink); }
+.dg .dg-rv { font-size: 11px; fill: var(--muted); font-weight: 600; }
+.dg-bars .dg-node .dg-box { transform-box: fill-box; transform-origin: left center; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+.js .dg-bars .dg-node:not(.is-lit) .dg-box { transform: scaleX(0.02); }
+@media (prefers-reduced-motion: reduce) {
+  .js .dg-bars .dg-node:not(.is-lit) .dg-box { transform: none; }
+  .dg-bars .dg-node .dg-box { transition: none; }
+}

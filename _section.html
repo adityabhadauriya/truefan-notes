@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>section check</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head><body><h2 id="lessons">Two files without the framework</h2>
+<p>The fastest way to show you understand a framework is to build the same thing without it. Both files are in the repo under <code>lessons/</code>, run offline with the standard library only, and print their own reasoning.</p>
+<p><code>lessons/minimal_rag.py</code> is chunk, embed, search, prompt, answer, citation check in under 150 lines. The agent loop is shorter than the code around it:</p>
+<figure class="code"><figcaption>lessons/minimal_agent.py:120</figcaption><pre><code>    for step in range(1, MAX_STEPS + 1):
+        action = choose(question, observations, step)
+        if &quot;answer&quot; in action:
+            trace.append(f&quot;{step}. answer&quot;)
+            answer = action[&quot;answer&quot;]
+            break
+        name, args = action.get(&quot;tool&quot;), action.get(&quot;args&quot;, {})
+        if name not in TOOLS:
+            trace.append(f&quot;{step}. refused unknown tool {name!r}&quot;)
+            continue
+        try:
+            result = TOOLS[name][&quot;run&quot;](**args)
+        except Exception as exc:                     # a tool that throws is data, not a crash
+            result = f&quot;error: {exc}&quot;</code></pre></figure>
+<p><code>lessons/minimal_agent.py</code> has two tools, a step cap of six, and a trace line per step. The cap is the point: an agent without one is a loop that spends money until something else stops it. When the cap is hit the file says so and answers with what it has, which is what a production agent should do too.</p>
+<p>Being fair to the framework: durable state across a crash, a human approving a tool call mid-run, and parallel branches with their own traces are real work to build by hand. This project uses LangGraph for exactly those three, and writes the loop, the tools and the guards itself.</p>
+
+</body></html>
