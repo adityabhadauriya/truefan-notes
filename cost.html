@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cost and budget</title>
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <nav><a href="index.html">Start here</a>
@@ -30,26 +32,26 @@
 
 <h2>The ledger</h2>
 <p>Every stage charges before it runs. A charge that would cross the ceiling raises <code>BudgetExceeded</code>, and the runner turns that into an escalation with the stage that refused. There is no path where a render happens and the cost is discovered afterwards.</p>
-<figure class="code"><figcaption>src/contentcopilot/pipeline/cost.py:37</figcaption><pre><code>class Ledger:
+<figure class="code"><figcaption>src/contentcopilot/pipeline/cost.py:45</figcaption><pre><code>class Ledger:
     item_id: str
     ceiling_inr: int
     rates: Rates = field(default_factory=Rates)
-    spent_inr: int = 0
+    spent_paise: int = 0
     lines: list[tuple[str, int]] = field(default_factory=list)
 
-    def charge(self, stage: str, amount: int) -&gt; int:
-        projected = self.spent_inr + amount
-        if projected &gt; self.ceiling_inr:
-            raise BudgetExceeded(self.item_id, projected, self.ceiling_inr, stage)
-        self.spent_inr = projected
-        self.lines.append((stage, amount))
-        return self.spent_inr
+    @property
+    def ceiling_paise(self) -&gt; int:
+        return int(self.ceiling_inr * 100)
 
-    def charge_llm(self, stage: str, input_tokens: int, output_tokens: int) -&gt; int:
-        amount = round(
-            input_tokens / 1000 * self.rates.per_1k_input_tokens
-            + output_tokens / 1000 * self.rates.per_1k_output_tokens
-        )</code></pre></figure>
+    @property
+    def spent_inr(self) -&gt; float:
+        return round(self.spent_paise / 100, 2)
+
+    def charge(self, stage: str, paise: int) -&gt; int:
+        paise = int(round(paise))
+        projected = self.spent_paise + paise
+        if projected &gt; self.ceiling_paise:
+            raise BudgetExceeded(self.item_id, projected, self.ceiling_paise, stage)</code></pre></figure>
 <p>Amounts are integers in rupees. Floats in money are a rounding argument waiting to happen, and a sub-rupee token charge is still charged one rupee so that "cost per item" cannot silently round to zero on a small batch.</p>
 
 <h2>The model, stated plainly</h2>
@@ -62,13 +64,14 @@
   <tr><td>Presenter</td><td>day rate / 20</td><td>A presenter is booked by the day, not by the video</td></tr>
 </table>
 <p>Those rates are assumptions, and they are in one frozen dataclass so a wrong assumption is one edit rather than an archaeology exercise.</p>
-<figure class="code"><figcaption>src/contentcopilot/pipeline/cost.py:27</figcaption><pre><code>class Rates:
-    &quot;&quot;&quot;Assumptions, all in INR. Change these and the numbers move; that is the point.&quot;&quot;&quot;
-    per_1k_input_tokens: float = 0.02
-    per_1k_output_tokens: float = 0.08
-    render_per_second: float = 1.10      # GPU time for a 1080x1920 render
+<figure class="code"><figcaption>src/contentcopilot/pipeline/cost.py:34</figcaption><pre><code>class Rates:
+    &quot;&quot;&quot;Assumptions, in INR. Change these and the numbers move; that is the point.&quot;&quot;&quot;
+    # model: gpt-6-luna, $0.10/1M in and $0.50/1M out at 85 INR/USD
+    per_1k_input_tokens: float = 0.0085
+    per_1k_output_tokens: float = 0.0425
+    # render: GPU time for a 1080x1920 render, an assumption of this project
+    render_per_second: float = 1.10
     subtitle_per_minute: float = 0.30
-    retry_overhead_pct: float = 0.35     # a retry re-runs the script and the render
 
 
 @dataclass
@@ -76,8 +79,7 @@ class Ledger:
     item_id: str
     ceiling_inr: int
     rates: Rates = field(default_factory=Rates)
-    spent_inr: int = 0
-    lines: list[tuple[str, int]] = field(default_factory=list)</code></pre></figure>
+    spent_paise: int = 0</code></pre></figure>
 
 <h2>What the numbers actually say</h2>
 <p>A 30-second item costs about INR 600 to 850 in this model, and the split is the interesting part: presenter share 600, render 33, subtitles under 1, tokens 1 or 2. <strong>The model is roughly 0.3% of the cost of a video.</strong> Teams routinely optimise the prompt and ignore the render farm and the human in the loop, which is where the money is.</p>

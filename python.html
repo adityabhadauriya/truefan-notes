@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Python</title>
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <nav><a href="index.html">Start here</a>
@@ -95,7 +97,7 @@ funcs = [lambda i=i: i for i in range(3)] # [0, 1, 2]</code></pre>
 
 <h2>Shallow versus deep copy</h2>
 <p><strong><code>copy.copy</code> copies the outer container, not the objects inside it.</strong> A shallow copy of a list of dicts shares the dicts, so mutating one shows up in both. This repo avoids the question by using frozen dataclasses for settings and <code>dataclasses.replace</code> for updates, which makes the sharing explicit.</p>
-<figure class="code"><figcaption>src/contentcopilot/config.py:74</figcaption><pre><code>    def with_(self, **kw) -&gt; &quot;Settings&quot;:
+<figure class="code"><figcaption>src/contentcopilot/config.py:82</figcaption><pre><code>    def with_(self, **kw) -&gt; &quot;Settings&quot;:
         &quot;&quot;&quot;Immutable update, used by the eval harness to sweep configurations.&quot;&quot;&quot;
         return replace(self, **kw)
 
@@ -119,7 +121,7 @@ def load_settings() -&gt; Settings:
             for future in as_completed(futures):
                 report.items.append(future.result())
         report.wall_seconds = round(time.time() - started, 2)
-        report.spent_inr = sum(item.cost_inr for item in report.items)
+        report.spent_paise = sum(item.cost_paise for item in report.items)
         (self.run_dir / &quot;report.json&quot;).write_text(json.dumps(_report_dict(report), indent=2), encoding=&quot;utf-8&quot;)
         return report
 
@@ -129,7 +131,7 @@ def load_settings() -&gt; Settings:
             handle.write(json.dumps({
                 &quot;item_id&quot;: result.item_id,
                 &quot;status&quot;: result.status,
-                &quot;cost_inr&quot;: result.cost_inr,
+                &quot;cost_paise&quot;: result.cost_paise,
                 &quot;artifact&quot;: result.artifact,
                 &quot;attempts&quot;: [
                     {&quot;number&quot;: a.number, &quot;passed&quot;: a.passed, &quot;reason&quot;: a.reason,</code></pre></figure>

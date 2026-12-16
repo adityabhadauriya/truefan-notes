@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LangChain</title>
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <nav><a href="index.html">Start here</a>
@@ -121,7 +123,7 @@ chain = ChatPromptTemplate.from_messages([
         self._model = chat_model
         self.name = name
 
-    def generate(self, messages: Sequence[Message], contexts: Sequence[dict] | None = None, question: str | None = None) -&gt; str:
+    def generate(self, messages: Sequence[Message], contexts: Sequence[dict] | None = None, question: str | None = None, max_tokens: int | None = None) -&gt; str:
         from langchain_core.messages import AIMessage, HumanMessage, SystemMessage  # noqa: PLC0415
 
         mapping = {&quot;system&quot;: SystemMessage, &quot;user&quot;: HumanMessage, &quot;assistant&quot;: AIMessage}

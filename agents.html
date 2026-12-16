@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agents</title>
 <link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <nav><a href="index.html">Start here</a>
@@ -165,7 +167,7 @@ REFLECT_PROMPT = (
                     + &quot;\n\n&quot;.join(f&quot;[{o[&#x27;tool&#x27;]}] {str(o.get(&#x27;result&#x27;))[:600]}&quot; for o in state.get(&quot;observations&quot;, []))
                 )),
             ]
-            parsed = _parse_json(self.llm.generate(messages))
+            parsed = _parse_json(self.llm.generate(messages, max_tokens=400))
             if parsed is not None:
                 decision = parsed
         if decision.get(&quot;done&quot;):
