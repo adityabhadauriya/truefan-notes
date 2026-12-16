@@ -141,6 +141,26 @@ chain = ChatPromptTemplate.from_messages([
   <li><strong>When you cannot afford the debugging cost.</strong> A stack trace through five runnables is a bad place to be at 2 a.m.</li>
   <li><strong>When the abstraction hides the quality lever.</strong> A retriever that hides the fusion weights hides the thing you are paid to tune.</li>
 </ul>
+<h2>Two files without the framework</h2>
+<p>The fastest way to show you understand a framework is to build the same thing without it. Both files are in the repo under <code>lessons/</code>, run offline with the standard library only, and print their own reasoning.</p>
+<p><code>lessons/minimal_rag.py</code> is chunk, embed, search, prompt, answer, citation check in under 150 lines. The agent loop is shorter than the code around it:</p>
+<figure class="code"><figcaption>lessons/minimal_agent.py:120</figcaption><pre><code>    for step in range(1, MAX_STEPS + 1):
+        action = choose(question, observations, step)
+        if &quot;answer&quot; in action:
+            trace.append(f&quot;{step}. answer&quot;)
+            answer = action[&quot;answer&quot;]
+            break
+        name, args = action.get(&quot;tool&quot;), action.get(&quot;args&quot;, {})
+        if name not in TOOLS:
+            trace.append(f&quot;{step}. refused unknown tool {name!r}&quot;)
+            continue
+        try:
+            result = TOOLS[name][&quot;run&quot;](**args)
+        except Exception as exc:                     # a tool that throws is data, not a crash
+            result = f&quot;error: {exc}&quot;</code></pre></figure>
+<p><code>lessons/minimal_agent.py</code> has two tools, a step cap of six, and a trace line per step. The cap is the point: an agent without one is a loop that spends money until something else stops it. When the cap is hit the file says so and answers with what it has, which is what a production agent should do too.</p>
+<p>Being fair to the framework: durable state across a crash, a human approving a tool call mid-run, and parallel branches with their own traces are real work to build by hand. This project uses LangGraph for exactly those three, and writes the loop, the tools and the guards itself.</p>
+
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
   <p>LangChain gives you one interface over many providers, message types, tool schemas and prompt templates, and it earns its place for the tool schema and the provider abstraction. I do not use its chains for the answer path, because I need to verify citations between the model call and the response, and a pipe is the wrong shape for that. It churns fast, so I keep its surface three imports wide and pin versions.</p>
