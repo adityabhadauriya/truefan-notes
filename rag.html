@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html" aria-current="page">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>RAG, end to end</h1>
+<p class="lede">Retrieval-augmented generation is a search problem wearing a language-model coat. Almost every failure you will be asked about is a retrieval or a context failure, not a model failure. This page follows the pipeline in the order the code runs it.</p>
+
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li><a href="#what">What RAG actually is</a></li>
+    <li><a href="#chunking">Chunking</a></li>
+    <li><a href="#embeddings">Embeddings</a></li>
+    <li><a href="#vector">Vector search</a></li>
+    <li><a href="#hybrid">Hybrid search: BM25 and RRF</a></li>
+    <li><a href="#rerank">Reranking</a></li>
+    <li><a href="#context">Context windows</a></li>
+    <li><a href="#citations">Citations, and verifying them</a></li>
+    <li><a href="#eval">Evaluation</a></li>
+    <li><a href="#failures">Failure modes</a></li>
+  </ol>
+</div>
+
+<h2 id="what">1. What RAG actually is</h2>
+<p>A RAG system has three separable parts: an <strong>index</strong> built ahead of time (chunk, embed, store), a <strong>retriever</strong> that runs per question (embed the query, search, fuse, rerank), and a <strong>reader</strong> that turns retrieved text plus the question into an answer with citations. Keep them separable, because they fail differently and you debug them separately.</p>
+<p>The alternative to RAG is fine-tuning, and the honest comparison is: fine-tuning changes behaviour and style, RAG changes knowledge. Policy numbers change monthly; a fine-tune is stale the moment the policy is edited, and it cannot cite. RAG's weakness is that it is only as good as retrieval, which is why the rest of this page is about retrieval.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>RAG is "look it up, then answer". You index documents as chunks with embeddings, at question time you embed the question and fetch the nearest chunks, then you put those chunks in the prompt and ask the model to answer only from them. The win is fresh, citable knowledge without retraining. The catch is that if the right chunk is not in the top few, no prompt can save you, so retrieval quality is the whole game.</p>
+</div>
+
+<h2 id="chunking">2. Chunking</h2>
+<p>Chunking decides what a retrievable unit is. Too small and a chunk lacks the context to answer; too large and the embedding averages several topics into a vector that matches nothing well, and the answer has to find a needle in a longer prompt.</p>
+<p>Four strategies are implemented in this repo so they can be compared rather than argued about: fixed character windows, recursive splitting on paragraph/line/sentence boundaries, markdown-heading aware, and sentence windows.</p>
+<figure class="code"><figcaption>src/contentcopilot/ingest/chunkers.py:158</figcaption><pre><code>def heading_chunker(doc_id: str, text: str, size: int, overlap: int) -&gt; list[Chunk]:
+    &quot;&quot;&quot;One chunk per markdown section, split further when the section is long.
+
+    The section path (&quot;Content Moderation Policy &gt; Appeals&quot;) is stored in
+    metadata *and* prepended to the embedded text. Prepending costs a few tokens
+    and buys disambiguation: the same word in two sections embeds differently.
+    &quot;&quot;&quot;
+    headings = [(m.start(), len(m.group(1)), m.group(2).strip()) for m in _HEADING_RE.finditer(text)]
+    if not headings:
+        return recursive_chunker(doc_id, text, size, overlap)
+
+    sections: list[tuple[str, int, int]] = []
+    stack: list[tuple[int, str]] = []
+    for i, (pos, level, title) in enumerate(headings):
+        stack = [(lvl, name) for lvl, name in stack if lvl &lt; level]
+        stack.append((level, title))
+        path = &quot; &gt; &quot;.join(name for _, name in stack)
+        end = headings[i + 1][0] if i + 1 &lt; len(headings) else len(text)
+        body = text[pos:end].strip()
+        if body:
+            sections.append((path, pos, end))
+
+    chunks: list[Chunk] = []
+    for path, start, end in sections:
+        body = text[start:end]
+        # A section that is nothing but its own heading carries no content: it</code></pre></figure>
+<p>The heading-aware chunker keeps the section path (<code>Payout Policy &gt; Minimum threshold</code>) in metadata <em>and</em> prefixes it onto the text that gets embedded. That costs a few tokens and buys disambiguation: the word "appeals" means something different under moderation than under takedowns. Sections longer than the budget are split recursively inside the section, so the path is never lost.</p>
+<p>Two smaller decisions that matter more than they look:</p>
+<ul>
+  <li><strong>Overlap.</strong> 40 tokens of the previous chunk are prepended, so a fact straddling a boundary is retrievable from both sides. Overlap trades index size for boundary recall; 20% of the chunk size is the usual compromise.</li>
+  <li><strong>Offsets.</strong> Every chunk stores <code>start_char</code>, <code>end_char</code> and line numbers, recomputed against the original document. That is what makes a citation point at a paragraph instead of a file.</li>
+</ul>
+<p>Measured on this corpus at hybrid+rerank: heading 0.926 recall@1, recursive 0.889, fixed 0.852, sentence 0.889. Heading wins because the corpus is a handbook organised by section.</p>
+<div class="warn">
+  <p class="eyebrow">The trap</p>
+  <p>Chunk size and the embedding model are coupled. A 180-token chunk with a model trained on 512-token passages is fine; a 1,200-token chunk with a model whose effective window is 256 is silently truncated. Always check the model's max sequence length before choosing a size, and never set a chunk size in tokens using a tokenizer the embedding model does not use.</p>
+</div>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Chunking is how you decide what counts as one fact. I use markdown headings because a policy handbook is already organised by section, and I prefix the section path onto the embedded text so "Appeals" under moderation and "Appeals" under takedowns do not collide. About 180 tokens with 40 tokens of overlap: big enough to hold a rule and its exception, small enough that the embedding is about one thing. I keep character offsets so a citation can point at the paragraph.</p>
+</div>
+
+<h2 id="embeddings">3. Embeddings</h2>
+<p>An embedding maps text to a vector so that "close in meaning" becomes "close in space". The default in this repo is a hashed bag of words plus word bigrams: no download, no network, deterministic. It is a lexical embedder wearing a dense vector's clothes, and the docstring says so.</p>
+<figure class="code"><figcaption>src/contentcopilot/embeddings/hashing.py:50</figcaption><pre><code>class HashingEmbedder:
+    name = &quot;hashing-bow-bigram&quot;
+
+    def __init__(self, dim: int = 512) -&gt; None:
+        self.dim = dim
+
+    def _embed_one(self, text: str) -&gt; np.ndarray:
+        vec = np.zeros(self.dim, dtype=np.float32)
+        toks = _tokens(text)
+        features: Counter[str] = Counter(toks)
+        features.update(f&quot;{a}_{b}&quot; for a, b in zip(toks, toks[1:]))
+        for feature, count in features.items():
+            idx, sign = _bucket(feature, self.dim)
+            vec[idx] += sign * (1.0 + math.log(count))
+        return l2_normalise(vec)
+
+    def embed_documents(self, texts: Sequence[str]) -&gt; np.ndarray:
+        return np.vstack([self._embed_one(t) for t in texts]) if texts else np.zeros((0, self.dim), dtype=np.float32)
+
+    def embed_query(self, text: str) -&gt; np.ndarray:
+        return self._embed_one(text)</code></pre></figure>
+<p>The upgrade path is <code>fastembed</code> with <code>bge-small-en-v1.5</code>: 384 dimensions, ONNX runtime, no torch, ~130 MB once. Same interface, so nothing else changes. That is the point of the <code>Embedder</code> protocol: the provider is a configuration decision, and the eval harness can measure what it buys.</p>
+<p>Three things to know cold:</p>
+<ul>
+  <li><strong>Normalise at write time.</strong> If every vector is L2-normalised, cosine similarity is a dot product and there is no risk of a "why is the score 0.83" conversation later.</li>
+  <li><strong>Query and document embeddings are not always the same function.</strong> Some models (bge, e5) are trained with an asymmetric prefix or a separate query encoder. Getting this wrong costs recall silently.</li>
+  <li><strong>Dimensions are a cost knob.</strong> 384 vs 1536 is 4x the memory and 4x the dot-product work for a small quality change on short passages.</li>
+</ul>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>An embedding turns text into a vector so that similar meaning is close in space. The repo defaults to a zero-download hashed bag of words, which is strong on exact vocabulary and weak on paraphrase, and it can switch to bge-small in one env var. Vectors are normalised at write time so cosine is a dot product, and the eval harness measures the upgrade instead of assuming it.</p>
+</div>
+
+<h2 id="vector">4. Vector search</h2>
+<p>At 74 chunks, exact brute-force cosine is a few microseconds and has no recall loss, no index build step and no extra service. The store is a numpy matrix and a list of metadata dicts, persisted as <code>.npy</code> plus JSON.</p>
+<figure class="code"><figcaption>src/contentcopilot/store/numpy_store.py:47</figcaption><pre><code>    def search(self, query: np.ndarray, k: int = 8, where: dict[str, Any] | None = None) -&gt; list[tuple[int, float]]:
+        if not len(self):
+            return []
+        q = l2_normalise(np.asarray(query, dtype=np.float32))
+        scores = self._vectors @ q
+        if where:
+            allowed = np.array([all(m.get(key) == value for key, value in where.items()) for m in self._metadata])
+            scores = np.where(allowed, scores, -np.inf)
+        k = min(k, len(self))
+        # argpartition is O(n); only the top-k slice gets sorted.
+        idx = np.argpartition(-scores, k - 1)[:k]
+        idx = idx[np.argsort(-scores[idx])]
+        return [(int(i), float(scores[i])) for i in idx if np.isfinite(scores[i])]
+
+    def metadata(self, row: int) -&gt; dict[str, Any]:
+        return self._metadata[row]</code></pre></figure>
+<p>Two details in that function are worth saying out loud: <code>argpartition</code> is O(n) and only the top-k slice gets sorted, and the metadata filter is applied as a mask <em>before</em> the top-k cut, so a filtered search cannot return fewer results just because the filter removed the global winners.</p>
+<p>The upgrade is an approximate index (HNSW or IVF via faiss, or pgvector if the index must be shared and written concurrently). Approximate search trades a few points of recall for a log factor in latency, and it starts paying above roughly 10<sup>5</sup> vectors. The <code>VectorStore</code> protocol is the seam; nothing above it knows which one is in use.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>The vector store answers "which chunks are nearest this question vector". At this size exact cosine in numpy beats an ANN index on every axis except fashion: no recall loss, no build step, no service. I use argpartition for the top-k and apply metadata filters before the cut. Above about a hundred thousand vectors I would swap in HNSW or pgvector behind the same interface.</p>
+</div>
+
+<h2 id="hybrid">5. Hybrid search: BM25 and RRF</h2>
+<p>Dense vectors are good at meaning and bad at rare exact tokens: <code>194J</code>, <code>INR 1,000</code>, <code>SEV1</code>, <code>25+</code>. BM25 is the opposite. Since they fail on different questions, running both and fusing the rankings is usually better than either alone.</p>
+<figure class="code"><figcaption>src/contentcopilot/retrieve/bm25.py:75</figcaption><pre><code>    def scores(self, query: str) -&gt; list[float]:
+        terms = tokenize(query)
+        out: list[float] = []
+        for tokens, length in zip(self._doc_tokens, self._doc_len):
+            score = 0.0
+            norm = self.k1 * (1 - self.b + self.b * (length / (self._avg_len or 1.0)))
+            for term in terms:
+                tf = tokens.get(term, 0)
+                if not tf:
+                    continue
+                score += self._idf(term) * (tf * (self.k1 + 1)) / (tf + norm)
+            out.append(score)
+        return out
+
+    def top_k(self, query: str, k: int = 8) -&gt; list[tuple[int, float]]:
+        scored = list(enumerate(self.scores(query)))
+        scored = [row for row in scored if row[1] &gt; 0]
+        scored.sort(key=lambda row: -row[1])</code></pre></figure>
+<p>That is BM25 Okapi in full: term frequency saturating at <code>k1</code>, normalised by document length with <code>b</code>, multiplied by an IDF that never goes negative. The <code>+0.5</code> terms are the smoothing that keeps a term which appears in every document from scoring zero or negative.</p>
+<p>Fusion is Reciprocal Rank Fusion: <code>score(d) = Σ 1/(k + rank_i(d))</code>. It uses only ranks, so it needs no calibration between two scores on different scales, and no per-corpus tuning. <code>k=60</code> damps the head of each list so one retriever cannot run away with the result.</p>
+<figure class="code"><figcaption>src/contentcopilot/retrieve/hybrid.py:18</figcaption><pre><code>def rrf_fuse(
+    ranked_lists: Sequence[Sequence[tuple[int, float]]],
+    k: int = 60,
+    weights: Sequence[float] | None = None,
+) -&gt; list[tuple[int, float]]:
+    if weights is None:
+        weights = [1.0] * len(ranked_lists)
+    fused: dict[int, float] = {}
+    for weight, ranked in zip(weights, ranked_lists):
+        for rank, (row_id, _score) in enumerate(ranked, start=1):
+            fused[row_id] = fused.get(row_id, 0.0) + weight * (1.0 / (k + rank))
+    return sorted(fused.items(), key=lambda row: -row[1])</code></pre></figure>
+<p>The alternative, normalise-then-blend with an <code>alpha</code>, is also implemented and compared. It is more expressive, but per-query min-max normalisation breaks when a retriever returns one candidate, and it needs re-tuning per corpus. On this corpus fusion does not beat dense-only on recall@1 (0.852 vs 0.889) and it does better on the abstention cases; on a corpus with IDs and amounts everywhere it usually wins outright. Say that, do not hide it.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Hybrid search runs a keyword scorer and a vector search, then merges the rankings. BM25 handles exact tokens like policy numbers and amounts; embeddings handle paraphrase. I fuse with reciprocal rank fusion because it only looks at rank, so I do not have to normalise two incompatible score scales. On my corpus it did not beat dense-only on recall@1, and I report that rather than pretending the extra component always helps.</p>
+</div>
+
+<h2 id="rerank">6. Reranking</h2>
+<p>First-stage retrieval optimises recall over the whole corpus, so it is allowed to be sloppy. A reranker only has to order eight candidates, which is a much easier problem, and it can look at the query and the chunk <em>together</em>.</p>
+<figure class="code"><figcaption>src/contentcopilot/retrieve/rerank.py:54</figcaption><pre><code>class LexicalReranker:
+    name = &quot;lexical-linear-v1&quot;
+
+    def __init__(self, corpus_texts: Sequence[str]) -&gt; None:
+        self._idf = TfIdfScorer(corpus_texts)
+
+    def score(self, query: str, candidate: RankedChunk, first_stage_norm: float) -&gt; float:
+        text_lower = candidate.text.lower()
+        query_tokens = list(dict.fromkeys(tokenize(query)))
+        if not query_tokens:
+            return 0.0
+
+        # 1. IDF-weighted query-term coverage: how much of the question&#x27;s
+        #    information actually appears in this chunk.
+        total_weight = sum(self._idf.weight(t) for t in query_tokens) or 1.0
+        covered = sum(self._idf.weight(t) for t in query_tokens if t in text_lower)
+        coverage = covered / total_weight
+
+        # 2. Exact phrase match: bigrams from the query found verbatim. This is
+        #    what separates &quot;minimum payout&quot; from a chunk that mentions
+        #    &quot;payout&quot; and &quot;minimum&quot; three paragraphs apart.
+        phrases = _phrases(query, 2)
+        phrase_hits = sum(1 for p in phrases if p in text_lower)
+        phrase = phrase_hits / len(phrases) if phrases else 0.0
+
+        # 3. Section-title agreement. In a handbook the heading is a strong
+        #    signal: &quot;Appeals&quot; under Content Moderation is not the same topic as
+        #    &quot;Escalation&quot; under Approval SLAs.
+        title = candidate.section_path.lower()
+        title_hits = sum(1 for t in query_tokens if t in title)
+        title_score = title_hits / len(query_tokens)
+
+        # 4. Length prior: a 12-token fragment and a 600-token wall are both
+        #    suspicious. Peaks at the target chunk size.
+        tokens = candidate.metadata.get(&quot;tokens&quot;, len(candidate.text.split()))
+        length = max(0.0, 1.0 - abs(tokens - 180) / 400)
+
+        # 5. Keep a little of the first stage so reranking cannot throw away a</code></pre></figure>
+<p>The default is a small linear model over interpretable features: IDF-weighted coverage of the question's terms, exact bigram match, section-title agreement, a length prior, and a little of the first-stage score so a confident dense hit is not thrown away on one lexical quirk. Every weight can be defended, and it needs no download.</p>
+<p>The real thing is a cross-encoder: it reads query and passage jointly, which is why it beats a bi-encoder at ordering a short list, and why it is only affordable on 8 candidates. <code>FastEmbedReranker</code> runs ms-marco-MiniLM through ONNX.</p>
+<p>Measured: recall@1 0.889 to 0.926, MRR 0.938 to 0.951. The gain is real but modest here, because at 74 chunks with section-level chunks first-stage retrieval is already close to saturated. The reranker earns its keep when the candidate pool is noisy, which is a corpus property, not a universal result.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A reranker is a second, more expensive pass over the top few candidates. Retrieval optimises recall across everything; the reranker optimises precision across eight items, and it can read the query and the chunk together instead of comparing two vectors. I default to a small linear model over coverage, phrase match and section title, and offer a real cross-encoder as an optional install. It moved recall@1 from 0.889 to 0.926.</p>
+</div>
+
+<h2 id="context">7. Context windows</h2>
+<p>Two failures dominate: too little context (the fact was retrieved but did not fit) and too much (the model cites the wrong chunk, or ignores the middle of the window). So the packer enforces a hard budget, trims each chunk at a sentence boundary, and caps how many chunks one document may contribute.</p>
+<figure class="code"><figcaption>src/contentcopilot/rag/context.py:39</figcaption><pre><code>def pack_context(
+    chunks: Sequence[RankedChunk],
+    max_tokens: int = 1800,
+    per_chunk_cap: int | None = None,
+    max_per_doc: int = 2,
+) -&gt; list[dict]:
+    &quot;&quot;&quot;Greedy packing in rank order, with a per-document cap.
+
+    Greedy is the right call here: the list is already ranked, so the marginal
+    value of a complex optimiser over 4-8 items is zero, and greedy keeps the
+    behaviour explainable (&quot;the top chunks go in, in order, until the budget
+    runs out&quot;).
+    &quot;&quot;&quot;
+    per_chunk_cap = per_chunk_cap or max(120, max_tokens // 2)
+    packed: list[dict] = []
+    used = 0
+    per_doc: dict[str, int] = {}
+
+    for chunk in chunks:
+        if per_doc.get(chunk.doc_id, 0) &gt;= max_per_doc:
+            continue
+        text = trim_to_tokens(chunk.text, per_chunk_cap)
+        cost = count_tokens(text)
+        if used + cost &gt; max_tokens and packed:
+            continue
+        packed.append(
+            {
+                &quot;index&quot;: len(packed) + 1,
+                &quot;chunk_id&quot;: chunk.chunk_id,
+                &quot;doc_id&quot;: chunk.doc_id,</code></pre></figure>
+<p>Greedy packing in rank order is the right call at four to eight items: the list is already ranked, so a smarter optimiser buys nothing and costs explainability. The per-document cap is what stops one long document from filling the window with five near-identical chunks.</p>
+<div class="warn">
+  <p class="eyebrow">Token budgeting</p>
+  <p>Budget in the tokenizer the model actually uses. This repo uses an approximation (1.3 tokens per word plus punctuation) because it has no tokenizer dependency, and it deliberately over-estimates: over-estimating leaves headroom, under-estimating silently truncates the evidence. That is a documented compromise, not an accident.</p>
+</div>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>The context window is a budget, and overflow is silent truncation decided by the provider. I pack greedily in rank order up to a token budget, trim each chunk at a sentence boundary, and cap each document at two chunks so one long file cannot crowd out the rest. "Lost in the middle" is why I would rather have four tight chunks than ten loose ones.</p>
+</div>
+
+<h2 id="citations">8. Citations, and verifying them</h2>
+<p>The prompt asks for a citation number after every sentence that states a fact, and gives the model an exact phrase to use when the corpus does not answer. Then, because a citation nobody checks is decoration, the answer is verified claim by claim.</p>
+<figure class="code"><figcaption>src/contentcopilot/rag/answer.py:34</figcaption><pre><code>SYSTEM_PROMPT = (
+    &quot;You are ContentOps Copilot, an assistant for a creator-content operations team. &quot;
+    &quot;Answer only from the CONTEXT blocks. Every sentence that states a fact must end with &quot;
+    &quot;the number of the context block it came from, in square brackets, like [2]. &quot;
+    &quot;If the context does not contain the answer, reply exactly: &quot;
+    &quot;\&quot;I don&#x27;t know from the knowledge base.\&quot; &quot;
+    &quot;Never use outside knowledge. Never invent a number, date or policy.&quot;
+)</code></pre></figure>
+<figure class="code"><figcaption>src/contentcopilot/rag/citations.py:99</figcaption><pre><code>def verify(answer: str, contexts: Sequence[dict], idf: TfIdfScorer, threshold: float = 0.5) -&gt; CitationReport:
+    report = CitationReport(abstained=is_abstention(answer))
+    by_index = {int(c[&quot;index&quot;]): c for c in contexts}
+
+    for claim in split_claims(answer):
+        indices = [int(i) for i in _CITATION_RE.findall(claim)]
+        claim_terms = [t for t in dict.fromkeys(tokenize(_CITATION_RE.sub(&quot;&quot;, claim)))]
+        total = sum(idf.weight(t) for t in claim_terms) or 1.0
+
+        best_support = 0.0
+        for index in indices:
+            chunk = by_index.get(index)
+            if chunk is None:
+                report.invalid_indices.append(index)
+                continue
+            text = chunk[&quot;text&quot;].lower()
+            covered = sum(idf.weight(t) for t in claim_terms if t in text)
+            best_support = max(best_support, covered / total)
+            if index not in report.cited_indices:
+                report.cited_indices.append(index)
+
+        report.claims.append(</code></pre></figure>
+<p>The check is IDF-weighted coverage of the claim's content words inside the chunk it cited, with a 0.5 threshold. It is not entailment; it catches the failure that actually matters here, a confident sentence attached to the wrong chunk, and it costs nothing. The subtler case, a faithful-sounding paraphrase that the chunk does not support, is what an LLM judge is for, and <code>eval/judge.py</code> implements that as an option.</p>
+<p>One implementation detail worth knowing, because it bit this repo: splitting an answer on sentence boundaries naively puts the trailing <code>[2]</code> at the start of the <em>next</em> sentence, which makes every claim look uncited. <code>split_claims</code> glues the citations back onto the sentence they support.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Asking for citations is not enough; you have to check them. I split the answer into claims, keep each claim's citation numbers, map them to chunks, and measure how much of the claim's weighted vocabulary actually appears in the cited chunk. Below half, the claim is reported as unsupported instead of being shown as fact. It is cheap, deterministic, and it catches the wrong-chunk failure, which is the one that embarrasses a policy assistant.</p>
+</div>
+
+<h2 id="eval">9. Evaluation</h2>
+<p>Retrieval and answer quality are scored separately, because they fail separately. Retrieval is doc-level: recall@1, recall@k, MRR, nDCG, over 27 answerable questions with a gold document each.</p>
+<figure class="code"><figcaption>src/contentcopilot/eval/metrics.py:69</figcaption><pre><code>def ndcg_at_k(retrieved_docs: Sequence[str], gold_docs: Sequence[str], k: int) -&gt; float:
+    if not gold_docs:
+        return float(&quot;nan&quot;)
+    ranked = doc_ranking(retrieved_docs)[:k]
+    dcg = sum(1.0 / math.log2(i + 2) for i, doc in enumerate(ranked) if doc in gold_docs)
+    ideal = sum(1.0 / math.log2(i + 2) for i in range(min(len(gold_docs), k)))
+    return dcg / ideal if ideal else 0.0
+
+
+def fact_recall(answer: str, gold_facts: Iterable[str]) -&gt; float:
+    facts = list(gold_facts)
+    if not facts:
+        return float(&quot;nan&quot;)
+    haystack = normalise(answer)
+    return sum(1 for fact in facts if normalise(fact) in haystack) / len(facts)</code></pre></figure>
+<p>Answer quality is fact recall (does the answer contain the strings a correct answer must contain), faithfulness (the share of claims supported by their own citation), citation precision, answer rate, and abstention correctness on the three questions that have no answer in the corpus.</p>
+<p>The harness sweeps four retrieval configurations and four chunking strategies, writes a markdown table and a JSON file with per-question rows, and prints the table.</p>
+<figure class="code"><figcaption>src/contentcopilot/eval/run_eval.py:29</figcaption><pre><code>CONFIGS = {
+    &quot;dense&quot;: dict(hybrid=False, rerank=False),
+    &quot;dense+rerank&quot;: dict(hybrid=False, rerank=True),
+    &quot;hybrid(rrf)&quot;: dict(hybrid=True, rerank=False),
+    &quot;hybrid+rerank&quot;: dict(hybrid=True, rerank=True),
+}
+
+
+def evaluate_config(
+    questions: list[EvalQuestion],
+    settings: Settings,
+    hybrid: bool,
+    rerank: bool,
+    strategy: str,
+    llm=None,
+    verbose: bool = False,
+) -&gt; dict:
+    docs, chunks = build_chunks(settings.corpus_dir, strategy=strategy, size=settings.chunk_tokens, overlap=settings.chunk_overlap)
+    retriever = Retriever.build(
+        [c.to_metadata() for c in chunks],</code></pre></figure>
+<div class="warn">
+  <p class="eyebrow">Read the numbers honestly</p>
+  <p>Faithfulness is 1.000 in the default run because the no-key fallback quotes sentences out of the cited chunk. That is a property of the fallback, not a triumph; the column is there as a regression gate, and it measures the model once a model is configured. recall@k is saturated at 1.000 because there are 14 documents and k=4, which is why recall@1 and MRR are the columns to quote.</p>
+</div>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>I score retrieval and generation separately. For retrieval: recall@1, MRR and nDCG against a gold document per question. For generation: fact recall against expected strings, faithfulness as the share of claims supported by their own citation, and abstention on questions the corpus cannot answer. Thirty hand-labelled questions is a smoke test, not a benchmark, so I print per-question rows and let a human audit the misses.</p>
+</div>
+
+<h2 id="failures">10. Failure modes, and what each one looks like</h2>
+<table>
+  <tr><th>Symptom</th><th>Real cause</th><th>Fix in this repo</th></tr>
+  <tr><td>"I don't know" for a question the corpus answers</td><td>The right chunk was never retrieved (chunking, vocabulary, or embedding)</td><td>Hybrid search, reranker, heading-aware chunks; per-question eval rows show it</td></tr>
+  <tr><td>Confident answer, wrong source</td><td>Retrieved a plausible neighbour; prompt allowed synthesis</td><td>Citation verification reports the unsupported claim instead of hiding it</td></tr>
+  <tr><td>Answer stops mid-fact</td><td>Context overflow truncated the chunk</td><td>Hard token budget, sentence-boundary trimming</td></tr>
+  <tr><td>Same document cited five times</td><td>No diversity constraint</td><td>Max two chunks per document in the packer</td></tr>
+  <tr><td>Numbers wrong by a factor</td><td>Model arithmetic instead of a tool</td><td>Pricing is a tool with integer rupees and a test against the policy document</td></tr>
+  <tr><td>Answers a stale policy</td><td>Index not rebuilt after the document changed</td><td>Index build is a command; production needs a corpus version on every answer</td></tr>
+</table>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

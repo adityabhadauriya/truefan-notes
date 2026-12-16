@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangGraph</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html" aria-current="page">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>LangGraph</h1>
+<p class="lede">LangGraph is a state machine library for LLM applications. If you can draw your agent as boxes and arrows over a shared state, it fits. If you cannot, it will not save you.</p>
+
+<h2>The model: state, nodes, edges</h2>
+<p>A graph is a typed state object plus functions that read it and return updates. Nodes are functions. Edges say what runs next, and a conditional edge is a function that returns the name of the next node. That is the whole idea, and it is enough to express plan-execute-reflect, a supervisor, a parallel fan-out, or a pipeline.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:44</figcaption><pre><code>class AgentState(TypedDict, total=False):
+    question: str
+    safe_question: str
+    pii_findings: list[str]
+    plan: list[dict[str, Any]]
+    step: int
+    observations: list[dict[str, Any]]
+    evidence: list[Any]
+    pending_approval: dict[str, Any] | None
+    approved: bool
+    answer: str
+    flags: list[str]
+    trace: list[str]
+    status: str
+
+
+# Braces are literal JSON, so this prompt is filled with replace() and not
+# str.format() - one stray brace in a prompt is a crash in a node.
+PLANNER_PROMPT = (
+    &quot;You plan tool use for a content-operations assistant. Reply with JSON only, no prose:\n&quot;
+    &#x27;{&quot;steps&quot;: [{&quot;tool&quot;: &quot;&lt;name&gt;&quot;, &quot;args&quot;: {...}, &quot;why&quot;: &quot;&lt;short reason&gt;&quot;}]}\n&#x27;
+    &quot;Use at most MAX_STEPS steps. Start with search_knowledge_base for any factual question. &quot;</code></pre></figure>
+<p><code>TypedDict</code> rather than a loose dict, because a node that silently adds a field another node reads is the classic agent bug: the field is missing, the reader gets <code>None</code>, and the failure surfaces three nodes later.</p>
+
+<h2>Building the graph</h2>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:163</figcaption><pre><code>    def _build(self):
+        graph = StateGraph(AgentState)
+        graph.add_node(&quot;intake&quot;, self._intake)
+        graph.add_node(&quot;plan&quot;, self._plan)
+        graph.add_node(&quot;act&quot;, self._act)
+        graph.add_node(&quot;approval&quot;, self._approval)
+        graph.add_node(&quot;reflect&quot;, self._reflect)
+        graph.add_node(&quot;compose&quot;, self._compose)
+        graph.add_node(&quot;guard&quot;, self._guard)
+
+        graph.add_edge(START, &quot;intake&quot;)
+        graph.add_edge(&quot;intake&quot;, &quot;plan&quot;)
+        graph.add_edge(&quot;plan&quot;, &quot;act&quot;)
+        graph.add_conditional_edges(
+            &quot;act&quot;,
+            self._route_after_act,
+            {&quot;approval&quot;: &quot;approval&quot;, &quot;reflect&quot;: &quot;reflect&quot;},
+        )
+        graph.add_edge(&quot;approval&quot;, &quot;reflect&quot;)
+        graph.add_conditional_edges(</code></pre></figure>
+<p>Read that as the design document: seven nodes, two conditional edges, one of which is the bounded loop. The loop is bounded in two places, the router and the reflection node, because a single check is a single point of failure.</p>
+
+<h2>Conditional edges and the bounded loop</h2>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:371</figcaption><pre><code>    def _route_after_reflect(self, state: AgentState) -&gt; str:
+        step = state.get(&quot;step&quot;, 0)
+        if step &gt;= self.policy.max_steps:
+            return &quot;compose&quot;
+        if step &lt; len(state.get(&quot;plan&quot;, [])):
+            return &quot;act&quot;
+        return &quot;compose&quot;
+
+    # --- public API ------------------------------------------------------
+    def run(self, question: str, thread_id: str = &quot;demo-thread&quot;) -&gt; dict[str, Any]:
+        config = {&quot;configurable&quot;: {&quot;thread_id&quot;: thread_id}}
+        final = self.graph.invoke({&quot;question&quot;: question, &quot;trace&quot;: [], &quot;observations&quot;: [], &quot;evidence&quot;: [], &quot;step&quot;: 0, &quot;flags&quot;: []}, config)</code></pre></figure>
+<p>This is the most important function in the file. The step count lives in state, the cap comes from configuration, and the decision is a plain function with no model in it. A model cannot talk its way past a router. Compare that with a prompt that says "use at most six tools", which is a wish.</p>
+
+<h2>Checkpointing and threads</h2>
+<p>Compile with a checkpointer and every step is persisted against a <code>thread_id</code>. Three things fall out: a run can resume after a crash, a human can inspect state mid-run, and a paused approval can wait for hours without holding a process.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:159</figcaption><pre><code>        self._checkpointer = InMemorySaver()</code></pre></figure>
+<p><code>InMemorySaver</code> is right for a demo and wrong for production, where you want <code>SqliteSaver</code> or a Postgres checkpointer so the pause survives a restart. That is a one-line change here, and it is worth saying that you know the difference.</p>
+
+<h2>Human in the loop: interrupt and resume</h2>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:267</figcaption><pre><code>    def _approval(self, state: AgentState) -&gt; AgentState:
+        pending = state.get(&quot;pending_approval&quot;) or {}
+        decision = interrupt(
+            {
+                &quot;type&quot;: &quot;approval&quot;,
+                &quot;tool&quot;: pending.get(&quot;tool&quot;),
+                &quot;args&quot;: pending.get(&quot;args&quot;),
+                &quot;reason&quot;: pending.get(&quot;reason&quot;, &quot;mutating action&quot;),
+            }
+        )
+        trace = list(state.get(&quot;trace&quot;, [])) + [f&quot;approval: {&#x27;granted&#x27; if decision else &#x27;denied&#x27;} for {pending.get(&#x27;tool&#x27;)}&quot;]
+        step = state.get(&quot;step&quot;, 0) + 1
+        if not decision:
+            return {&quot;step&quot;: step, &quot;trace&quot;: trace, &quot;observations&quot;: list(state.get(&quot;observations&quot;, [])) + [
+                {&quot;tool&quot;: pending.get(&quot;tool&quot;), &quot;args&quot;: pending.get(&quot;args&quot;), &quot;result&quot;: &quot;denied by human&quot;}
+            ], &quot;pending_approval&quot;: None, &quot;approved&quot;: False}
+        result = self._execute(pending.get(&quot;tool&quot;, &quot;&quot;), dict(pending.get(&quot;args&quot;) or {}))
+        return {
+            &quot;step&quot;: step,
+            &quot;trace&quot;: trace,
+            &quot;approved&quot;: True,
+            &quot;pending_approval&quot;: None,</code></pre></figure>
+<p><code>interrupt(payload)</code> stops the graph and surfaces the payload. <code>Command(resume=value)</code> restarts it and the <code>interrupt</code> call returns <code>value</code>, with the state exactly as it was. That is the difference between an approval gate and a re-run with a flag.</p>
+<p>Two rules: the payload carries the real tool name and arguments, never a model-written summary; and a denial is written back as an observation, so the final answer can say the action did not happen.</p>
+
+<h2>Debugging a graph</h2>
+<ul>
+  <li><code>graph.get_state(config)</code> shows current values and pending interrupts. That is how <code>agent.pending(thread)</code> works in the CLI.</li>
+  <li><code>graph.stream(...)</code> yields each node's update as it happens, which is what a UI wants.</li>
+  <li>A trace list in state is crude and effective: every node appends what it decided, and the CLI prints it. It also survives a serialised checkpoint.</li>
+</ul>
+
+<h2>Subgraphs and parallelism</h2>
+<p>A subgraph is a compiled graph used as a node: the way to build a critic or a per-document map step without flattening everything into one state. The <code>Send</code> API fans out to a node once per item and merges results, which is how you would map-reduce over 50 documents.</p>
+<p>Both are real tools and both are overused. At eight tools and one domain, a single graph with a clear trace is easier to defend than a supervisor with four subgraphs, and "I did not need it" is a better answer than a diagram nobody can debug.</p>
+
+<h2>When not to use LangGraph</h2>
+<ul>
+  <li><strong>A single call, or a fixed chain.</strong> That is a function.</li>
+  <li><strong>A DAG with no cycles and no state.</strong> That is a pipeline, and a pipeline is easier to test.</li>
+  <li><strong>When you need a hard latency budget in the low hundreds of milliseconds.</strong> Every node is a Python call plus, often, a model call.</li>
+  <li><strong>When the team will not read the graph.</strong> A state machine nobody can draw from memory is a liability; the diagram above exists because I had to draw it anyway.</li>
+</ul>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>LangGraph is a state machine for LLM apps: typed state, nodes as functions, edges as control flow, conditional edges as routers. The two features that matter in production are the checkpointer, which persists state per thread so a run can pause and resume, and interrupt, which is how a human approval gate works without re-running anything. The loop bound lives in the router, in code, so a model cannot override it.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

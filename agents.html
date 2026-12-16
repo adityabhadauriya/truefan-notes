@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html" aria-current="page">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Agentic patterns</h1>
+<p class="lede">An "agent" is a loop where the model decides what to do next and a tool does it. Everything hard about agents is about bounding that loop: bounding what it can do, how long it runs, and what it is allowed to claim afterwards.</p>
+
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li><a href="#what">What makes a system agentic</a></li>
+    <li><a href="#tools">Tool design</a></li>
+    <li><a href="#planning">Planning</a></li>
+    <li><a href="#reflection">Reflection</a></li>
+    <li><a href="#memory">Memory</a></li>
+    <li><a href="#multi">Multi-agent</a></li>
+    <li><a href="#guardrails">Guardrails</a></li>
+    <li><a href="#hitl">Human in the loop</a></li>
+    <li><a href="#observability">Observability</a></li>
+    <li><a href="#failures">Failure modes</a></li>
+  </ol>
+</div>
+
+<h2 id="what">1. What makes a system agentic</h2>
+<p>Three ingredients: tools the model can call, a loop that lets the model call more than one, and control flow the model influences. A single call with a fixed prompt is a chain. A fixed sequence of calls is a pipeline. An agent is when the number and order of steps is decided at runtime.</p>
+<p>That power is also the cost: you lose the guarantee that the run terminates, that it stays on task, and that it only touches what you intended. So the first design question is never "which framework", it is "what is the loop allowed to do, and how does it stop". In this repo the answer is a seven-node state machine with a hard step cap, a tool allowlist, and an approval gate on anything that changes the world.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>An agent is a loop where the model chooses the next action and a tool executes it, so the number of steps is decided at runtime. That is powerful and dangerous in the same breath: you lose the guarantee of termination and scope. My design rule is to bound the loop in code, not in the prompt: a step cap enforced by the router, a tool allowlist, and a human approval before any action that changes something outside the system.</p>
+</div>
+
+<h2 id="tools">2. Tool design</h2>
+<p>A tool is an interface for a model, not for a programmer. That means: one job per tool, a description that says when to use it, arguments that are easy to fill correctly, and a return value the model can read. And it must never raise: an exception kills the loop, an error string is an observation the planner can react to.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/tools.py:63</figcaption><pre><code>    @tool(&quot;search_knowledge_base&quot;)
+    def search_knowledge_base(query: str, k: int = 4) -&gt; str:
+        &quot;&quot;&quot;Search the content-ops knowledge base and return the best matching passages with their ids.&quot;&quot;&quot;
+        hits = ctx.retriever.search(query, k=k, candidates=max(8, k * 2))
+        if not hits:
+            return &quot;No passages matched. The knowledge base may not cover this.&quot;
+        lines = [f&quot;{i}. [{h.chunk_id}] {h.section_path or h.doc_id}\n{h.text}&quot; for i, h in enumerate(hits, start=1)]
+        ctx.log(f&quot;search_knowledge_base({query!r}) -&gt; {[h.chunk_id for h in hits]}&quot;)
+        return &quot;\n\n&quot;.join(lines)
+
+    @tool(&quot;get_document&quot;)
+    def get_document(doc_id: str, section: str = &quot;&quot;) -&gt; str:</code></pre></figure>
+<p>Three rules this file follows, and why:</p>
+<ul>
+  <li><strong>Deterministic work belongs in the tool, not the model.</strong> <code>quote_campaign</code> computes prices in integer rupees from a table; a model asked to multiply by 1.6 will be wrong occasionally and confidently.</li>
+  <li><strong>Mutating tools are marked.</strong> <code>schedule_post</code> is on a separate list, and the guardrail layer refuses to run it without approval. Naming that boundary in one place is what makes the gate reliable.</li>
+  <li><strong>A tool returns evidence, not prose.</strong> Search returns numbered passages with chunk ids, so the composer can cite them and the citation checker can verify them.</li>
+</ul>
+<figure class="code"><figcaption>src/contentcopilot/agent/pricing.py:44</figcaption><pre><code>def quote(
+    tier: str,
+    assets: dict[str, int],
+    exclusivity_days: int = 0,
+    usage_days: int = 0,
+    rush: bool = False,
+    discount_pct: float = 0.0,
+) -&gt; Quote:
+    tier = tier.lower().strip()
+    if tier not in RATE_CARD:
+        raise ValueError(f&quot;unknown tier &#x27;{tier}&#x27;; expected one of {sorted(RATE_CARD)}&quot;)
+
+    prices = RATE_CARD[tier]
+    items: list[tuple[str, int]] = []
+    base = 0
+
+    package = {&quot;reel&quot;, &quot;story&quot;, &quot;static&quot;}
+    if set(assets) == package and all(count == 1 for count in assets.values()):
+        amount = int(prices[&quot;reel&quot;] * PACKAGE_MULTIPLIER)
+        items.append((f&quot;{tier} 3-asset package (1.6x reel)&quot;, amount))
+        base = amount
+    else:
+        for asset, count in assets.items():
+            if asset not in prices:
+                raise ValueError(f&quot;unknown asset &#x27;{asset}&#x27;; expected one of {sorted(prices)}&quot;)
+            if count &lt;= 0:
+                continue
+            amount = prices[asset] * count
+            items.append((f&quot;{tier} {asset} x{count}&quot;, amount))
+            base += amount
+
+    if exclusivity_days:
+        if exclusivity_days not in EXCLUSIVITY_PCT:
+            raise ValueError(&quot;exclusivity is sold at 30 or 90 days only&quot;)
+        amount = int(base * EXCLUSIVITY_PCT[exclusivity_days])
+        items.append((f&quot;category exclusivity {exclusivity_days}d&quot;, amount))
+
+    if usage_days:</code></pre></figure>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A tool is an API for a model: one job, a clear description of when to use it, simple arguments, and a string result. Two rules I hold to: it never throws, because an exception kills the loop and an error string is something the planner can act on; and anything deterministic lives in the tool, not the model, because models are bad at arithmetic and confident about it. Mutating tools are listed separately so the approval gate has one place to check.</p>
+</div>
+
+<h2 id="planning">3. Planning</h2>
+<p>Three families, and the differences matter:</p>
+<table>
+  <tr><th>Pattern</th><th>How it works</th><th>Good for</th><th>Cost</th></tr>
+  <tr><td>ReAct</td><td>Think, act, observe, repeat; one step at a time</td><td>Exploratory tasks, unknown shape</td><td>More model calls, can wander</td></tr>
+  <tr><td>Plan-and-execute</td><td>Write the whole plan first, then execute it</td><td>Known workflows with a clear finish line</td><td>A bad plan wastes the whole run</td></tr>
+  <tr><td>Router</td><td>Classify the request, dispatch to one handler</td><td>Most production traffic</td><td>No composition across handlers</td></tr>
+</table>
+<p>This repo is plan-and-execute with a reflection step that can append one more action, which is a deliberate middle: the plan gives structure and a bound, and reflection covers the case where the first search was not enough.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:62</figcaption><pre><code>PLANNER_PROMPT = (
+    &quot;You plan tool use for a content-operations assistant. Reply with JSON only, no prose:\n&quot;
+    &#x27;{&quot;steps&quot;: [{&quot;tool&quot;: &quot;&lt;name&gt;&quot;, &quot;args&quot;: {...}, &quot;why&quot;: &quot;&lt;short reason&gt;&quot;}]}\n&#x27;
+    &quot;Use at most MAX_STEPS steps. Start with search_knowledge_base for any factual question. &quot;
+    &quot;Never call schedule_post unless the user explicitly asks to publish something.\n\n&quot;
+    &quot;Available tools:\nCATALOGUE&quot;
+)
+
+REFLECT_PROMPT = (
+    &quot;You review an agent&#x27;s progress. Reply with JSON only:\n&quot;
+    &#x27;{&quot;done&quot;: true|false, &quot;reason&quot;: &quot;&lt;short&gt;&quot;, &quot;next&quot;: {&quot;tool&quot;: &quot;&lt;name&gt;&quot;, &quot;args&quot;: {...}}}\n&#x27;
+    &quot;done is true when the observations already answer the question, or when another step cannot help.&quot;
+)</code></pre></figure>
+<p>The planner returns JSON, and the parser tolerates prose and code fences, because a 3B local model will wrap its JSON in "Sure, here is the plan". If the model is missing or the JSON is unusable, a rule-based planner takes over, so the graph still runs with no model at all. That fallback is not production-quality and the docstring says so; it exists so the system is testable and demoable without a key.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>ReAct interleaves thinking and acting one step at a time; plan-and-execute writes the whole plan first. Plan-and-execute is cheaper to bound and easier to show a human, but a bad plan wastes the run, so I add one reflection step that can append an action. My planner asks for strict JSON, parses tolerantly because small models wrap JSON in prose, and falls back to a rule-based planner when there is no model, so the graph is always runnable.</p>
+</div>
+
+<h2 id="reflection">4. Reflection</h2>
+<p>Reflection is a second look: the model reads its own observations and decides whether it is done, or what to do next. It fixes the "stopped too early" failure and the "one search was not enough" failure.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:294</figcaption><pre><code>    def _reflect(self, state: AgentState) -&gt; AgentState:
+        step = state.get(&quot;step&quot;, 0)
+        trace = list(state.get(&quot;trace&quot;, []))
+        plan = list(state.get(&quot;plan&quot;, []))
+        if step &gt;= self.policy.max_steps:
+            trace.append(f&quot;reflect: step budget {self.policy.max_steps} reached -&gt; compose&quot;)
+            return {&quot;trace&quot;: trace}
+        if step &gt;= len(plan):
+            trace.append(&quot;reflect: plan complete -&gt; compose&quot;)
+            return {&quot;trace&quot;: trace}
+
+        decision = {&quot;done&quot;: False}
+        if getattr(self.llm, &quot;is_model&quot;, False):
+            messages = [
+                Message(role=&quot;system&quot;, content=REFLECT_PROMPT),
+                Message(role=&quot;user&quot;, content=(
+                    f&quot;QUESTION: {state[&#x27;safe_question&#x27;]}\n\nOBSERVATIONS:\n&quot;
+                    + &quot;\n\n&quot;.join(f&quot;[{o[&#x27;tool&#x27;]}] {str(o.get(&#x27;result&#x27;))[:600]}&quot; for o in state.get(&quot;observations&quot;, []))
+                )),
+            ]
+            parsed = _parse_json(self.llm.generate(messages))
+            if parsed is not None:
+                decision = parsed
+        if decision.get(&quot;done&quot;):
+            trace.append(f&quot;reflect: done ({decision.get(&#x27;reason&#x27;, &#x27;model said done&#x27;)}) -&gt; compose&quot;)
+            return {&quot;trace&quot;: trace}</code></pre></figure>
+<p>What it does not fix: a wrong fact that the model is confident about, or a plan that was wrong from the start. Reflection is not a correctness mechanism; it is a continuation mechanism. Treating it as a safety layer is how people end up with agents that loop forever while agreeing with themselves.</p>
+<div class="warn">
+  <p class="eyebrow">The loop hazard</p>
+  <p>Reflection plus a model that always says "not done yet" is an infinite loop. That is why the cap is checked in the router before the next step, and why <code>tests/test_agent_graph.py</code> has a test with a stub model that never says done. If the test passes, the bound is real.</p>
+</div>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Reflection is the model reviewing its own progress and deciding whether to continue or stop. It helps with stopping too early and with a search that did not cover the question. It does not make a wrong answer right, and paired with a stubborn model it is an infinite loop, so the step cap has to be enforced outside the model. I test that with a stub that never says done.</p>
+</div>
+
+<h2 id="memory">5. Memory</h2>
+<p>Two kinds, answering different questions. Short-term memory is the conversation: what was said in this thread. Long-term memory is what should survive it: "this brand wants 90-day usage rights".</p>
+<p>Short-term lives in LangGraph's checkpointer, keyed by <code>thread_id</code>. That is also what makes the approval gate work: the whole state is persisted at the interrupt, so the run resumes where it stopped instead of replaying.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/memory.py:30</figcaption><pre><code>class LongTermMemory:
+    def __init__(self, path: str | Path = &quot;:memory:&quot;) -&gt; None:
+        self.path = str(path)
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute(
+            &quot;CREATE TABLE IF NOT EXISTS memories (id INTEGER PRIMARY KEY AUTOINCREMENT, &quot;
+            &quot;scope TEXT NOT NULL, text TEXT NOT NULL, created_at REAL NOT NULL)&quot;
+        )
+        self._fts = True
+        try:
+            self._conn.execute(
+                &quot;CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(text, scope UNINDEXED, content=&#x27;memories&#x27;, content_rowid=&#x27;id&#x27;)&quot;
+            )
+        except sqlite3.OperationalError:  # pragma: no cover - sqlite built without fts5
+            self._fts = False
+        self._conn.commit()
+
+    def remember(self, scope: str, text: str) -&gt; Memory:
+        cursor = self._conn.execute(
+            &quot;INSERT INTO memories (scope, text, created_at) VALUES (?, ?, ?)&quot;, (scope, text, time.time())
+        )
+        self._conn.commit()
+        if self._fts:
+            self._conn.execute(&quot;INSERT INTO memories_fts (rowid, text, scope) VALUES (?, ?, ?)&quot;, (cursor.lastrowid, text, scope))
+            self._conn.commit()
+        return Memory(id=int(cursor.lastrowid), scope=scope, text=text, created_at=time.time())
+
+    def recall(self, query: str, scope: str | None = None, k: int = 5) -&gt; list[Memory]:
+        if self._fts:</code></pre></figure>
+<p>Long-term is sqlite with an FTS5 index. Durable facts here are short and literal, so exact search beats a vector store: it is free, inspectable, and it cannot return a confident near-miss. A vector store for memory is the right call when facts are long and paraphrase matters, which is not this case.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>I split memory in two. The conversation lives in the graph's checkpointer, keyed by thread id, which is also what lets a paused run resume. Durable facts live in sqlite with full-text search, because they are short and literal and exact search is cheaper and more honest than embeddings at that size. When facts become long and paraphrased, that is when a vector store earns its place.</p>
+</div>
+
+<h2 id="multi">6. Multi-agent</h2>
+<p>The pattern people mean is a supervisor that routes to specialists, or a generator plus a critic. It buys specialisation and separation of prompts; it costs latency, tokens, and a new failure mode where agents disagree and nothing decides.</p>
+<p>In this repo the honest version is a critic step: the composer produces the answer, and the guard node checks it against what actually happened. I did not build a supervisor, because at eight tools and one domain a supervisor is a router with extra steps and extra cost. Being able to say that, and why, is worth more in an interview than a diagram with five boxes.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Multi-agent means a supervisor routing to specialists, or a generator plus a critic. It buys specialisation and costs latency, tokens, and a coordination failure mode where two agents disagree and nobody decides. I use a single agent with a critic-style guard, because with eight tools in one domain a supervisor would be a router with extra cost. I would reach for a supervisor when the tools split into genuinely different domains with different prompts.</p>
+</div>
+
+<h2 id="guardrails">7. Guardrails</h2>
+<p>Guardrails are code, not prompts. A prompt that says "never reveal PII" is a suggestion to a stochastic system; a regex that redacts PAN before the text leaves the process is a guarantee.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/guardrails.py:60</figcaption><pre><code>def redact_pii(text: str) -&gt; tuple[str, list[str]]:
+    findings: list[str] = []
+    redacted = text
+    for name, pattern in PII_PATTERNS.items():
+        def _sub(match: re.Match, label: str = name) -&gt; str:
+            findings.append(label)
+            return f&quot;[REDACTED:{label}]&quot;
+        redacted = pattern.sub(_sub, redacted)
+    return redacted, sorted(set(findings))
+
+
+def screen_content(text: str) -&gt; list[dict]:
+    &quot;&quot;&quot;Rule-based triage. This is a first pass for a human reviewer, never a decision.
+
+    The AI Assist Policy is explicit: an AI-suggested rejection must be confirmed
+    by a reviewer. So the return value is a list of flags with the matching
+    phrase and the policy section that applies - not a verdict.
+    &quot;&quot;&quot;</code></pre></figure>
+<p>Three layers, in the order they run:</p>
+<ol>
+  <li><strong>Input</strong>: redact PAN, Aadhaar, phone, email, IFSC, bank numbers. The corpus's own AI-assist policy says PII never leaves the platform, so this is enforced before the first model call.</li>
+  <li><strong>Action</strong>: a tool allowlist, a step cap, and an approval requirement for mutating tools.</li>
+  <li><strong>Output</strong>: a claim check. An answer that says "I have scheduled it" when no schedule call ran is the most damaging failure in this class of system, so the phrase check is deliberately blunt.</li>
+</ol>
+<figure class="code"><figcaption>src/contentcopilot/agent/guardrails.py:145</figcaption><pre><code>def check_output(text: str, policy: GuardrailPolicy, citation_count: int) -&gt; GuardrailReport:
+    report = GuardrailReport()
+    lowered = text.lower()
+    for phrase in BANNED_OUTPUT_PHRASES:
+        if phrase in lowered:
+            report.violations.append(f&quot;claims an action that did not happen: &#x27;{phrase}&#x27;&quot;)
+    if len(text) &gt; policy.max_output_chars:
+        report.warnings.append(f&quot;answer truncated to {policy.max_output_chars} chars&quot;)
+    if citation_count &lt; policy.min_citations and &quot;i don&#x27;t know&quot; not in lowered:
+        report.warnings.append(&quot;answer has no citations&quot;)
+    return report</code></pre></figure>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Guardrails are deterministic code around a stochastic system. Three layers: redact PII before the text reaches a model, allowlist tools and cap steps before an action runs, and check the answer afterwards for claims that an action happened when it did not. A guardrail that is itself a model has an unbounded failure rate, which defeats the point.</p>
+</div>
+
+<h2 id="hitl">8. Human in the loop</h2>
+<p>Some actions should never be automatic: publishing, paying, deleting, emailing a customer. The pattern is an interrupt: the graph stops, the state is persisted, a human sees exactly what would happen, and the run resumes with a decision.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:267</figcaption><pre><code>    def _approval(self, state: AgentState) -&gt; AgentState:
+        pending = state.get(&quot;pending_approval&quot;) or {}
+        decision = interrupt(
+            {
+                &quot;type&quot;: &quot;approval&quot;,
+                &quot;tool&quot;: pending.get(&quot;tool&quot;),
+                &quot;args&quot;: pending.get(&quot;args&quot;),
+                &quot;reason&quot;: pending.get(&quot;reason&quot;, &quot;mutating action&quot;),
+            }
+        )
+        trace = list(state.get(&quot;trace&quot;, [])) + [f&quot;approval: {&#x27;granted&#x27; if decision else &#x27;denied&#x27;} for {pending.get(&#x27;tool&#x27;)}&quot;]
+        step = state.get(&quot;step&quot;, 0) + 1
+        if not decision:
+            return {&quot;step&quot;: step, &quot;trace&quot;: trace, &quot;observations&quot;: list(state.get(&quot;observations&quot;, [])) + [
+                {&quot;tool&quot;: pending.get(&quot;tool&quot;), &quot;args&quot;: pending.get(&quot;args&quot;), &quot;result&quot;: &quot;denied by human&quot;}
+            ], &quot;pending_approval&quot;: None, &quot;approved&quot;: False}
+        result = self._execute(pending.get(&quot;tool&quot;, &quot;&quot;), dict(pending.get(&quot;args&quot;) or {}))
+        return {
+            &quot;step&quot;: step,
+            &quot;trace&quot;: trace,
+            &quot;approved&quot;: True,
+            &quot;pending_approval&quot;: None,</code></pre></figure>
+<p>Two details that make it trustworthy. The approval payload is the actual tool name and arguments, not a summary the model wrote. And a denial is recorded as an observation, so the agent's final answer can say the action did not happen, instead of pretending it did.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Anything that changes the world outside the system gets a human gate. I implement it as a LangGraph interrupt: the graph pauses, the checkpointer keeps the full state, a human sees the exact tool and arguments, and the run resumes with an approve or deny. Denials are recorded as observations so the final answer cannot claim the action happened.</p>
+</div>
+
+<h2 id="observability">9. Observability</h2>
+<p>An agent you cannot read is an agent you cannot debug. Every node appends to a trace: what it planned, which tool it called with which arguments, how many characters came back, what the guard decided. <code>make demo</code> prints it; the CLI prints it on every run.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:216</figcaption><pre><code>    def _act(self, state: AgentState) -&gt; AgentState:
+        step = state.get(&quot;step&quot;, 0)
+        plan = state.get(&quot;plan&quot;, [])
+        trace = list(state.get(&quot;trace&quot;, []))
+        observations = list(state.get(&quot;observations&quot;, []))
+        evidence = list(state.get(&quot;evidence&quot;, []))
+
+        if step &gt;= len(plan):
+            trace.append(&quot;act: plan exhausted&quot;)
+            return {&quot;step&quot;: step, &quot;trace&quot;: trace, &quot;pending_approval&quot;: None}
+
+        action = plan[step]
+        name, args = action.get(&quot;tool&quot;, &quot;&quot;), dict(action.get(&quot;args&quot;) or {})
+        check = check_tool_call(name, self.policy, step + 1)
+        if check.violations:
+            trace.append(f&quot;act: blocked {name} -&gt; {check.violations}&quot;)
+            return {&quot;step&quot;: step + 1, &quot;trace&quot;: trace, &quot;observations&quot;: observations + [
+                {&quot;tool&quot;: name, &quot;args&quot;: args, &quot;blocked&quot;: check.violations}
+            ]}
+        if check.needs_approval:
+            trace.append(f&quot;act: {name} needs approval -&gt; pausing&quot;)
+            return {&quot;pending_approval&quot;: {&quot;tool&quot;: name, &quot;args&quot;: args, &quot;reason&quot;: check.approval_reason}, &quot;trace&quot;: trace}
+
+        result = self._execute(name, args)</code></pre></figure>
+<p>In production the same trace becomes the log line: a run id, a step number, the tool, the latency, the token count, and the guardrail verdict. That is what lets you answer "why did it refuse that" three days later.</p>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Every node appends to a trace, so a run can be read afterwards like a stack of decisions: the plan, each tool call and its argument, the size of the result, the guard verdict. In production that trace is the log line you need to answer "why did the agent refuse this" a week later. Without it, agent bugs are folklore.</p>
+</div>
+
+<h2 id="failures">10. Failure modes</h2>
+<table>
+  <tr><th>Failure</th><th>What it looks like</th><th>Mitigation here</th></tr>
+  <tr><td>Infinite loop</td><td>Same tool, same arguments, forever</td><td>Step cap in the router, tested with a stubborn stub model</td></tr>
+  <tr><td>Tool hallucination</td><td>Calls a tool that does not exist, or with wrong argument names</td><td>Allowlist plus schema validation; unknown tool is a blocked observation</td></tr>
+  <tr><td>Action claim</td><td>"I have scheduled it" when nothing ran</td><td>Output phrase check against the observation log</td></tr>
+  <tr><td>PII leak</td><td>PAN or bank details inside a prompt</td><td>Redaction at intake, before any model call</td></tr>
+  <tr><td>Over-refusal</td><td>Refuses a normal question after one bad search</td><td>Reflection can add a step; the composer abstains only on evidence</td></tr>
+  <tr><td>Cost runaway</td><td>Twenty steps of retrieval for a one-line answer</td><td>Plan capped at 4 steps, loop capped at 6</td></tr>
+  <tr><td>Silent model swap</td><td>Provider changes, behaviour changes, nobody notices</td><td>The provider name is printed on every answer</td></tr>
+</table>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

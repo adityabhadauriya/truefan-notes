@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>60-second cards</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html" aria-current="page">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>60-second cards</h1>
+<p class="lede">One card per concept, sized to be said out loud in about a minute. Each ends with the tradeoff, because that is what the question is really about.</p>
+
+<div class="grid two">
+
+<div class="card">
+  <p class="eyebrow">RAG</p>
+  <h3>Retrieval-augmented generation</h3>
+  <p>Index documents as chunks with embeddings; at question time fetch the nearest chunks and put them in the prompt. It changes knowledge, not behaviour, and it can cite. The ceiling is retrieval: if the right chunk is not in the top few, no prompt recovers it.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Chunking</p>
+  <h3>What counts as one fact</h3>
+  <p>Too small loses the exception that follows a rule; too large averages topics into one vector. I chunk by markdown section at ~180 tokens with 40 overlap and prefix the section path so "Appeals" means the right Appeals. Measured: heading 0.926 recall@1 against fixed 0.852.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Embeddings</p>
+  <h3>Vectors for meaning</h3>
+  <p>A model maps text to a vector so similar meaning is close in space. Normalise at write time and cosine becomes a dot product. Dimensions are a cost knob. Watch for asymmetric query/document encoders, and for a chunk size beyond the model's window, which truncates silently.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Vector search</p>
+  <h3>Exact versus approximate</h3>
+  <p>Exact cosine in numpy is microseconds at 10<sup>3</sup>-10<sup>4</sup> vectors and loses no recall. ANN (HNSW, IVF) trades a few points of recall for a log factor in latency and starts paying above about 10<sup>5</sup> vectors. The store interface is the seam; nothing above it should care.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">BM25</p>
+  <h3>Keyword scoring that still wins</h3>
+  <p>Term frequency saturates, length normalises, IDF rewards rare words. It beats embeddings on exact tokens: IDs, amounts, severity codes. The <code>+0.5</code> smoothing is what stops a term that appears everywhere from scoring zero or negative.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Hybrid search</p>
+  <h3>Reciprocal rank fusion</h3>
+  <p>Run dense and lexical, merge by rank: <code>sum of 1/(k + rank)</code>. Rank-only fusion needs no calibration between incompatible score scales and no per-corpus tuning. The cost is that weighting one retriever higher becomes a separate parameter to tune.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Reranking</p>
+  <h3>A second, smarter pass</h3>
+  <p>Retrieval optimises recall across the corpus; a reranker optimises precision across eight candidates and can read query and passage together. Mine is a linear model over coverage, phrase match and section title; the optional cross-encoder is the real thing. recall@1 0.889 to 0.926.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Context window</p>
+  <h3>Budget, trim, diversify</h3>
+  <p>Overflow is silent truncation decided by the provider. Pack greedily in rank order to a token budget, trim chunks at sentence boundaries, cap each document at two chunks so one long file cannot crowd out the rest. Four tight chunks beat ten loose ones.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Grounding</p>
+  <h3>Citations you verify</h3>
+  <p>Ask for a citation per sentence, then check it: IDF-weighted coverage of the claim's words inside the cited chunk, threshold 0.5. It catches the wrong-chunk failure, which is the one that embarrasses a policy assistant. It is not entailment, so an LLM judge is the second opinion.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Evaluation</p>
+  <h3>Recall, MRR, nDCG, faithfulness</h3>
+  <p>Score retrieval and generation separately. recall@1 and MRR for "did the right document come first", nDCG for ordering, fact recall for content, faithfulness for support, abstention for honesty. Thirty questions is a smoke test; print per-question rows so a human can audit.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Agents</p>
+  <h3>What makes it agentic</h3>
+  <p>The model chooses the next action and a tool runs it, so the number of steps is decided at runtime. Power and risk are the same property: you lose the guarantee of termination and scope, so bound the loop in code, allowlist the tools, gate the mutations.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Tools</p>
+  <h3>An API for a model</h3>
+  <p>One job, a description of when to use it, simple arguments, a string result. Never raise: an exception kills the loop, an error string is an observation. Deterministic work (money, dates, counts) belongs in the tool, because models are confidently bad at arithmetic.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Planning</p>
+  <h3>ReAct versus plan-and-execute</h3>
+  <p>ReAct interleaves one step at a time; plan-and-execute writes the plan first. Plan-and-execute is cheaper to bound and easier to show a human, but a bad plan wastes the run. I use plan-and-execute with one reflection step that can append an action.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Reflection</p>
+  <h3>A second look, not a safety net</h3>
+  <p>The model reviews its observations and decides to continue or stop. It fixes stopping too early. It does not make a wrong answer right, and with a stubborn model it loops, which is why the cap lives outside the model and a stub test proves it.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Memory</p>
+  <h3>Two kinds</h3>
+  <p>The conversation belongs in the checkpointer, keyed by thread, which is also what lets a paused run resume. Durable facts belong somewhere exact: short literal facts in sqlite with FTS5. A vector store for memory earns its place only when facts are long and paraphrased.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Guardrails</p>
+  <h3>Code, not prompts</h3>
+  <p>Redact PII before the model sees anything; allowlist tools and cap steps before an action runs; check the output for claims that an action happened when it did not. A guardrail that is itself a model has an unbounded failure rate, which defeats the point.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Human in the loop</p>
+  <h3>Interrupt, do not re-run</h3>
+  <p>Pause the graph with the state persisted, show a human the real tool name and arguments, resume with approve or deny. A denial is recorded as an observation so the final answer cannot claim the action happened. The difference from a re-run is that nothing is repeated.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">LangGraph</p>
+  <h3>State machine, not magic</h3>
+  <p>Typed state, nodes as functions, conditional edges as routers, a checkpointer for persistence, <code>interrupt</code> for approval. The value over a while-loop is state, resumability and inspectability. The cost is one more abstraction to read before you can debug.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">LangChain</p>
+  <h3>Useful at the edges</h3>
+  <p>Provider abstraction, message types, tool schemas, prompt templates. Not where the control flow lives: verification, retries and budgets do not fit a pipe. It churns fast, so keep the surface small and pin versions.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Cost and latency</p>
+  <h3>Count tokens per stage</h3>
+  <p>Retrieve eight, keep four, cap context at 1,800 tokens, cap the agent at six steps, cache embeddings by chunk hash and answers by (question, index version), stream the first token. Fewer better chunks improve cost and accuracy together, which is rare.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">PII</p>
+  <h3>Redact at the boundary</h3>
+  <p>Pattern-match PAN, Aadhaar, phone, email, IFSC and account numbers and replace them before any model call; log field types, never values. A prompt instruction is a wish; a regex is a guarantee you can explain to an auditor.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">Judgment</p>
+  <h3>What I would not build</h3>
+  <p>A supervisor with four subgraphs for eight tools; a vector database for 74 chunks; an LLM judge as a CI gate; a fine-tune for weekly policy changes; a model computing money. Each is a real tool used in the wrong place, and saying why is the senior signal.</p>
+</div>
+
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

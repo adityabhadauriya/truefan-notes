@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start here</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html" aria-current="page">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>ContentOps Copilot: the notes</h1>
+<p class="lede">Everything the interview is likely to probe, mapped onto a repository that actually runs. Each idea points at the line of code that implements it, so the concept and the code are learned together.</p>
+
+<div class="card">
+  <p class="eyebrow">How to use this</p>
+  <p><strong>If you have three hours:</strong> read the five 60-second cards on <a href="rag.html">RAG</a>, then <a href="agents.html">agents</a>. Open the repo, run <code>make demo</code>, and read the trace it prints. Then read <a href="questions.html">the questions page</a> out loud. That is the interview.</p>
+  <p><strong>If you have one hour:</strong> the <a href="cards.html">60-second cards</a> page is the whole thing compressed. Then <code>README.md</code> section "Design decisions, and what each one costs".</p>
+  <p><strong>Before you walk in:</strong> be able to draw the pipeline from memory and say one tradeoff for each box. You do not need to remember every number.</p>
+</div>
+
+<h2>The five things this project proves</h2>
+<div class="grid two">
+  <div class="card">
+    <p class="eyebrow">1. Retrieval</p>
+    <h3>You can build search that cites</h3>
+    <p>Chunking, embeddings, a vector store, BM25, RRF fusion, a reranker, a token budget. Measured, not asserted: recall@1 goes from 0.889 to 0.926 when the reranker goes in.</p>
+    <p><a href="rag.html">RAG notes</a></p>
+  </div>
+  <div class="card">
+    <p class="eyebrow">2. Grounding</p>
+    <h3>You verify the answer, not just generate it</h3>
+    <p>Every claim is checked against the chunk it cited. Unsupported claims are printed. Three eval questions have no answer, and refusing them is a scored column.</p>
+    <p><a href="rag.html#eval">Evaluation</a></p>
+  </div>
+  <div class="card">
+    <p class="eyebrow">3. Agents</p>
+    <h3>A bounded loop, not a vibe</h3>
+    <p>Plan, act, reflect, compose, guard. The step cap is in the router, so a model cannot talk its way past it. Every mutating tool stops at a human approval.</p>
+    <p><a href="agents.html">Agent notes</a></p>
+  </div>
+  <div class="card">
+    <p class="eyebrow">4. Framework</p>
+    <h3>LangChain and LangGraph where they earn it</h3>
+    <p>Tools, message types and a StateGraph with a checkpointer and an interrupt. Plain interfaces everywhere else, because a framework is not a substitute for a design.</p>
+    <p><a href="langchain.html">LangChain</a> &middot; <a href="langgraph.html">LangGraph</a></p>
+  </div>
+  <div class="card">
+    <p class="eyebrow">5. Judgment</p>
+    <h3>What you would not build this way</h3>
+    <p>Where a vector store is the wrong answer, when a framework costs more than it saves, what breaks at 10<sup>6</sup> chunks, and what a 3B local model cannot do.</p>
+    <p><a href="design.html">System design</a></p>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Pipeline</p>
+    <h3>Brief in, video manifest out</h3>
+    <p>Product page to script, presenter, shot list, subtitles and render, inside a per-item budget, with a QC loop that regenerates what fails and escalates what it cannot fix.</p>
+    <p><a href="pipeline.html">The 10,000 video question</a> &middot; <a href="qc.html">QC loops</a> &middot; <a href="cost.html">Cost model</a> &middot; <a href="batch.html">Batch design</a></p>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Demo</p>
+    <h3>Five minutes, no slides</h3>
+    <p><code>make demo</code> runs the whole system in order: retrieval compared three ways, an answer with verified citations, the agent's plan and trace, the approval gate, the eval table.</p>
+    <p><a href="demo.html">The demo script</a></p>
+  </div>
+</div>
+
+<h2>What is in the repository</h2>
+<table>
+  <tr><th>Piece</th><th>What it does</th><th>Where</th></tr>
+  <tr><td>Corpus</td><td>14 markdown documents: payout, moderation, brand safety, rate card, calendar, SLAs, runbook</td><td><code>data/corpus/</code></td></tr>
+  <tr><td>Ingest</td><td>Loaders and four chunking strategies with offsets and section paths</td><td><code>src/contentcopilot/ingest/</code></td></tr>
+  <tr><td>Retrieval</td><td>Hashing or bge embeddings, numpy exact store, BM25, RRF, reranker</td><td><code>src/contentcopilot/retrieve/</code></td></tr>
+  <tr><td>Answering</td><td>Context packing, the prompt, citation verification</td><td><code>src/contentcopilot/rag/</code></td></tr>
+  <tr><td>Agent</td><td>LangGraph state machine, 8 tools, guardrails, sqlite memory, pricing</td><td><code>src/contentcopilot/agent/</code></td></tr>
+  <tr><td>Eval</td><td>30 labelled questions, recall/MRR/nDCG/faithfulness, a config sweep</td><td><code>src/contentcopilot/eval/</code></td></tr>
+  <tr><td>Tests</td><td>58 tests including the approval gate and the step bound</td><td><code>tests/</code></td></tr>
+</table>
+
+<h2>How the site is built</h2>
+<p>Plain HTML, one stylesheet, no JavaScript, no build step. The pages are generated once by <code>site/build_site.py</code> from the templates in <code>site/_src/</code>, which resolve every code pointer to a real file and line number at build time. If the code moves, the pointer is regenerated, not remembered.</p>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

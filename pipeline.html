@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video pipeline</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html" aria-current="page">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Designing a pipeline that makes 10,000 videos</h1>
+<p class="lede">This is the question the job description asks in its own words: a client has 10,000 product pages, so read each page, write a script, pick a presenter, storyboard, generate shots, add voice and music and subtitles, check quality, regenerate what fails, all inside a fixed budget and timeline. Here is how I would answer it, and what in this repo is the working version of that answer.</p>
+
+<h2>Start with the shape of the work, not the model</h2>
+<p>Ten thousand items is not one hard problem, it is ten thousand easy problems plus a queue. So the first design decision is that <strong>one item is a pure function of one brief</strong>: no shared mutable state, no "process the batch" step, nothing that only works if everything runs in one process. That single decision gives you concurrency, retries, resumability and per-item cost accounting for free.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:66</figcaption><pre><code>    def process(self, brief: Brief) -&gt; ItemResult:
+        cached = self._cached_result(brief.item_id)
+        if cached is not None and cached.get(&quot;status&quot;) == &quot;succeeded&quot;:
+            return ItemResult(item_id=brief.item_id, status=&quot;skipped&quot;, cost_inr=cached.get(&quot;cost_inr&quot;, 0),
+                              artifact=cached.get(&quot;artifact&quot;, &quot;&quot;),
+                              attempts=[Attempt(number=0, passed=True, reason=&quot;already done in this run&quot;)])
+
+        ledger = Ledger(item_id=brief.item_id, ceiling_inr=brief.budget_inr)
+        result = ItemResult(item_id=brief.item_id, status=&quot;failed&quot;)
+
+        try:
+            constraints = retrieve_constraints(brief, self.answerer, self.retriever)
+            presenter = choose_presenter(brief, self.roster, ledger)
+            script = write_script(brief, constraints, self.llm, ledger)
+            shots = storyboard(script, brief)
+            subtitles = subtitle_plan(script)
+
+            for attempt_no in range(1, self.config.max_attempts + 1):</code></pre></figure>
+<p>Everything downstream is a typed record passed between stages: a brief in, a script out, then a presenter choice, a shot list, a subtitle plan, a render job, a QC verdict. Typed handoffs mean a stage can be tested alone, replayed from a saved record, or swapped for a different provider without touching its neighbours.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/models.py:62</figcaption><pre><code>class Script:
+    item_id: str
+    hook: str
+    scenes: list[Scene]
+    cta: str
+    claims_used: list[str] = field(default_factory=list)
+    language: str = &quot;en&quot;
+
+    @property
+    def narration(self) -&gt; str:
+        return &quot; &quot;.join([self.hook] + [s.narration for s in self.scenes] + [self.cta])
+
+    @property
+    def word_count(self) -&gt; int:</code></pre></figure>
+
+<h2>The stages, and what each one is allowed to decide</h2>
+<table>
+  <tr><th>Stage</th><th>Input to output</th><th>Who decides</th></tr>
+  <tr><td>Constraints</td><td>brief + handbook to allowed claims, banned phrases, disclosure rule</td><td><strong>Retrieval</strong>, not the model</td></tr>
+  <tr><td>Script</td><td>brief + constraints to hook, scenes, CTA</td><td>Model, inside the constraint box</td></tr>
+  <tr><td>Presenter</td><td>language, niche, availability to a person</td><td>Deterministic rule over the roster</td></tr>
+  <tr><td>Storyboard</td><td>scenes to shot types and count</td><td>Deterministic mapping</td></tr>
+  <tr><td>Subtitles</td><td>narration to timed cues</td><td>Deterministic, words per second</td></tr>
+  <tr><td>Render</td><td>job to an artifact</td><td>External service behind an interface</td></tr>
+  <tr><td>QC</td><td>everything to pass or a list of issues</td><td><strong>Code</strong>, never the model</td></tr>
+</table>
+<p>The rule that makes this safe: <strong>retrieval decides what is permitted, the model only writes inside it, and code decides whether it passed.</strong> A model that invents a claim is caught by a whitelist, not by another model's opinion. That is the whole reason a content pipeline needs a RAG layer at all: not to answer questions, but to supply the brand's rules as data.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/stages.py:41</figcaption><pre><code>def retrieve_constraints(brief: Brief, answerer: RagAnswerer, retriever) -&gt; BrandConstraints:
+    &quot;&quot;&quot;Pull the brand&#x27;s rules out of the knowledge base.
+
+    This is the retrieval layer earning its place in a video pipeline: the
+    scriptwriter needs to know which claims this brand may make, which phrases
+    the moderation policy forbids, and whether a synthetic-voice disclosure is
+    required. All three are in the corpus, and all three are checked later.
+    &quot;&quot;&quot;
+    hits = retriever.search(f&quot;{brief.client} brand tone allowed claims and prohibited claims&quot;, k=4)
+    tone_hit = retriever.search(f&quot;{brief.client} tone of voice guidelines&quot;, k=1)
+    disclosure = retriever.search(&quot;synthetic voice disclosure requirement&quot;, k=1)
+
+    allowed = list(dict.fromkeys(brief.must_include))
+    # Claims the client already published on the page are the only ones we may
+    # repeat; anything else is an invention and QC will block it.
+    for sentence in _SENTENCE_RE.split(brief.product_page):
+        sentence = sentence.strip()
+        if 6 &lt;= len(sentence.split()) &lt;= 30 and re.search(r&quot;\d&quot;, sentence):
+            allowed.append(sentence)
+
+    banned: list[str] = []
+    for hit in hits:
+        for line in hit.text.splitlines():
+            if line.strip().startswith(&quot;-&quot;) and &quot;:&quot; in line:</code></pre></figure>
+
+<h2>Budget and timeline as first-class constraints</h2>
+<p>"Within a fixed budget" is the requirement clients actually pay for, so it is a ledger, not a prompt. Every stage charges before it runs; a charge that would cross the ceiling raises, and the item escalates instead of borrowing from the next one.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/cost.py:44</figcaption><pre><code>    def charge(self, stage: str, amount: int) -&gt; int:
+        projected = self.spent_inr + amount
+        if projected &gt; self.ceiling_inr:
+            raise BudgetExceeded(self.item_id, projected, self.ceiling_inr, stage)
+        self.spent_inr = projected
+        self.lines.append((stage, amount))
+        return self.spent_inr
+
+    def charge_llm(self, stage: str, input_tokens: int, output_tokens: int) -&gt; int:
+        amount = round(
+            input_tokens / 1000 * self.rates.per_1k_input_tokens
+            + output_tokens / 1000 * self.rates.per_1k_output_tokens
+        )
+        # A sub-rupee LLM call still has to be visible in the ledger, otherwise
+        # &quot;cost per item&quot; silently rounds to zero on a small batch.
+        return self.charge(stage, max(amount, 1))
+
+    def charge_render(self, seconds: float) -&gt; int:</code></pre></figure>
+<p>In this repo an item costs about INR 600 to 850: mostly the presenter's share of a day rate, then render seconds, then a rupee or two of tokens. Which is the useful surprise in the numbers: <strong>the model is not the expensive part of a video pipeline</strong>. The render and the human are. Optimising the prompt saves pennies; batching renders and reusing a presenter across a client's items saves hundreds.</p>
+
+<h2>QC and regeneration: the part that makes it a pipeline</h2>
+<p>A generator that produces 10,000 videos with no checker produces 10,000 unverified videos. QC states its criteria in code, names the repair for each issue, and the runner applies repairs up to a bounded number of attempts, recording why each attempt failed.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/qc.py:39</figcaption><pre><code>def check_claims(script: Script, constraints: BrandConstraints) -&gt; list[Issue]:
+    &quot;&quot;&quot;Any number-bearing sentence must trace to a claim the brand already published.&quot;&quot;&quot;
+    issues: list[Issue] = []
+    allowed = [claim.lower().strip() for claim in constraints.allowed_claims]
+    for sentence in re.split(r&quot;(?&lt;=[.!?])\s+&quot;, script.narration):
+        if not _CLAIM_RE.search(sentence):
+            continue
+        probe = sentence.lower().strip()
+        # A sentence is allowed when it *contains* a claim the brand published.
+        # Requiring an exact sentence match rejected the writer for adding the
+        # product name to a claim it was told to use.
+        if any(claim and claim in probe for claim in allowed):
+            continue
+        issues.append(Issue(
+            &quot;unsupported_claim&quot;, &quot;blocker&quot;,
+            f&quot;claim not in the brand&#x27;s allowed set: {sentence[:80]!r}&quot;,
+            f&quot;drop_claim:{sentence[:60]}&quot;,
+        ))</code></pre></figure>
+<p>The honest limit: a repair can shorten a script, drop an unsupported claim or add a disclosure. It cannot invent source material. When a page has nothing more to say, the right outcome is escalation with a reason, not a padded video.</p>
+
+<h2>Throughput, with arithmetic</h2>
+<ul>
+  <li><strong>Orchestration is not the bottleneck.</strong> This repo does 17 items in 14 seconds on 4 threads, about 70 items a minute, because the stub renderer is free. At 10,000 items that is roughly two and a half hours of orchestration.</li>
+  <li><strong>The render is the bottleneck.</strong> 10,000 videos at 30 seconds each is 83 GPU-hours of render before any retries. That is a render farm with its own queue, not a worker pool, and it is why the renderer is an interface in this code: the pipeline's job is to keep that queue fed and never send it work that QC would reject.</li>
+  <li><strong>Retries multiply the render bill.</strong> A first-pass rate of 0.5 with an average of 1.6 attempts means you pay for 1.6 renders per shipped video. Every point of first-pass rate is money: this is the number to put on the dashboard next to cost per video.</li>
+  <li><strong>Storage.</strong> 10,000 vertical videos at ~40 MB is 400 GB per batch. That is an object store with a lifecycle policy, not a folder on a worker.</li>
+</ul>
+
+<h2>What breaks first at 10,000, in order</h2>
+<ol>
+  <li><strong>Poison items.</strong> One brief with a missing page text or an unsupported language stalls a worker. Per-item timeouts and escalation fix it; a batch that stops on the first bad item does not survive week one.</li>
+  <li><strong>Duplicate work after a crash.</strong> Without an idempotency key per item you re-render everything. The key is the item id plus a content hash of the brief.</li>
+  <li><strong>Cost drift.</strong> A prompt change raises the token count, retries go up, and nobody notices until the invoice. Per-item accounting with a ceiling is the tripwire.</li>
+  <li><strong>Silent model changes.</strong> A provider updates a model, the scripts get worse, and QC catches some of it. Pin the model version and record it on every item.</li>
+  <li><strong>Review capacity.</strong> A human cannot watch 10,000 videos. Sample by risk: every escalated item, every item whose client is new, and a random 1% of the rest.</li>
+</ol>
+
+<h2>What I would measure</h2>
+<p>First-pass QC rate, pass rate after retries, average attempts, cost per shipped item (including the failures you paid for), throughput per minute, escalation reasons ranked, and human-review overturn rate. Five of those six are already printed by this repo's pipeline command.</p>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>For 10,000 videos I make one item a pure function of one brief, because that gives concurrency, retries and resumability for free, and I make the stages typed records so each one can be tested and swapped. Retrieval supplies the brand's allowed claims and banned phrases, the model writes inside that box, and code decides pass or fail. Budget is a ledger with a per-item ceiling, so a bad item escalates instead of overspending. And the numbers that matter are first-pass rate and cost per shipped video, because retries are paid for in render time.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

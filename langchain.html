@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LangChain</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html" aria-current="page">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>LangChain</h1>
+<p class="lede">LangChain is a set of interfaces for talking to models, describing tools and plumbing messages. It is genuinely useful at the edges and genuinely in the way in the middle. Knowing which is which is the skill.</p>
+
+<h2>What it actually gives you</h2>
+<table>
+  <tr><th>Piece</th><th>What it solves</th><th>What it costs</th></tr>
+  <tr><td><code>BaseChatModel</code></td><td>One interface over OpenAI, Anthropic, ollama, Bedrock, vLLM</td><td>A dependency and a version surface you do not control</td></tr>
+  <tr><td>Message types</td><td>System / human / AI / tool messages, tool calls, tool results</td><td>Nearly free, and worth it: providers agree on this shape now</td></tr>
+  <tr><td>Prompt templates</td><td>Reusable prompts with variables and few-shot blocks</td><td>An abstraction over an f-string; skip it for one prompt</td></tr>
+  <tr><td><code>@tool</code></td><td>Turn a function into a name, description and JSON schema</td><td>Introspection quirks: type hints and docstrings become load-bearing</td></tr>
+  <tr><td>Runnables / LCEL</td><td>Composable <code>|</code> pipelines with invoke, batch, stream</td><td>Long stack traces; debugging a pipeline beats debugging a function only sometimes</td></tr>
+  <tr><td>Retrievers</td><td>A common <code>invoke(query) -&gt; docs</code> interface</td><td>Hides the ranking details that decide your quality</td></tr>
+  <tr><td>Integrations</td><td>Hundreds of loaders, vector stores, parsers</td><td>Quality varies wildly; each one is another dependency</td></tr>
+</table>
+
+<h2>Chains and LCEL, honestly</h2>
+<p>LCEL is a pipe: <code>prompt | model | parser</code>. It gives you streaming and batching for free and makes a linear pipeline read declaratively. What it does not give you is a place to put the logic that decides <em>which</em> prompt, how many times to loop, or what to do when a tool fails. That is why agentic work moved to LangGraph.</p>
+<pre><code>from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+chain = ChatPromptTemplate.from_messages([
+    ("system", "Answer only from the context."),
+    ("human", "{question}\n\n{context}"),
+]) | model | StrOutputParser()</code></pre>
+<p>That is a legitimate use: three stages, no branching, streaming matters. In this repo the answer path does the same thing in about ten lines of plain Python, because the citation check has to run between the model call and the response, and a pipe is the wrong shape for "call the model, then verify what it said".</p>
+
+<h2>Tools</h2>
+<p>The one piece of LangChain this repo leans on. <code>@tool</code> reads the signature and docstring and produces the schema a model needs, which is exactly the boring part worth automating.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/tools.py:102</figcaption><pre><code>    @tool(&quot;quote_campaign&quot;)
+    def quote_campaign(
+        tier: str,
+        reel: int = 0,
+        story: int = 0,
+        static: int = 0,
+        long_video: int = 0,
+        exclusivity_days: int = 0,
+        usage_days: int = 0,
+        rush: bool = False,
+        discount_pct: float = 0.0,
+    ) -&gt; str:
+        &quot;&quot;&quot;Price a campaign from the rate card. tier is starter, growth or scale.&quot;&quot;&quot;
+        assets = {&quot;reel&quot;: reel, &quot;story&quot;: story, &quot;static&quot;: static, &quot;long_video&quot;: long_video}
+        try:
+            result = quote(
+                tier,
+                {k: v for k, v in assets.items() if v},</code></pre></figure>
+<p>Two gotchas: the docstring <em>is</em> the description the model sees, so it must say when to use the tool, not how it is implemented; and a tool that raises takes the whole run down, which is why every tool here returns an error string instead.</p>
+<p>Tools are also where the framework stops being optional: once you hand a model a tool schema, you own argument validation, the allowlist, and the decision about which tools may mutate state.</p>
+
+<h2>Structured output</h2>
+<p>Three approaches, in increasing order of reliability: ask for JSON and parse tolerantly; use a provider's JSON mode; use a schema-bound structured output helper. This repo asks for JSON and parses tolerantly, because a 3B local model wraps JSON in prose and a strict parser turns a recoverable answer into a crash.</p>
+<figure class="code"><figcaption>src/contentcopilot/agent/graph.py:79</figcaption><pre><code>def _parse_json(text: str) -&gt; dict | None:
+    &quot;&quot;&quot;Tolerant JSON extraction: models wrap JSON in prose, fences or both.&quot;&quot;&quot;
+    if not text:
+        return None
+    fenced = re.search(r&quot;```(?:json)?\s*(\{.*?\})\s*```&quot;, text, re.S)
+    candidate = fenced.group(1) if fenced else None
+    if candidate is None:
+        start, depth = None, 0
+        for i, char in enumerate(text):
+            if char == &quot;{&quot;:
+                start = i if start is None else start
+                depth += 1
+            elif char == &quot;}&quot; and start is not None:
+                depth -= 1
+                if depth == 0:
+                    candidate = text[start:i + 1]
+                    break
+    if candidate is None:</code></pre></figure>
+
+<h2>Where this repo uses it, and where it does not</h2>
+<div class="grid two">
+  <div class="card">
+    <p class="eyebrow">Uses</p>
+    <ul>
+      <li><code>@tool</code> for the eight agent tools</li>
+      <li>Message types in the adapter, so any chat model can be plugged in</li>
+      <li>LangGraph for the state machine</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Does not use</p>
+    <ul>
+      <li>Chains for the answer path: verification does not fit a pipe</li>
+      <li>Its retrievers or vector stores: the ranking is the product</li>
+      <li>Its document loaders: 40 lines of markdown reading is more predictable</li>
+    </ul>
+  </div>
+</div>
+<figure class="code"><figcaption>src/contentcopilot/llm/langchain_adapter.py:15</figcaption><pre><code>class LangChainLLMAdapter:
+    is_model = True
+
+    def __init__(self, chat_model, name: str = &quot;langchain-chat-model&quot;) -&gt; None:
+        self._model = chat_model
+        self.name = name
+
+    def generate(self, messages: Sequence[Message], contexts: Sequence[dict] | None = None, question: str | None = None) -&gt; str:
+        from langchain_core.messages import AIMessage, HumanMessage, SystemMessage  # noqa: PLC0415
+
+        mapping = {&quot;system&quot;: SystemMessage, &quot;user&quot;: HumanMessage, &quot;assistant&quot;: AIMessage}
+        payload = [mapping[m.role](content=m.content) for m in messages if m.role in mapping]
+        result = self._model.invoke(payload)
+        return getattr(result, &quot;content&quot;, str(result)).strip()</code></pre></figure>
+
+<h2>Version churn is a real cost</h2>
+<p>LangChain reorganised itself repeatedly: <code>langchain.llms</code> to <code>langchain_community</code>, chains to LCEL, agents to LangGraph, and 1.0 moved more pieces again. Any answer about it should include "pin your versions and expect import churn". Here the framework surface is three imports wide on purpose: <code>langchain_core.tools</code>, <code>langchain_core.messages</code>, <code>langgraph</code>. Everything else is the standard library.</p>
+
+<h2>When not to use LangChain</h2>
+<ul>
+  <li><strong>One model call.</strong> An HTTP request with <code>urllib</code> is 15 lines with no upgrade treadmill.</li>
+  <li><strong>When the control flow is the interesting part.</strong> If you need to verify, retry, branch or budget, write the loop.</li>
+  <li><strong>When you cannot afford the debugging cost.</strong> A stack trace through five runnables is a bad place to be at 2 a.m.</li>
+  <li><strong>When the abstraction hides the quality lever.</strong> A retriever that hides the fusion weights hides the thing you are paid to tune.</li>
+</ul>
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>LangChain gives you one interface over many providers, message types, tool schemas and prompt templates, and it earns its place for the tool schema and the provider abstraction. I do not use its chains for the answer path, because I need to verify citations between the model call and the response, and a pipe is the wrong shape for that. It churns fast, so I keep its surface three imports wide and pin versions.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

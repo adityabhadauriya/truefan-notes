@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch and queues</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html" aria-current="page">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Batch and queue design</h1>
+<p class="lede">Ten thousand items is a queue problem. The four properties that decide whether it survives a night unattended are concurrency, idempotency, retry with a reason, and resumability.</p>
+
+<h2>One item is a pure function</h2>
+<p><code>process(brief) -&gt; ItemResult</code> reads no global state and writes only its own artifact and its own record. That is what makes every other property on this page possible: a pure function can be retried, run twice in parallel, or replayed from a saved record.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:66</figcaption><pre><code>    def process(self, brief: Brief) -&gt; ItemResult:
+        cached = self._cached_result(brief.item_id)
+        if cached is not None and cached.get(&quot;status&quot;) == &quot;succeeded&quot;:
+            return ItemResult(item_id=brief.item_id, status=&quot;skipped&quot;, cost_inr=cached.get(&quot;cost_inr&quot;, 0),
+                              artifact=cached.get(&quot;artifact&quot;, &quot;&quot;),
+                              attempts=[Attempt(number=0, passed=True, reason=&quot;already done in this run&quot;)])
+
+        ledger = Ledger(item_id=brief.item_id, ceiling_inr=brief.budget_inr)
+        result = ItemResult(item_id=brief.item_id, status=&quot;failed&quot;)
+
+        try:
+            constraints = retrieve_constraints(brief, self.answerer, self.retriever)
+            presenter = choose_presenter(brief, self.roster, ledger)
+            script = write_script(brief, constraints, self.llm, ledger)
+            shots = storyboard(script, brief)
+            subtitles = subtitle_plan(script)
+
+            for attempt_no in range(1, self.config.max_attempts + 1):</code></pre></figure>
+
+<h2>Concurrency: threads here, workers in production</h2>
+<p>Every stage of this pipeline is waiting on something: a model call, a render, a disk write. The GIL is released while you wait, so a thread pool is the right local tool. CPU-bound work would need processes, which is what a task queue with separate workers gives you.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:130</figcaption><pre><code>    def run(self, briefs: list[Brief]) -&gt; RunReport:
+        started = time.time()
+        report = RunReport(budget_inr=sum(b.budget_inr for b in briefs))
+        with ThreadPoolExecutor(max_workers=max(1, self.config.workers)) as pool:
+            futures = {pool.submit(self.process, brief): brief for brief in briefs}
+            for future in as_completed(futures):
+                report.items.append(future.result())
+        report.wall_seconds = round(time.time() - started, 2)
+        report.spent_inr = sum(item.cost_inr for item in report.items)
+        (self.run_dir / &quot;report.json&quot;).write_text(json.dumps(_report_dict(report), indent=2), encoding=&quot;utf-8&quot;)
+        return report
+
+    # --- records ---------------------------------------------------------
+    def _record(self, result: ItemResult) -&gt; None:
+        with self._log.open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as handle:
+            handle.write(json.dumps({</code></pre></figure>
+<p>Bounded, not unbounded: <code>workers</code> is a configuration value. An unbounded fan-out over 10,000 items is a denial of service against your own render farm and your own rate limits.</p>
+
+<h2>Idempotency: the item id is the key</h2>
+<p>Before doing any work, the runner reads the run's item log for that id. If the item already succeeded, it returns <code>skipped</code> with the existing artifact. So re-running a crashed batch costs you the items in flight, not the batch.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:158</figcaption><pre><code>    def _cached_result(self, item_id: str) -&gt; dict | None:
+        if not self._log.exists():
+            return None
+        latest = None
+        for line in self._log.read_text(encoding=&quot;utf-8&quot;).splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)</code></pre></figure>
+<p>In production the key should be the item id plus a content hash of the brief: if the client edits the page, the item is genuinely new work and must not be skipped. That is a one-line change to the cache key and a design decision worth saying out loud.</p>
+
+<h2>Retries: bounded, and only with a reason</h2>
+<p>A retry without a diagnosis is a coin flip you pay for. Here the retry exists because QC named a specific defect and a specific repair, and the attempt record says which. The retry budget is separate from the attempt count: three attempts, then escalate.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:96</figcaption><pre><code>                attempt.reason = &quot;; &quot;.join(f&quot;{i.code}: {i.message}&quot; for i in qc.issues if i.severity != &quot;minor&quot;)</code></pre></figure>
+
+<h2>Resumability, and what a crash costs</h2>
+<ul>
+  <li><strong>Per item:</strong> the record is appended before the next attempt starts, so the worst case is one item redone.</li>
+  <li><strong>Per run:</strong> artifacts and the report live under the run id, so a run can be archived, diffed or thrown away as one unit.</li>
+  <li><strong>Per batch:</strong> the same run id means "resume"; a new run id means "do it again from scratch". That is the whole interface, and it is deliberate.</li>
+</ul>
+
+<h2>Celery, and why the code does not require it</h2>
+<p>Celery is the production answer for a queue that outlives the process: acks late, prefetch of one, a time limit per task, retries with backoff, and a broker that survives a deploy. This repo wires it in <code>celery_app.py</code> as a thin task around the same <code>process()</code> call, so the local pool and the distributed workers run identical logic.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/celery_app.py:31</figcaption><pre><code>    @app.task(bind=True, max_retries=2, name=&quot;pipeline.process_item&quot;)
+    def process_item(self, brief_dict: dict):
+        &quot;&quot;&quot;Idempotent per item: the runner writes a record keyed by item id.&quot;&quot;&quot;</code></pre></figure>
+<p>The local pool is the default because a demo should not need a Redis. That is a judgment call, not a shortcut: the interface that matters is the item function, and both transports call it.</p>
+
+<h2>What to watch in production</h2>
+<table>
+  <tr><th>Signal</th><th>What it means</th><th>Action</th></tr>
+  <tr><td>Queue depth rising, throughput flat</td><td>The render farm is saturated, not the workers</td><td>Add render capacity or lower the item rate</td></tr>
+  <tr><td>Escalation rate by reason</td><td>Which stage is producing defects</td><td>Fix the writer, not the checker</td></tr>
+  <tr><td>Items with 3 attempts</td><td>Repairs are not converging</td><td>Inspect the reasons; usually a source-material problem</td></tr>
+  <tr><td>Cost per shipped item</td><td>Retries plus spend</td><td>Tie it to first-pass rate on the same dashboard</td></tr>
+  <tr><td>Duplicate artifact writes</td><td>Idempotency key is wrong</td><td>Add the brief hash, check the cache read path</td></tr>
+</table>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Treat each item as a pure function of one brief, then batch is just a queue. Bounded thread pool locally because everything is I/O, real workers or Celery in production. Per-item idempotency keyed by item id plus a hash of the brief, so a crash costs one item. Retries only when QC named a defect and a repair, with the reason recorded. And the same run id means resume while a new run id means redo, which is the whole interface.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questions</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html" aria-current="page">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Likely questions, and plain answers</h1>
+<p class="lede">Answers written to be said out loud in thirty seconds, with the reason the question is being asked underneath. If you only have ten minutes before the call, read the bold first sentences.</p>
+
+<h2>RAG fundamentals</h2>
+
+<div class="qa">
+  <p class="q">Walk me through a RAG system end to end.</p>
+  <p class="a"><strong>Offline: documents are chunked, embedded and indexed. Online: the question is embedded, candidates come back from the index, they are reranked, packed into a prompt with a token budget, and the model answers with citations that I then verify.</strong> The three parts fail separately, so I keep them separable: index build, retriever, reader.</p>
+  <p class="why">They want to hear that you know the pipeline is three systems, not one prompt.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Why not just fine-tune the model on our policies?</p>
+  <p class="a"><strong>Fine-tuning changes behaviour, RAG changes knowledge.</strong> Policies change weekly; a fine-tune is stale the moment the document is edited, it cannot cite, and you cannot delete one policy from it. Fine-tuning is right for tone, format and task shape; retrieval is right for facts.</p>
+  <p class="why">Tests whether you reach for the expensive tool by default.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you choose a chunk size?</p>
+  <p class="a"><strong>By the structure of the document and the embedding model's window, then measured.</strong> Here the corpus is a handbook, so I chunk by markdown section: about 180 tokens with 40 tokens of overlap. Too small loses the exception that follows a rule; too large averages several topics into one vector. I compared heading, recursive, fixed and sentence chunking on the labelled set and heading won: 0.926 recall@1 against 0.889 and 0.852.</p>
+  <p class="why">Anyone can say "512 tokens". The measured comparison is the answer.</p>
+</div>
+
+<div class="qa">
+  <p class="q">What is an embedding, and what does cosine similarity mean?</p>
+  <p class="a"><strong>An embedding maps text to a vector where distance approximates meaning.</strong> Cosine similarity is the angle between two vectors, which for normalised vectors is just their dot product. I normalise at write time so there is no scale confusion later.</p>
+  <p class="why">A basic question that catches people who have only called an API.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Why hybrid search instead of just vectors?</p>
+  <p class="a"><strong>Vectors are good at meaning and bad at rare exact tokens; BM25 is the reverse.</strong> Policy numbers, amounts and severity codes ("194J", "INR 1,000", "SEV1") are exactly where dense retrieval is weakest. I run both and fuse with reciprocal rank fusion, which needs no score calibration because it only uses rank.</p>
+  <p class="why">They are checking whether you have debugged retrieval in production.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Why RRF and not weighted score fusion?</p>
+  <p class="a"><strong>RRF only uses rank, so it needs no calibration between two incompatible score scales and no per-corpus tuning.</strong> Weighted fusion with an alpha is more expressive, but per-query min-max normalisation breaks when a retriever returns one candidate, and the weights need re-tuning per corpus. I implemented both and compared them rather than assuming.</p>
+  <p class="why">Depth check. Most candidates have heard of RRF and cannot say what it buys.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Why rerank if you already have vector search?</p>
+  <p class="a"><strong>Retrieval optimises recall over the whole corpus; a reranker optimises precision over eight candidates, and it can read the query and the passage together.</strong> Mine moved recall@1 from 0.889 to 0.926 and MRR from 0.938 to 0.951. The gain is modest here because the corpus is small; it grows with a noisier candidate pool.</p>
+  <p class="why">Are you honest about effect sizes?</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you stop the model from making things up?</p>
+  <p class="a"><strong>Three things: the prompt forbids outside knowledge and gives an exact refusal phrase, every sentence must carry a citation, and then I verify each claim against the chunk it cited.</strong> Claims under a support threshold are reported as unsupported instead of being shown as fact. That is not entailment, so an LLM judge exists as a second opinion, but the deterministic check is the one that runs in CI.</p>
+  <p class="why">"Prompt it not to" is the weak answer. Verification is the strong one.</p>
+</div>
+
+<h2>Retrieval quality and evaluation</h2>
+
+<div class="qa">
+  <p class="q">How do you measure whether RAG is working?</p>
+  <p class="a"><strong>Retrieval and generation separately.</strong> Retrieval: recall@1, recall@k, MRR and nDCG against a gold document per question. Generation: fact recall against expected strings, faithfulness as the share of claims supported by their own citation, citation precision, and abstention on questions the corpus cannot answer. Then a config sweep, so a change is compared against the current default.</p>
+  <p class="why">Anyone can ship RAG; the question is whether you can tell if it regressed.</p>
+</div>
+
+<div class="qa">
+  <p class="q">What is nDCG and why not just accuracy?</p>
+  <p class="a"><strong>nDCG rewards putting the right document high, not just somewhere.</strong> It discounts each hit by log of its rank and normalises by the ideal ordering, so a system that puts the gold document first scores 1.0 and one that puts it third scores less. Accuracy over a retrieval list throws away the ordering, which is the thing that matters.</p>
+  <p class="why">Ranking metrics are a common SDE-2 filter question.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Your faithfulness number is 1.0. Do you believe it?</p>
+  <p class="a"><strong>Not as a quality claim: it is measured on the no-key extractive answerer, which quotes sentences out of the cited chunk, so support is guaranteed by construction.</strong> It is still worth reporting because it is a regression gate: the moment a prompt change or a real model starts inventing claims, that column moves. With a model configured, the same column measures the model.</p>
+  <p class="why">They will probe the number you show. Owning its weakness is the answer.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How big should the labelled set be?</p>
+  <p class="a"><strong>Big enough to resolve the differences you care about, and honest about what it cannot resolve.</strong> Thirty hand-written questions will not resolve a two-point change in recall, so I print per-question rows and treat it as a smoke test. A real gate needs a few hundred questions, agreement between labellers, and a held-out rotation.</p>
+  <p class="why">Do you know the statistics of your own measurement?</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you handle a question the corpus does not answer?</p>
+  <p class="a"><strong>Refuse, and score the refusal.</strong> The prompt gives an exact phrase for "not in the knowledge base", the extractive fallback abstains when the question's rarest terms do not appear in any candidate, and three of the thirty eval questions are deliberately unanswerable. A system that never refuses is not safe to put in front of a brand manager.</p>
+  <p class="why">Abstention is the difference between a demo and a product.</p>
+</div>
+
+<div class="qa">
+  <p class="q">The corpus updates weekly. What breaks?</p>
+  <p class="a"><strong>Staleness, silently.</strong> So the index build is a command that runs on corpus change, every answer carries the index version, and the eval set runs against the new index before it goes live. In production I would add a content hash per chunk so a re-index only re-embeds what changed.</p>
+  <p class="why">Freshness is the operational question behind most RAG incidents.</p>
+</div>
+
+<h2>Agents</h2>
+
+<div class="qa">
+  <p class="q">What makes a system "agentic" rather than a chain?</p>
+  <p class="a"><strong>The model decides what to do next, and a tool does it, so the number and order of steps is decided at runtime.</strong> A fixed sequence is a pipeline; one call is a chain. The power and the risk are the same property, which is why the loop has to be bounded in code.</p>
+  <p class="why">Definitional clarity, and it sets up the safety answer.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you stop an agent looping forever?</p>
+  <p class="a"><strong>A step counter in the graph state and a cap checked in the router, not in the prompt.</strong> My cap is six steps and it is enforced by a plain function, so a model cannot talk its way past it. The test that proves it uses a stub model that never says "done".</p>
+  <p class="why">The single most common production agent bug.</p>
+</div>
+
+<div class="qa">
+  <p class="q">ReAct or plan-and-execute?</p>
+  <p class="a"><strong>Plan-and-execute for known workflows, ReAct when the shape is unknown.</strong> Plan-and-execute is cheaper to bound and easier to show a human; a bad plan wastes the run, so I add one reflection step that can append an action. I would use plain ReAct for open-ended exploration where a plan would be guesswork.</p>
+  <p class="why">They want a decision rule, not a definition.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How does the agent handle a tool failure?</p>
+  <p class="a"><strong>Tools never raise; they return an error string that becomes an observation the planner can react to.</strong> An exception kills the loop and loses the state; an error string is information. Unknown tools and disallowed tools are blocked before execution, not after.</p>
+  <p class="why">Error handling is where agents are actually built.</p>
+</div>
+
+<div class="qa">
+  <p class="q">When should a human be in the loop?</p>
+  <p class="a"><strong>Any action that changes something outside the system: publishing, paying, deleting, emailing a customer.</strong> I implement it as an interrupt: the graph pauses with the state persisted, a human sees the real tool name and arguments, and the run resumes with approve or deny. A denial is recorded, so the final answer cannot claim the action happened.</p>
+  <p class="why">Judgment about consequences, which is what SDE-2 means.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you remember context between turns?</p>
+  <p class="a"><strong>Two layers.</strong> The conversation lives in the graph's checkpointer keyed by thread id, which also lets a paused run resume. Durable facts (brand preferences, creator constraints) live in sqlite with full-text search, because they are short and literal and exact search beats a vector store at that size.</p>
+  <p class="why">"Just put the history in the prompt" is the wrong answer at scale.</p>
+</div>
+
+<div class="qa">
+  <p class="q">What does an agent cost you that a chain does not?</p>
+  <p class="a"><strong>Latency, tokens, and a non-deterministic number of steps.</strong> Every step is a model call plus a tool call, and the tail is what hurts: a six-step run costs several times a two-step run. That is why the cap, the plan limit and the trace exist, and why I would route most production traffic to a single-shot path and reserve the agent for multi-step requests.</p>
+  <p class="why">Cost awareness separates a demo from an engineer.</p>
+</div>
+
+<h2>LangChain and LangGraph</h2>
+
+<div class="qa">
+  <p class="q">Why LangChain at all?</p>
+  <p class="a"><strong>Two things earn their place: the provider abstraction and the tool schema.</strong> <code>@tool</code> turns a function into the name, description and JSON schema a model needs, which is the boring part worth automating, and one message interface covers ollama, OpenAI and everything compatible. I keep the surface three imports wide and do not use its chains where I need control flow.</p>
+  <p class="why">Framework questions are really "can you judge a dependency".</p>
+</div>
+
+<div class="qa">
+  <p class="q">What does LangGraph add over a Python function?</p>
+  <p class="a"><strong>State, persistence and resumability.</strong> A typed state object, conditional edges for routing, a checkpointer that persists every step against a thread so a run can resume, and <code>interrupt</code> for a human approval that does not re-run the work. A while-loop gives you none of that and you will rebuild it badly.</p>
+  <p class="why">They want the specific value, not "it is a graph".</p>
+</div>
+
+<div class="qa">
+  <p class="q">What is a checkpointer, and what would you use in production?</p>
+  <p class="a"><strong>It persists graph state per thread id after each step.</strong> I use the in-memory saver for the demo; in production it would be sqlite or Postgres so a paused approval survives a restart, and so you can inspect or replay a run days later.</p>
+  <p class="why">Persistence is the difference between a demo and an operable system.</p>
+</div>
+
+<div class="qa">
+  <p class="q">When would you not use a framework?</p>
+  <p class="a"><strong>One model call, or when the control flow is the interesting part.</strong> An HTTP request with urllib is fifteen lines with no upgrade treadmill, and a framework stack trace through five runnables is a bad place to be at 2 a.m. I also avoid framework abstractions that hide the quality lever, like a retriever that hides the fusion weights.</p>
+  <p class="why">Engineers who cannot say no to a framework are a maintenance risk.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you get reliable structured output from a small local model?</p>
+  <p class="a"><strong>Ask for JSON, parse tolerantly, and have a deterministic fallback.</strong> A 3B model wraps JSON in prose and code fences, so the parser finds the first balanced object; if that fails, a rule-based planner takes over and the graph still runs. Provider JSON modes are better when available, but the parser has to survive anyway.</p>
+  <p class="why">Practical experience with models that are not GPT-4 class.</p>
+</div>
+
+<h2>Production and judgment</h2>
+
+<div class="qa">
+  <p class="q">What is your biggest risk in this system?</p>
+  <p class="a"><strong>A confident answer attached to the wrong source, in a policy domain where someone acts on it.</strong> That is why citations are verified rather than trusted, why unsupported claims are surfaced, and why mutating actions stop for approval. The second risk is a stale index, which is why the corpus version is part of every answer.</p>
+  <p class="why">Risk ranking shows you think about consequences, not features.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How would this scale to a million documents?</p>
+  <p class="a"><strong>The interface stays, the index changes.</strong> Exact search becomes HNSW or pgvector, chunking stays but the build becomes incremental with content hashes, and the eval set has to grow with the corpus. Fusion and reranking stay; the reranker's candidate pool grows to fifty. The parts I would not change are the citation verification and the guardrails, because those are correctness, not scale.</p>
+  <p class="why">Scaling questions test whether you know which parts are load-bearing.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you handle PII?</p>
+  <p class="a"><strong>Redact at the boundary, in code, before any model call.</strong> PAN, Aadhaar, phone, email, IFSC and account numbers are pattern-matched and replaced, and the log records field types rather than values. The policy in the corpus says PII never leaves the platform, so a prompt instruction would not be enough; a regex is a guarantee you can explain.</p>
+  <p class="why">Compliance questions are answered with mechanisms, not intentions.</p>
+</div>
+
+<div class="qa">
+  <p class="q">What would you do differently with more time?</p>
+  <p class="a"><strong>Three things: a bigger labelled set with held-out questions, a real cross-encoder over fifty candidates instead of eight, and query rewriting for follow-up questions.</strong> All three are measured improvements to retrieval, which is the ceiling on answer quality. I would also add per-run cost and latency logging before adding any feature.</p>
+  <p class="why">Self-assessment with priorities is the senior signal.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QC and regeneration</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html" aria-current="page">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>QC and regeneration loops</h1>
+<p class="lede">The difference between a generator and a pipeline is the checker. A loop that regenerates without stated criteria is just paying twice for the same guess.</p>
+
+<h2>The contract: every issue names its repair</h2>
+<p>QC returns issues, and every issue carries a machine-readable <code>fix</code>. The runner does not guess what to repair, it executes the fix the checker named. That one design choice is what keeps regeneration bounded and explainable.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/qc.py:27</figcaption><pre><code>def check_duration(script: Script, brief: Brief) -&gt; list[Issue]:
+    low, high = brief.duration_bounds
+    seconds = script.estimated_seconds()
+    if seconds &lt; low:
+        return [Issue(&quot;duration_short&quot;, &quot;blocker&quot;, f&quot;{seconds}s is under {low}s for {brief.format}&quot;,
+                      &quot;lengthen_narration&quot;)]
+    if seconds &gt; high:
+        return [Issue(&quot;duration_long&quot;, &quot;blocker&quot;, f&quot;{seconds}s is over {high}s for {brief.format}&quot;,
+                      &quot;shorten_narration&quot;)]
+    return []</code></pre></figure>
+<p>Severity decides the consequence: <code>blocker</code> means the item cannot ship (an unsupported claim, a banned phrase, a duration outside the slot), <code>major</code> is recorded and repaired when cheap, <code>minor</code> is a warning that never blocks. A checker where everything is fatal produces infinite loops; one where nothing is fatal ships garbage.</p>
+
+<h2>The criteria this pipeline checks</h2>
+<table>
+  <tr><th>Check</th><th>Why it exists</th><th>Repair</th></tr>
+  <tr><td>Duration inside the format slot</td><td>A 30 second slot is a contract, not a suggestion</td><td>add a product point, or drop a scene</td></tr>
+  <tr><td>Claims traceable to the brand's own copy</td><td>The most damaging failure is a number the brand never published</td><td>drop the sentence</td></tr>
+  <tr><td>Banned phrases and policy categories</td><td>Moderation policy is not a style preference</td><td>remove the phrase</td></tr>
+  <tr><td>Subtitle line length and timing</td><td>Unreadable captions are the most common complaint on vertical video</td><td>re-split the cues</td></tr>
+  <tr><td>Shot count</td><td>One shot is a slide, nine is a montage nobody can cut</td><td>add or trim shots</td></tr>
+  <tr><td>Presenter fits language and availability</td><td>Wrong language is a re-shoot, not a fix</td><td>reselect from the roster</td></tr>
+  <tr><td>Disclosure when the render is synthetic</td><td>The policy requires it, and it only applies when a voice or likeness is synthesised</td><td>append the disclosure line</td></tr>
+</table>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/repair.py:20</figcaption><pre><code>def apply_fixes(script: Script, issues: list[Issue], constraints: BrandConstraints,
+                presenter: Presenter, shots: ShotList, subtitles: SubtitlePlan,
+                roster: list[Presenter], brief) -&gt; tuple[Script, Presenter, ShotList, SubtitlePlan, list[str]]:
+    applied: list[str] = []
+    for issue in issues:
+        if issue.severity == &quot;minor&quot;:
+            continue
+        fix = issue.fix
+        if fix == &quot;shorten_narration&quot;:
+            if len(script.scenes) &gt; 2:
+                script.scenes.pop()
+                applied.append(&quot;dropped the last scene&quot;)
+        elif fix == &quot;lengthen_narration&quot;:
+            # Add the next product-page sentence that is not already on screen.
+            # Filler (&quot;made for you&quot;) lengthens the file without giving the viewer
+            # anything, and QC would rightly keep failing it.
+            used = {scene.narration for scene in script.scenes}
+            spare = [s.strip() for s in brief.product_page.split(&quot;. &quot;) if s.strip() and s.strip() not in used]</code></pre></figure>
+
+<h2>Bounded retry, with a reason</h2>
+<p>Three attempts, then escalate. Each attempt records which issues failed and what was repaired, so the run log reads like a case file rather than a count.</p>
+<figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:83</figcaption><pre><code>            for attempt_no in range(1, self.config.max_attempts + 1):
+                qc = run_qc(script, brief, constraints, presenter, shots, subtitles)</code></pre></figure>
+<p>Two rules that keep the loop honest. <strong>Repairs never spend money</strong> (the repair path uses a ledger that refuses to charge), so a retry's only cost is the render it re-runs. And <strong>a repair that cannot help escalates</strong>: if the source page has no more material, adding filler would pass QC on duration and fail the reason the check exists.</p>
+
+<h2>What the numbers look like</h2>
+<p>On a 17-item batch with seven-sentence product pages: first-pass 0.529, pass after retries 0.647, 1.62 attempts per attempted item, 6 escalations. The dominant failure was <code>duration_short</code>, and the two escalations that matter are the honest ones: a page too thin to fill the slot, and a language with no available presenter.</p>
+<p>Read that as a diagnosis, not a score. A first-pass rate of 0.5 means the writer, not the checker, is the next thing to improve; the retry loop is doing half the writing, and every retry is a render you pay for twice.</p>
+
+<h2>Human review, sampling, drift</h2>
+<ul>
+  <li><strong>Sample by risk, not uniformly:</strong> every escalated item, every first item from a new client, and a random 1% of the rest.</li>
+  <li><strong>Track overturn rate:</strong> how often a human rejects something QC passed. That number is the QC's real accuracy, and it is the one to alarm on.</li>
+  <li><strong>Re-check the checkers:</strong> when the policy document changes, the criteria change with it. In this repo the rate card is cross-checked by a test against the document, so drift is a red build rather than a wrong invoice.</li>
+</ul>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>QC states its criteria in code and every issue names the repair, so the retry loop is bounded and explainable instead of asking the model to try again. Duration, claim provenance, banned phrases, subtitle length, shot count and presenter fit are all checked; blockers stop the item and everything is recorded with a reason. Three attempts, then escalate. The numbers I watch are first-pass rate, attempts per item and human overturn rate, because a retry is a render you pay for twice.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

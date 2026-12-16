@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <nav><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html" aria-current="page">Demo</a></nav>
+</div></header>
+<main class="wrap">
+<h1>The five-minute demo</h1>
+<p class="lede">No slides. The repository runs, and the demo is you reading its output out loud while explaining why each line exists. Rehearse it twice so the commands are muscle memory.</p>
+
+<h2>Before the call</h2>
+<pre><code>cd ~/content-pipeline
+make setup            # once
+make test             # 79 tests, about 2 seconds
+make pipeline         # the batch: stages, budget, QC, retries, escalations
+make demo             # the whole walkthrough in one go</code></pre>
+<p>Know which configuration you are on before you start: <code>make info</code> prints the embedder, the reranker and the model. With ollama running, scripts are synthesised; without it, a deterministic writer assembles them from the product page and the retrieved constraints. Say which one is running rather than letting them guess.</p>
+
+<h2>The script</h2>
+
+<div class="card">
+  <p class="eyebrow">0:00 - 0:40 &middot; what it is</p>
+  <p>"This takes a product page and produces a short vertical video manifest: a script, a presenter choice, a shot list, a subtitle plan, a render, and a QC verdict, inside a per-item budget. A batch runs on a queue with retries and resumability. Underneath is a handbook of brand, moderation and payout policy, and retrieval from that handbook supplies the claims the script is allowed to make, so an invented claim is caught by a whitelist rather than by another model's opinion."</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">0:40 - 2:00 &middot; the batch, and its failure paths</p>
+  <p>Run <code>make pipeline</code>. "Seventeen briefs, four workers. First-pass rate 0.53, 0.65 after retries, about 1.6 attempts per item, roughly INR 800 per shipped item."</p>
+  <p>Then read the escalations, because they are the interesting part: "sku-1013 has a client budget of 300 rupees and a presenter share alone is 600, so the ledger stops it before anything is rendered. sku-1014 asks for Kannada and nobody on the roster speaks it, so it escalates with a reason instead of shipping. Neither one stops the batch."</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">2:00 - 2:40 &middot; one item, end to end</p>
+  <p>Open an artifact: <code>cat data/runs/&lt;run&gt;/artifacts/sku-1012.json</code>. "That is the manifest a real renderer would consume: scenes with shot types, subtitle cues with timings, the presenter, the claims used." Then open the record: <code>cat data/runs/&lt;run&gt;/items.jsonl</code>. "sku-1012 needed two attempts: the first failed the disclosure check because the brief asked for a synthetic voice, the repair appended the disclosure line, and the second attempt passed."</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">2:40 - 3:40 &middot; the retrieval layer on its own</p>
+  <p><code>make ask q="What is the minimum payout amount and when do payouts run?"</code> It answers with citations, then verifies each claim against the chunk it cited. "Faithfulness is 1.0 here because the no-key fallback quotes the sentence it cited, so treat that column as a regression gate, not a quality claim."</p>
+  <p>Then ask something the handbook cannot answer: <code>make ask q="How many days of parental leave do creators get?"</code> It refuses, and abstention is a scored metric rather than a silent behaviour.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">3:40 - 4:20 &middot; the agent and the approval gate</p>
+  <p><code>make agent q="Schedule asset-demo-1 on instagram next Tuesday"</code>. The graph pauses and prints the pending action. "A mutating tool cannot run unattended. The state is persisted at the interrupt, so resuming does not replay anything, and a denial is recorded so the final answer cannot claim the action happened."</p>
+  <p>Then <code>make agent q="Draft a brief for a growth tier creator: one reel for ACME's sunscreen launch"</code>: the price comes from a tool in integer rupees, and a test parses the rate-card document so the code and the handbook cannot drift apart.</p>
+</div>
+
+<div class="card">
+  <p class="eyebrow">4:20 - 5:00 &middot; the numbers and what is missing</p>
+  <p>"First-pass rate is the number I would work on next: 0.53 means the writer is doing half the work and the repair loop is doing the rest, and every retry is a render paid for twice. After that, a real render provider behind the interface, presenter reuse across a client's items to cut the biggest cost line, and a bigger eval set with held-out questions."</p>
+</div>
+
+<h2>Follow-ups they will ask mid-demo</h2>
+<table>
+  <tr><th>Question</th><th>One-line answer</th></tr>
+  <tr><td>Why is the renderer a stub?</td><td>Nobody expects Veo on a laptop. The artifact path, the accounting and the QC are real; the renderer is the one piece that is a provider, and it is behind an interface for exactly that reason.</td></tr>
+  <tr><td>Celery or threads?</td><td>Threads here because every stage waits on I/O; Celery in production for a queue that outlives the process. Same item function, so it is a transport change, not a redesign.</td></tr>
+  <tr><td>What if an item is bad?</td><td>It escalates with a reason and the batch continues. A batch that dies on item 400 is a batch nobody runs unattended.</td></tr>
+  <tr><td>How do you stop duplicate work after a crash?</td><td>Per-item idempotency: the record is written before the next attempt, and a rerun with the same run id skips what succeeded. In production I would key on the item id plus a hash of the brief.</td></tr>
+  <tr><td>Where is the cost?</td><td>Presenter share and render time, roughly 98% of it. The model is a rounding error, which is why first-pass rate is a cost number.</td></tr>
+  <tr><td>How would this scale to 10,000?</td><td>The orchestration is minutes; the render is 83 GPU-hours before retries. So the pipeline's job is to keep a render queue fed and never send it work QC would reject.</td></tr>
+</table>
+
+<h2>What not to do</h2>
+<ul>
+  <li>Do not live-code. The demo is reading a system you already built.</li>
+  <li>Do not claim a number you have not run today. Every number on this site comes from <code>make pipeline</code> or <code>make eval</code>.</li>
+  <li>Do not hide the fallbacks. "It runs with no key, and here is what the upgrade buys" is stronger than pretending a model is running.</li>
+  <li>Do not defend the first-pass rate. Name it as the next thing to fix, with the reason it costs money.</li>
+</ul>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>
