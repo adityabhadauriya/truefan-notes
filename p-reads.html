@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1148 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1132 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,21 +36,21 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 11 &middot; Patterns &middot; Lesson 64 of 83 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> add a read layer and state exactly how stale it is allowed to be.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 11 &middot; Patterns &middot; Lesson 64 of 83 &middot; 10 min</p><p class="cando"><strong>You should be able to</strong> add a read layer and state exactly how stale it is allowed to be.</p></div>
 <h1>Scaling reads</h1>
 <p class="lede">Reads are usually most of your traffic, which is why they get a cache and then stop being thought about. The interesting part is not the hit ratio. It is what the system does on the day the copy is wrong, and whether anybody can tell.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>Every read can be answered from one of five places: the browser, a CDN near the user, an application cache like Redis, a read replica of the database, or the primary itself. Each step down is slower and fresher than the one above it.</p>
-  <p>A <strong>cache</strong> is a copy with an expiry, so its TTL is a promise about how stale the answer may be. A <strong>read replica</strong> is a copy with a delay, and the delay is not a number you set: it is whatever the network and the primary's load make it this second. Both turn a correctness question into a staleness budget, and the budget has to be written down.</p>
+  <p>Every read can be answered from one of five places. The first two are the browser and a CDN (a cache server near the user). The next two are an application cache like Redis and a read replica (a copy of the database that follows it).</p> <p>The last is the primary, the database that takes the writes. Each step down is slower and fresher than the one above it.</p>
+  <p>A <strong>cache</strong> is a copy with an expiry. Its TTL (time to live, the expiry you set) is a promise about how stale the answer may be. A <strong>read replica</strong> is a copy with a delay.</p> <p>The delay is not a number you set: it is whatever the network and the primary's load make it this second. Both turn a correctness question into a staleness budget, and the budget has to be written down.</p>
 </div>
 
 <h2>1. One product page, and the number that decides it</h2>
-<p>A catalogue page for a single item, 40,000 reads a second at peak, 3,000 items in total, prices edited a few times a day and stock changing constantly.</p>
-<p>Straight from the primary, that is 40,000 queries a second at about 8 ms each, which is roughly 320 cores of database work spent answering the same 3,000 questions. In front of it, a Redis cache at 0.3 ms with a 99% hit rate drops the primary to 400 queries a second and the average read to about 0.4 ms.</p>
-<p>That arithmetic is worth doing properly, because a cache with a bad hit rate is worse than no cache. With a 0.5 ms cache and a 10 ms query, the average is <code>0.5h + 10(1 - h)</code>: at a 90% hit rate it is 1.45 ms, at 50% it is 5.25 ms, and the database is still doing half the work. A cache earns its place by reuse, so the first question is always how many reads each key gets inside its TTL.</p>
-<p>The page also shows where caching has to stop. The <em>price</em> can be a minute stale: a shopper does not notice, and the checkout re-reads it anyway. The <em>stock count</em> cannot be cached at all. If the page says five left and thirty people add to cart, the number was never a fact, it was a rumour. Stock is checked where the write happens, under the same condition that decrements it, and the display is a hint.</p>
+<p>Take a catalogue page for a single item. It gets 40,000 reads a second at peak, and the catalogue holds 3,000 items in total. Prices are edited a few times a day, and stock changes constantly.</p>
+<p>Straight from the primary, that is 40,000 queries a second at about 8 ms each. That is roughly 320 cores of database work spent answering the same 3,000 questions.</p> <p>In front of it sits a Redis cache at 0.3 ms, with a 99% hit rate. That drops the primary to 400 queries a second, and the average read falls to about 0.4 ms.</p>
+<p>That arithmetic is worth doing properly, because a cache with a bad hit rate is worse than no cache. With a 0.5 ms cache and a 10 ms query, the average is <code>0.5h + 10(1 - h)</code>. Here h is the hit rate.</p> <p>At a 90% hit rate the average is 1.45 ms. At 50% it is 5.25 ms, and the database is still doing half the work.</p> <p>A cache earns its place by reuse. So the first question is always how many reads each key gets inside its TTL.</p>  
+<p>The page also shows where caching has to stop. The <em>price</em> can be a minute stale: a shopper does not notice, and the checkout re-reads it anyway. The <em>stock count</em> cannot be cached at all.</p> <p>If the page says five left and thirty people add to cart, the number was never a fact, it was a rumour. Stock is checked where the write happens, under the same condition that decrements it. The display is a hint.</p>
 
 <h2>2. The layers, and what each one promises</h2>
 <table>
@@ -62,28 +62,28 @@
   <tr><td>Read replica</td><td>A full copy of the database</td><td>1 to 5 ms</td><td>The replication lag, commonly 10 to 200 ms, seconds under load</td><td>Nothing: it converges. You wait, or you read the primary</td></tr>
   <tr><td>Primary</td><td>The truth</td><td>5 to 20 ms</td><td>Not stale</td><td>Not applicable</td></tr>
 </table>
-<p>The decision rule: <strong>push a read down a layer only when the reuse pays for the staleness.</strong> A key read once an hour with a 5-minute TTL is a cache that misses almost every time and adds a network hop. A key read 10,000 times a minute at a 10-second TTL is a cache that absorbs the whole thing.</p>
+<p>The decision rule: <strong>push a read down a layer only when the reuse pays for the staleness.</strong> A key read once an hour with a 5-minute TTL misses almost every time. All it adds is a network hop.</p> <p>A key read 10,000 times a minute at a 10-second TTL is a cache that absorbs the whole thing.</p>
 
 <h2>3. The flow, and the path where it fails</h2>
 <figure class="diagram"><svg class="dg" viewBox="0 0 420 262" role="img" aria-label="read layers and a stampede" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M23,26 Q58.0,25.4 93,26 Q102,26 102,35 Q102.2,50.0 102,65 Q102,74 93,74 Q58.0,73.6 23,74 Q14,74 14,65 Q14.0,50.0 14,35 Q14,26 23,26 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="58" y="47">reader</text><text class="dg-s" x="58" y="63">200 ms budget</text><path class="dg-box" d="M131,26 Q166.0,26.2 201,26 Q210,26 210,35 Q210.4,50.0 210,65 Q210,74 201,74 Q166.0,73.9 131,74 Q122,74 122,65 Q122.0,50.0 122,35 Q122,26 131,26 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="166" y="47">CDN</text><text class="dg-s" x="166" y="63">minutes stale</text><path class="dg-box" d="M239,26 Q270.0,25.4 301,26 Q310,26 310,35 Q309.9,50.0 310,65 Q310,74 301,74 Q270.0,73.8 239,74 Q230,74 230,65 Q230.4,50.0 230,35 Q230,26 239,26 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="270" y="47">Redis</text><text class="dg-s" x="270" y="63">seconds stale</text><path class="dg-box" d="M335,26 Q366.0,26.1 397,26 Q406,26 406,35 Q406.3,50.0 406,65 Q406,74 397,74 Q366.0,73.9 335,74 Q326,74 326,65 Q325.6,50.0 326,35 Q326,26 335,26 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="366" y="47">replica</text><text class="dg-s" x="366" y="63">100 ms behind</text><path class="dg-edge" d="M102,50 Q111.4,50.3 120,50"/><path class="dg-edge dg-head" d="M120.0,50.0 L112.6,46.9 M120.0,50.0 L112.9,53.7"/><path class="dg-edge" d="M210,50 Q218.9,49.6 228,50"/><path class="dg-edge dg-head" d="M228.0,50.0 L220.9,46.3 M228.0,50.0 L220.6,53.1"/><path class="dg-edge" d="M310,50 Q319.0,50.0 328,50"/><path class="dg-edge dg-head" d="M328.0,50.0 L320.8,46.6 M328.0,50.0 L320.8,53.4"/><path class="dg-box" d="M339,148 Q368.0,148.3 397,148 Q406,148 406,157 Q406.1,171.0 406,185 Q406,194 397,194 Q368.0,194.0 339,194 Q330,194 330,185 Q330.1,171.0 330,157 Q330,148 339,148 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="368" y="168">primary</text><text class="dg-s" x="368" y="184">every write</text><path class="dg-edge dg-loop" d="M368,148 Q369.4,111.5 368,76"/><path class="dg-edge dg-loop dg-head" d="M368.0,76.0 L364.9,83.4 M368.0,76.0 L371.7,83.1"/><text class="dg-label" x="392" y="116" style="text-anchor:middle">lag</text><path class="dg-box" d="M23,148 Q104.0,147.5 185,148 Q194,148 194,157 Q194.5,171.0 194,185 Q194,194 185,194 Q104.0,194.4 23,194 Q14,194 14,185 Q13.8,171.0 14,157 Q14,148 23,148 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-t" x="104" y="168">hot key expires</text><text class="dg-s" x="104" y="184">1,000 misses at once</text><path class="dg-box" d="M223,148 Q264.0,148.5 305,148 Q314,148 314,157 Q314.0,171.0 314,185 Q314,194 305,194 Q264.0,193.5 223,194 Q214,194 214,185 Q214.4,171.0 214,157 Q214,148 223,148 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="264" y="168">one refills</text><text class="dg-s" x="264" y="184">the rest wait</text><path class="dg-edge" d="M196,171 Q204.1,171.4 212,171"/><path class="dg-edge dg-head" d="M212.0,171.0 L204.6,168.0 M212.0,171.0 L205.0,174.8"/><path class="dg-edge" d="M230,74 Q210.2,109.6 190,146" style="stroke:#8a4b12"/><path class="dg-edge dg-head" d="M190.0,146.0 L196.5,141.3 M190.0,146.0 L190.5,138.0" style="stroke:#8a4b12"/><text class="dg-n" x="14" y="226" style="text-anchor:start">each layer down is slower and fresher: minutes, seconds, 100 ms</text><text class="dg-n" x="14" y="242" style="text-anchor:start">below an 80 percent hit rate a cache usually costs more than the query</text></svg><figcaption>Four places a read can be answered from, each slower and fresher than the one before it. The warn box is the failure the layers create between them: when the hot key goes, every request that was being absorbed arrives at once.</figcaption></figure>
 <ul>
-  <li><strong>The stampede.</strong> A hot key expires, or a deploy flushes the cache, and every request that was being absorbed by that key arrives at the database in the same 200 ms. A thousand identical queries is not a cache miss, it is an outage with a friendly name. Fix with single-flight (one caller refreshes, the rest wait or get the stale value), stale-while-revalidate, and TTLs jittered by about 10% so keys do not all expire together.</li>
-  <li><strong>The invalidation that never came.</strong> Some path writes to the database without deleting the cache entry: an admin tool, a migration, a second service. The entry then lives until its TTL, which is why every cached value needs one even when you invalidate on write. A cache entry with no TTL is a second database with worse backups.</li>
-  <li><strong>Replica lag and read-your-writes.</strong> A user saves their profile and the next request reads a replica that has not caught up, so their change appears to have vanished. Route the writer's own reads to the primary for a few seconds after a write, or carry the write's log position and require a replica at least that fresh. Everybody else can read the replica.</li>
-  <li><strong>Penetration.</strong> Requests for keys that do not exist miss the cache every time and hit the database every time, which is a cache that helps only the well-behaved. Cache the negative result for a short TTL, or keep a bloom filter of keys that exist.</li>
+  <li><strong>The stampede.</strong> A hot key expires, or a deploy flushes the cache. Then every request that was being absorbed by that key arrives at the database in the same 200 ms. A thousand identical queries is not a cache miss, it is an outage with a friendly name. Fix it with single-flight (one caller refreshes, the rest wait) and stale-while-revalidate (serve the stale copy while one caller refreshes). Also jitter the TTLs by about 10%, so keys do not all expire at the same moment.</li>
+  <li><strong>The invalidation that never came.</strong> Some path writes to the database without deleting the cache entry. That could be an admin tool, a migration, or a second service. The entry then lives until its TTL. That is why every cached value needs one, even when you invalidate on write. A cache entry with no TTL is a second database with worse backups.</li>
+  <li><strong>Replica lag and read-your-writes.</strong> A user saves their profile, and the next request reads a replica that has not caught up. Their change appears to have vanished. Route the writer's own reads to the primary for a few seconds after a write. Or carry the write's log position, and require a replica at least that fresh. Everybody else can read the replica.</li>
+  <li><strong>Penetration.</strong> Requests for keys that do not exist miss the cache every time and hit the database every time. That is a cache that helps only the well-behaved. Cache the negative result for a short TTL. Or keep a bloom filter (a compact set) of the keys that exist.</li>
 </ul>
 
 <h2>4. Three trade-offs, and the signal to switch</h2>
 <div class="pair">
   <h3>Cache-aside against write-through</h3>
-  <p><strong>Cache-aside</strong> fills on a miss and invalidates on write, so a cache failure degrades to a slow database and nothing is lost. <strong>Write-through</strong> writes the cache and the store together, so the cache is never behind, and every write now pays the cache's latency and depends on it.</p>
-  <p class="switch">Switch signal: if writes are rare compared with reads, cache-aside costs nothing. If a key is written as often as it is read, invalidation runs constantly and the cache never hits, so fix the write path instead of adding a cache.</p>
+  <p><strong>Cache-aside</strong> fills on a miss and invalidates on write. A cache failure then degrades to a slow database, and nothing is lost.</p> <p><strong>Write-through</strong> writes the cache and the store together, so the cache is never behind. Every write now pays the cache's latency and depends on it.</p>
+  <p class="switch">Switch signal: if writes are rare compared with reads, cache-aside costs nothing. If a key is written as often as it is read, invalidation runs constantly and the cache never hits. Then fix the write path instead of adding a cache.</p>
   <p class="say">"Cache-aside with a TTL, because a dead cache should mean slow, not broken, and I can flush the whole thing in an incident."</p>
 </div>
 <div class="pair">
   <h3>A cache against a read replica</h3>
-  <p><strong>A cache</strong> holds only what is hot, answers in under a millisecond, and knows nothing about queries. <strong>A replica</strong> holds everything, answers SQL with filters and joins, and is a few tens of milliseconds behind instead of a few minutes.</p>
-  <p class="switch">Switch signal: if the read needs a filter, a sort or a join that you would otherwise compute in application code, it wants a replica. If it is the same twenty objects for everybody, it wants a cache.</p>
+  <p><strong>A cache</strong> holds only what is hot, answers in under a millisecond, and knows nothing about queries. <strong>A replica</strong> holds everything and answers SQL with filters and joins. It is a few tens of milliseconds behind instead of a few minutes.</p>
+  <p class="switch">Switch signal: if the read needs a filter, a sort or a join, it wants a replica. Computing that in application code is worse. If it is the same twenty objects for everybody, it wants a cache.</p>
   <p class="say">"A replica for the admin list pages, because they are arbitrary queries. A cache for the product page, because it is the same row 40,000 times a second."</p>
 </div>
 <div class="pair">
@@ -95,30 +95,30 @@
 
 <h2>5. When a cache is the wrong answer</h2>
 <ul>
-  <li><strong>The hit rate is low.</strong> Keys read once, or keys unique per user, mean the cache is a network hop and a copy of data nobody asks for twice. Measure reuse before adding the layer.</li>
-  <li><strong>The value is a fact, not a picture.</strong> Balances, stock, seat counts, quota remaining: a cached number is a number that lies, and the lie is expensive exactly when it matters.</li>
+  <li><strong>The hit rate is low.</strong> Keys read once, or keys unique per user, mean the cache is a network hop. It is a copy of data nobody asks for twice. Measure reuse before adding the layer.</li>
+  <li>Balances, stock, seat counts, quota remaining: a cached number is a number that lies. The lie is expensive exactly when it matters.</li>
   <li><strong>Writes dominate.</strong> Every write invalidates, so the entry is deleted before it is read. That is a cache in name only.</li>
   <li><strong>The query is already fast.</strong> If an index turns 40 ms into 2 ms, you have bought the read without a staleness budget. Reach for the index first.</li>
-  <li><strong>Invalidation is harder than the query.</strong> If you cannot enumerate the ways the data changes, you cannot enumerate the ways the cache goes stale, and you will ship a bug that survives restarts.</li>
+  <li><strong>Invalidation is harder than the query.</strong> If you cannot enumerate the ways the data changes, you cannot enumerate the ways the cache goes stale. You will ship a bug that survives restarts.</li>
 </ul>
 
 <h2>6. What an interviewer asks</h2>
 <div class="qa">
   <p class="q">How do you invalidate a cache?</p>
-  <p class="a">Delete the key on write, and keep a TTL as the backstop for the writes you forgot. Delete rather than update, because a delete is idempotent and an update can land out of order. Where several services write the same row, publish the invalidation on a channel they all listen to, and accept that the TTL is the only thing you can actually guarantee.</p>
+  <p class="a">Delete the key on write, and keep a TTL as the backstop for the writes you forgot. Delete rather than update, because a delete is idempotent and an update can land out of order.</p> <p class="a"> Where several services write the same row, publish the invalidation on a channel they all listen to. The TTL is the only thing you can actually guarantee.</p>
 </div>
 <div class="qa">
   <p class="q">What does replica lag break, and how do you handle it?</p>
-  <p class="a">It breaks read-your-writes: the user writes, then reads a replica that has not caught up, and their change looks lost. It also breaks any check-then-act sequence that reads a replica and writes the primary. The fix for the first is to send that user's reads to the primary for a few seconds after their write, or to carry a log position and only accept a replica that has passed it. For the second, the check belongs in the write, not in a read.</p>
+  <p class="a">It breaks read-your-writes: the user writes, then reads a replica that has not caught up, and their change looks lost. It also breaks any check-then-act sequence that reads a replica and writes the primary.</p> <p class="a"> For the first, send that user's reads to the primary for a few seconds after their write. Or carry a log position and only accept a replica that has passed it. For the second, the check belongs in the write, not in a read.</p>
 </div>
 <div class="qa">
   <p class="q">When is a cache the wrong answer?</p>
-  <p class="a">When reuse is low, when the value must be exactly true, or when writes are as frequent as reads. The test I would say out loud: how many times will this key be read inside its TTL? Under about two, the cache is overhead. And if the answer has to be right for money or inventory, the cache is not the mechanism at all, the write path is.</p>
+  <p class="a">When reuse is low, when the value must be exactly true, or when writes are as frequent as reads. The test I would say out loud: how many times will this key be read inside its TTL?</p> <p class="a"> Under about two, the cache is overhead. And if the answer has to be right for money or inventory, the cache is not the mechanism at all. The write path is.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>Five places answer a read: browser, CDN, application cache, replica, primary, each slower and fresher than the last. A cache is a copy with a TTL, so the TTL is the staleness you promised, and the hit rate is what decides whether it earns its keep: with a 0.5 ms cache and a 10 ms query, 90% hits is 1.45 ms and 50% is 5.25 ms. Invalidate by deleting on write and keep a TTL anyway. Replica lag breaks read-your-writes, so the writer reads the primary for a few seconds. Materialised views trade freshness for a query you can afford. And a cached stock count is a rumour, not a fact.</p>
+  <p>Five places answer a read: browser, CDN, application cache, replica, primary, each slower and fresher than the last. A cache is a copy with a TTL, so the TTL is the staleness you promised. The hit rate is what decides whether it earns its keep.</p> <p>With a 0.5 ms cache and a 10 ms query, 90% hits is 1.45 ms and 50% is 5.25 ms. Invalidate by deleting on write and keep a TTL anyway. Replica lag breaks read-your-writes, so the writer reads the primary for a few seconds.</p> <p>Materialised views trade freshness for a query you can afford. And a cached stock count is a rumour, not a fact.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="64" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="p-multistep.html"><span>Previous</span>63. Multi-step processes</a><a class="next" href="p-writes.html"><span>Next</span>65. Scaling writes</a></nav>

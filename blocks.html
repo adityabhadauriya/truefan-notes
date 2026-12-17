@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1148 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1132 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,29 +36,30 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 10 &middot; Building blocks &middot; Lesson 60 of 83 &middot; 18 min</p><p class="cando"><strong>You should be able to</strong> reach for the right block and say what it costs.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 10 &middot; Building blocks &middot; Lesson 60 of 83 &middot; 11 min</p><p class="cando"><strong>You should be able to</strong> reach for the right block and say what it costs.</p></div>
 <h1>Building blocks</h1>
 <p class="lede">Every design in this module is assembled from the same dozen parts. Knowing the part, its numbers and its failure mode is what turns a design answer from a diagram into an argument.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>Most system design questions are built out of a small set of reusable pieces: a way to spread data over machines, a way to limit how often something happens, a way to answer a question with a small sketch instead of the whole data, a way to agree on who is in charge, and a way to retry without breaking things.</p>
-  <p>For each one you need three things: what it is for, the one number that describes its accuracy or cost, and what goes wrong when you use it outside that range. That is what this page is.</p>
+  <p>Most system design questions are built out of a small set of reusable pieces. There is a way to spread data over machines, and a way to limit how often something happens.</p>
+<p>There is a way to answer a question from a small sketch instead of the whole data. There is also a way to agree on who is in charge, and a way to retry without breaking things.</p>
+  <p>For each one you need three things: what it is for, and the one number that describes its accuracy or cost. The third is what goes wrong when you use it outside that range. That is what this page is.</p>
 </div>
 
 <h2>1. Placing data: consistent hashing and sharding</h2>
 <figure class="diagram"><svg class="dg" viewBox="0 0 420 288" role="img" aria-label="A consistent hashing ring with three nodes and their virtual nodes" xmlns="http://www.w3.org/2000/svg"><circle cx="210.0" cy="126.0" r="92.0" fill="none" stroke="#5b616e" stroke-width="1.6"/><circle cx="222" cy="35" r="5.5" fill="#fff" stroke="#1f5f4f" stroke-width="2"/><circle cx="269" cy="55" r="5.5" fill="#fff" stroke="#1f5f4f" stroke-width="2"/><circle cx="297" cy="98" r="5.5" fill="#fff" stroke="#1f5f4f" stroke-width="2"/><text class="dg-t" x="225" y="15">A</text><circle cx="281" cy="185" r="5.5" fill="#fff" stroke="#8a4b12" stroke-width="2"/><circle cx="238" cy="213" r="5.5" fill="#fff" stroke="#8a4b12" stroke-width="2"/><circle cx="187" cy="215" r="5.5" fill="#fff" stroke="#8a4b12" stroke-width="2"/><text class="dg-t" x="299" y="204">B</text><circle cx="127" cy="165" r="5.5" fill="#fff" stroke="#5b616e" stroke-width="2"/><circle cx="119" cy="114" r="5.5" fill="#fff" stroke="#5b616e" stroke-width="2"/><circle cx="139" cy="67" r="5.5" fill="#fff" stroke="#5b616e" stroke-width="2"/><text class="dg-t" x="105" y="179">C</text><circle cx="210" cy="198" r="7" fill="#eef5f2" stroke="#1f5f4f" stroke-width="2"/><text class="dg-n" x="224" y="202" style="text-anchor:start">this key</text><path class="dg-edge" d="M210,218 A 92.0,92.0 0 0 1 131,173" stroke="#1f5f4f" stroke-width="2" stroke-dasharray="5 4"/><text class="dg-label" x="210" y="242">the key belongs to the next node clockwise</text><text class="dg-n" x="14" y="262" style="text-anchor:start">virtual nodes: each machine appears many times</text><text class="dg-n" x="14" y="276" style="text-anchor:start">so one machine leaving moves about 1/N of the keys</text></svg><figcaption>A ring with three machines, each appearing three times as a virtual node. Adding or removing a machine moves about 1/N of the keys instead of reshuffling everything, which is the whole point.</figcaption></figure>
-<p>Consistent hashing maps keys and nodes onto the same circle and gives each key to the next node clockwise. Adding a node steals a slice from its neighbour rather than rehashing the world: with N nodes, about 1/N of keys move.</p>
+<p>Consistent hashing maps keys and nodes onto the same circle, and gives each key to the next node clockwise. Adding a node steals a slice from its neighbour rather than rehashing the world. With N nodes, about 1/N of keys move.</p>
 <ul>
   <li><strong>Virtual nodes are not optional.</strong> One point per machine gives lumpy slices. Giving each machine 100 to 200 points evens the distribution and lets a bigger machine take more of them.</li>
-  <li><strong>The number to quote:</strong> with virtual nodes, load imbalance is a few percent; without them it can be 2x between the luckiest and unluckiest node.</li>
+  <li><strong>The number to quote:</strong> with virtual nodes, load imbalance is a few percent. Without them it can be 2x between the luckiest and unluckiest node.</li>
   <li><strong>Sharding is the same problem with a different tool.</strong> Range sharding keeps ordering and creates hot spots on sequential keys; hash sharding spreads load and destroys range queries. Choose by your query pattern, and expect to rebalance.</li>
   <li><strong>Rebalancing has to be incremental.</strong> Move one shard at a time, with reads served from the old location until the new one is caught up. A rebalance that stops the world is an outage you scheduled.</li>
 </ul>
 
 <h2>2. Limiting and shaping: rate limiters and backoff</h2>
-<p>Four algorithms, and the only question that matters is how they behave at a burst: fixed window allows 2N across the boundary, sliding window log is exact and memory-hungry, sliding counter is near-exact, and a token bucket allows a burst up to its capacity and then enforces the rate. The full comparison, with the failure modes, is in <a href="d-ratelimit.html">Design a rate limiter</a>.</p>
-<p>Backoff is the client-side half of the same problem. The rule that matters: <strong>exponential with full jitter</strong>, meaning the wait is a random value between zero and <code>base * 2<sup>n</sup></code>, capped. Without jitter, every failed client retries at the same instant and the recovering service is knocked over by its own clients. With full jitter, the retries spread across the window.</p>
+<p>Four algorithms matter here, and the only question is how they behave at a burst. A fixed window allows 2N across the boundary, and a sliding window log is exact and memory-hungry.</p> <p>A sliding counter is near-exact, and a token bucket allows a burst up to its capacity and then enforces the rate. The full comparison, with the failure modes, is in &lt;a href="d-ratelimit.html"&gt;Design a rate limiter&lt;/a&gt;.</p>
+<p>Backoff is the client-side half of the same problem. The rule that matters is <strong>exponential with full jitter</strong>. The wait is a random value between zero and <code>base * 2<sup>n</sup></code>, capped.</p> <p>Without jitter, every failed client retries at the same instant, and the recovering service is knocked over by its own clients. With full jitter, the retries spread across the window.</p>
 <ul>
   <li><strong>Numbers:</strong> base 100 to 500 ms, cap at 30 seconds to 5 minutes, and a bounded attempt count. An uncapped retry loop is a bill with no ceiling.</li>
   <li><strong>The failure it prevents:</strong> a retry storm. The failure it causes when done wrong: a thundering herd on a service that had just recovered.</li>
@@ -72,17 +73,21 @@
   <tr><td>Count-min sketch</td><td>"About how many times did this appear"</td><td>Overestimates only, never underestimates. Collisions add phantom counts.</td><td>Width about <code>e / epsilon</code>, depth <code>ln(1 / delta)</code>; 1% error at 99% confidence is a few KB</td></tr>
   <tr><td>HyperLogLog</td><td>"About how many distinct items"</td><td>Bounded relative error, no per-item answer at all</td><td>About <code>1.04 / sqrt(m)</code>; 16,384 registers is about 0.8% error in 12 KB</td></tr>
 </table>
-<p>Where they earn their place: a bloom in front of a database to skip lookups that cannot exist; count-min for heavy hitters in a stream; hyperloglog for unique visitors per day per tenant. All three trade exactness for a size that does not grow with the data, and all three are wrong in a way you have to state out loud.</p>
+<p>Where they earn their place: a bloom in front of a database, to skip lookups that cannot exist. Count-min finds heavy hitters in a stream, and hyperloglog counts unique visitors per day per tenant.</p> <p>All three trade exactness for a size that does not grow with the data. All three are wrong in a way you have to state out loud.</p>
 
 <h2>4. Agreement: quorums, leadership, and what CAP really says</h2>
-<p><strong>Quorums.</strong> With N replicas, a write must reach W and a read must consult R. If <code>R + W &gt; N</code> the read set overlaps the write set, so a read sees the latest acknowledged write. N=3, W=2, R=2 is the common choice; W=N buys durability at the cost of availability when one replica is down.</p>
-<p><strong>Leader election and fencing.</strong> One node holds a lease and does the writes. The subtle failure is the leader that pauses (a long GC, a VM freeze), loses its lease, and wakes up still believing it is the leader. The fix is a fencing token: a monotonically increasing number issued with the lease, and every write carries it, so storage rejects a write from a stale leader. A lock without a fencing token is a lock that can be violated.</p>
-<p><strong>CAP, stated correctly.</strong> During a network partition you must choose consistency or availability, not both. It says nothing about the other 99.9% of the time. That is what PACELC adds: if there is a Partition, choose Availability or Consistency; Else, choose Latency or Consistency. Most real systems are PA/EL or PC/EC, and saying which one yours is answers the question far better than reciting the acronym.</p>
+<p><strong>Quorums.</strong> With N replicas, a write must reach W and a read must consult R. If <code>R + W &gt; N</code> the read set overlaps the write set, so a read sees the latest acknowledged write.</p>
+<p>N=3, W=2, R=2 is the common choice. W=N buys durability at the cost of availability when one replica is down.</p>
+<p><strong>Leader election and fencing.</strong> One node holds a lease and does the writes.</p>
+<p>The subtle failure is the leader that pauses (a long GC, a VM freeze) and loses its lease. It wakes up still believing it is the leader.</p> <p>The fix is a fencing token: a monotonically increasing number issued with the lease, and every write carries it. Storage then rejects a write from a stale leader. A lock without a fencing token is a lock that can be violated.</p>
+<p><strong>CAP, stated correctly.</strong> During a network partition you must choose consistency or availability, not both. It says nothing about the other 99.9% of the time.</p> <p>That is what PACELC adds: if there is a Partition, choose Availability or Consistency; Else, choose Latency or Consistency. Most real systems are PA/EL or PC/EC. Saying which one yours is answers the question far better than reciting the acronym.</p>
 
 <h2>5. Making effects safe: idempotency and write-ahead logs</h2>
-<p><strong>Idempotency keys.</strong> The caller generates a key before the first attempt, the server stores it with a unique constraint and the result, and a retry with the same key returns the stored result instead of doing the work twice. Two details: the key must be stored in the same transaction as the effect, and the payload should be hashed with it so a key reused for a different request is rejected rather than silently deduplicated.</p>
+<p><strong>Idempotency keys.</strong> The caller generates a key before the first attempt.</p>
+<p>The server stores it with a unique constraint, along with the result. A retry with the same key then returns the stored result instead of doing the work twice.</p> <p>Two details. The key must be stored in the same transaction as the effect. The payload should be hashed with it, so a key reused for a different request is rejected rather than silently deduplicated.</p>
 <p><strong>Dedupe windows.</strong> For notifications and events, the key is event id plus recipient plus channel, with a time window. The window is a product decision: long enough to catch retries, short enough not to swallow a legitimate repeat.</p>
-<p><strong>Write-ahead logs.</strong> Append the intent, flush it, then apply it. Recovery replays the log. This is why a database can promise durability before its data files are updated, and why a queue with an append-only log can survive a crash without losing accepted work. The rule to say out loud: the log is the truth until the state is durable, so the flush boundary is the durability boundary.</p>
+<p><strong>Write-ahead logs.</strong> Append the intent, flush it, then apply it. Recovery replays the log.</p>
+<p>This is why a database can promise durability before its data files are updated.</p> <p>It is also why a queue with an append-only log can survive a crash without losing accepted work. The rule to say out loud: the log is the truth until the state is durable. The flush boundary is the durability boundary.</p>
 
 <h2>6. Caching, and the four ways it goes wrong</h2>
 <table>
@@ -92,14 +97,14 @@
   <tr><td>Write behind</td><td>Write the cache, flush to the store later</td><td>Data loss on a crash, and a queue of pending writes</td></tr>
   <tr><td>Read through</td><td>The cache loads on a miss itself</td><td>A cold cache is a slow cache, and thundering herds on expiry</td></tr>
 </table>
-<p>The four classic failures: <strong>stale data</strong> (invalidate on write, or bound the TTL to what the product tolerates), <strong>stampede</strong> (a hot key expires and every request hits the store: serve stale while one caller revalidates), <strong>penetration</strong> (requests for keys that do not exist: cache the negative result or keep a bloom filter), and <strong>avalanche</strong> (many keys expire together: jitter the TTLs).</p>
+<p>The four classic failures are worth naming. <strong>Stale data</strong>: invalidate on write, or bound the TTL to what the product tolerates. <strong>Stampede</strong>: a hot key expires and every request hits the store, so serve stale while one caller revalidates.</p> <p><strong>Penetration</strong>: requests for keys that do not exist, so cache the negative result or keep a bloom filter. <strong>Avalanche</strong>: many keys expire together, so jitter the TTLs.</p>
 
 <h2>7. Why utilisation near 100% collapses latency</h2>
 <figure class="diagram"><svg class="dg" viewBox="0 0 420 252" role="img" aria-label="Latency against utilisation: flat, then a wall near saturation" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M26.6,13.9 Q211.7,13.7 396.9,13.9 Q402.9,13.9 402.9,19.9 Q403.1,111.5 402.9,203.2 Q402.9,209.2 396.9,209.2 Q211.7,208.4 26.6,209.2 Q20.6,209.2 20.6,203.2 Q20.0,111.5 20.6,19.9 Q20.6,13.9 26.6,13.9 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-label" x="28" y="32" style="text-anchor:start">latency</text><text class="dg-label" x="396" y="196" style="text-anchor:end">utilisation</text><path class="dg-edge dg-draw" d="M36,200 L86,197 L136,192 L176,182 L206,164 L230,134 L248,92 L262,44" fill="none" stroke="#1f5f4f" stroke-width="2"/><path class="dg-edge" d="M196,20 L196,200" fill="none" stroke="#8a4b12" stroke-width="1.4" stroke-dasharray="4 4"/><text class="dg-n" x="200" y="36" style="text-anchor:start">the knee, around 70 to 80%</text><text class="dg-n" x="36" y="226" style="text-anchor:start">below the knee, queueing adds almost nothing: capacity is spare</text><text class="dg-n" x="36" y="242" style="text-anchor:start">past it, wait grows like rho/(1 - rho): 95% busy waits about six times as long as 75%</text></svg><figcaption>The curve is the answer to "why not just run at 95%". Below the knee, queueing is free. Past it, the wait is <code>rho / (1 - rho)</code> times the service time, so the last few percent of utilisation cost multiples of latency.</figcaption></figure>
 <p>For a simple queue, the average wait is <code>rho / (1 - rho)</code> times the service time, where rho is utilisation. At 50% that is 1x, at 75% it is 3x, at 90% it is 9x, at 95% it is 19x. Two consequences worth saying in an interview:</p>
 <ul>
   <li><strong>Headroom is a feature.</strong> Running at 70% is not waste; it is the difference between absorbing a burst and falling over. That is why capacity planning targets a utilisation ceiling, not a cost minimum.</li>
-  <li><strong>Variance matters as much as the mean.</strong> The formula above assumes random arrivals; bursty arrivals make the curve steeper, so a service with spiky traffic needs more headroom for the same target latency.</li>
+  <li><strong>Variance matters as much as the mean.</strong> The formula above assumes random arrivals. Bursty arrivals make the curve steeper. A service with spiky traffic then needs more headroom for the same target latency.</li>
 </ul>
 
 <h2>8. Which block for which question</h2>
@@ -123,15 +128,16 @@
 <h2>9. What an interviewer asks</h2>
 <div class="qa">
   <p class="q">Why does a bloom filter never give a false negative?</p>
-  <p class="a">Because it only ever sets bits. If any bit for an item is unset, the item was definitely never added; if all are set, it may have been added or the bits may have been set by other items. So it is exact on absence and approximate on presence, which is exactly the shape you want for skipping lookups.</p>
+  <p class="a">Because it only ever sets bits. If any bit for an item is unset, the item was definitely never added.</p> <p class="a"> If all are set, it may have been added, or the bits may have been set by other items. So it is exact on absence and approximate on presence, which is exactly the shape you want for skipping lookups.</p>
 </div>
 <div class="qa">
   <p class="q">Why is a distributed lock not enough?</p>
-  <p class="a">Because the holder can pause past its lease and wake up believing it still holds the lock, while a second holder is already working. A fencing token, a monotonically increasing number carried on every write, lets storage reject the stale holder. Without it the lock is advisory.</p>
+  <p class="a">Because the holder can pause past its lease and wake up believing it still holds the lock.</p>
+<p>By then a second holder is already working. A fencing token, a monotonically increasing number carried on every write, lets storage reject the stale holder. Without it the lock is advisory.</p>
 </div>
 <div class="qa">
   <p class="q">Why not run the fleet at 95% utilisation?</p>
-  <p class="a">Because wait time is <code>rho / (1 - rho)</code> times service time: 3x at 75% and 19x at 95%. The last 20% of utilisation costs multiples of latency, and it also removes the headroom that absorbs a burst. Capacity targets a latency, not a cost minimum.</p>
+  <p class="a">Because wait time is <code>rho / (1 - rho)</code> times service time: 3x at 75% and 19x at 95%. The last 20% of utilisation costs multiples of latency.</p> <p class="a"> It also removes the headroom that absorbs a burst. Capacity targets a latency, not a cost minimum.</p>
 </div>
 <div class="qa">
   <p class="q">CAP or PACELC?</p>
@@ -140,7 +146,9 @@
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>A dozen blocks cover most designs. Consistent hashing with virtual nodes spreads keys and moves 1/N of them when a node changes. A token bucket per key limits rate with a defined burst. Exponential backoff with full jitter stops retry storms. Bloom filters say definitely-not-present with false positives only, count-min sketches overestimate counts, hyperloglog counts distinct items at under 1% error in kilobytes. Quorums give read-your-writes when R plus W exceeds N, and a leader needs a fencing token or its lock is advisory. Idempotency keys with a unique index make retries safe, write-ahead logs make acknowledgement honest, and queueing theory is why you plan for 70% utilisation rather than 95%.</p>
+  <p>A dozen blocks cover most designs. Consistent hashing with virtual nodes spreads keys and moves 1/N of them when a node changes. A token bucket per key limits rate with a defined burst.</p>
+<p>Exponential backoff with full jitter stops retry storms.</p>
+<p>Bloom filters say definitely-not-present with false positives only. Count-min sketches overestimate counts, and hyperloglog counts distinct items at under 1% error in kilobytes. Quorums give read-your-writes when R plus W exceeds N, and a leader needs a fencing token or its lock is advisory.</p> <p>Idempotency keys with a unique index make retries safe, and write-ahead logs make acknowledgement honest. Queueing theory is why you plan for 70% utilisation rather than 95%.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="60" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="c-concurrency.html"><span>Previous</span>59. Five primitives, five bugs</a><a class="next" href="p-realtime.html"><span>Next</span>61. Pushing updates to clients</a></nav>
