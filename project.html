@@ -99,11 +99,21 @@
   </tr>
 </table>
 
+<h2>What this project does not do</h2>
+<p>Say this out loud before anyone asks, because overclaiming is the fastest way to lose a room.</p>
+<p>It does not fine-tune a model. There is no training run anywhere in the repo, and the reason is written down as a decision record: <code>docs/model_choices.md</code> explains why retrieval is the right choice for facts that change weekly, what would have to be true for fine-tuning to be the right answer instead, and how that would be evaluated against the retrieval baseline.</p>
+<p>It does not render real video. The default renderer writes a manifest describing exactly what would be rendered; an ffmpeg renderer can turn it into an ugly text-card mp4 to prove the path works. It does not call a real avatar provider either: the avatar is a roster file with licence day rates, which is enough to make the cost and availability decisions real. And the handbook and briefs are synthetic, written to be realistic rather than taken from a client.</p>
+<p>What is real is the part that would be hard at scale: retrieval with citations and a measured recall, a QC gate whose every failure names its repair, a bounded retry loop, a ledger that stops an item before it overspends, a queue that resumes, and an agent whose loop is capped in code.</p>
+
 <h2>Run it in three commands</h2>
 <pre><code>make setup      # venv and dependencies
 make test       # 83 tests, no key and no download needed
 make pipeline   # the batch: 17 briefs, cost report at the end</code></pre>
 <p>No key is required for any of it. `make info` prints which embedder, reranker and model are live, so you can say which configuration you are demoing rather than letting someone guess.</p>
+
+<h2>Two small things worth opening in the room</h2>
+<p>If they ask how you think about model cost, run <code>python3 lessons/token_cost.py</code>. It counts the corpus and a brief with a rough estimator, then prints what a batch costs at a stated per-token price, with no key and no downloads. The point it makes in ten seconds: at the cheapest current pricing the model is about two paise of a 628.75 rupee video, so anyone optimising prompts to save money is optimising the wrong line.</p>
+<p>If they ask why not fine-tune, the answer is <code>docs/model_choices.md</code>: a decision record with the context, the alternatives, what would change your mind, and what it would cost to be wrong.</p>
 
 <h2>Five questions about your own project, with the answers</h2>
 <div class="qa">
