@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector stores and indexes</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>29 lessons &middot; 416 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" aria-current="page" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="16"><span class="num">16</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">7</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="17"><span class="num">17</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="18"><span class="num">18</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="19"><span class="num">19</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="20"><span class="num">20</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="21"><span class="num">21</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="22"><span class="num">22</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="23"><span class="num">23</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="24"><span class="num">24</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="25"><span class="num">25</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="26"><span class="num">26</span> The question bank</a></li><li><a href="cards.html" data-lesson="27"><span class="num">27</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="28"><span class="num">28</span> The demo script</a></li><li><a href="room.html" data-lesson="29"><span class="num">29</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 2 &middot; Retrieval and RAG &middot; Lesson 5 of 29 &middot; 18 min</p><p class="cando"><strong>You should be able to</strong> choose a vector store and defend the recall it costs.</p></div>
+<h1>Vector stores and indexes</h1>
+<p class="lede">"Which vector database" is the question people ask first and understand last. The honest answer starts with how many vectors you have and what you must not lose, because that decides whether you need an index at all.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>To find the nearest vectors you can compare the query against every one of them. That is exact, and at small sizes it is instant. At millions of vectors it becomes too slow, so indexes exist that look at a fraction of them and return almost the same answer.</p>
+  <p>Almost is the whole trade. Every index buys speed with a small chance of missing the right answer, and each one has knobs that decide how much. So the work is: know how much recall you can afford to lose, measure it against exact search, and pick the smallest thing that meets it.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 228" role="img" aria-label="The same vectors searched flat, with IVF lists and along an HNSW graph" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M10.9,14.1 Q68.5,14.2 126.0,14.1 Q133.0,14.1 133.0,21.1 Q133.2,88.0 133.0,154.9 Q133.0,161.9 126.0,161.9 Q68.5,161.2 10.9,161.9 Q3.9,161.9 3.9,154.9 Q3.9,88.0 3.9,21.1 Q3.9,14.1 10.9,14.1 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-t" x="68" y="32">flat</text><circle cx="24" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="46" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="68" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="90" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="112" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="24" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="46" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="68" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="90" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="112" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="24" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="46" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="68" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="90" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="112" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="24" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="46" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="68" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="90" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="112" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="24" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="46" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="68" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="90" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="112" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><text class="dg-s" x="68" y="180">recall 1.00, exact</text><text class="dg-s" x="68" y="195">no build, no index</text><path class="dg-box" d="M154.2,13.0 Q210.3,13.9 266.4,13.0 Q273.4,13.0 273.4,20.0 Q273.6,87.9 273.4,155.8 Q273.4,162.8 266.4,162.8 Q210.3,163.1 154.2,162.8 Q147.2,162.8 147.2,155.8 Q148.0,87.9 147.2,20.0 Q147.2,13.0 154.2,13.0 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-t" x="210" y="32">IVF</text><circle cx="166" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="188" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="210" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="232" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="254" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="166" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="188" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="210" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="232" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="254" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="166" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="188" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="210" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="232" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="254" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="166" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="188" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="210" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="232" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="254" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="166" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="188" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="210" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="232" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="254" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><ellipse cx="186" cy="76" rx="33" ry="30" fill="none" stroke="#8a4b12" stroke-width="1.4" stroke-dasharray="4 4"/><ellipse cx="240" cy="120" rx="31" ry="25" fill="none" stroke="#8a4b12" stroke-width="1.4" stroke-dasharray="4 4"/><circle cx="186" cy="75" r="6" fill="none" stroke="#1f5f4f" stroke-width="2"/><text class="dg-s" x="210" y="180">recall ~0.94, nprobe 2</text><text class="dg-s" x="210" y="195">lists need training</text><path class="dg-box" d="M295.9,13.5 Q352.7,14.5 409.5,13.5 Q416.5,13.5 416.5,20.5 Q416.9,87.5 416.5,154.6 Q416.5,161.6 409.5,161.6 Q352.7,160.5 295.9,161.6 Q288.9,161.6 288.9,154.6 Q290.1,87.5 288.9,20.5 Q288.9,13.5 295.9,13.5 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-t" x="352" y="32">HNSW</text><circle cx="308" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="330" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="352" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="374" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="396" cy="54" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="308" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="330" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="352" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="374" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="396" cy="75" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="308" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="330" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="352" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="374" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="396" cy="96" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="308" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="330" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="352" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="374" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="396" cy="117" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="308" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="330" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="352" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="374" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><circle cx="396" cy="138" r="2.6" fill="#1f5f4f" opacity=".7"/><path d="M308,138 L330,117 L352,96 L374,75 L396,54" fill="none" stroke="#1f5f4f" stroke-width="1.8"/><circle cx="308" cy="138" r="4" fill="#eef5f2" stroke="#1f5f4f" stroke-width="1.6"/><circle cx="330" cy="117" r="4" fill="#eef5f2" stroke="#1f5f4f" stroke-width="1.6"/><circle cx="352" cy="96" r="4" fill="#eef5f2" stroke="#1f5f4f" stroke-width="1.6"/><circle cx="374" cy="75" r="4" fill="#eef5f2" stroke="#1f5f4f" stroke-width="1.6"/><circle cx="396" cy="54" r="4" fill="#eef5f2" stroke="#1f5f4f" stroke-width="1.6"/><text class="dg-n" x="396" y="47">entry</text><text class="dg-s" x="352" y="180">recall ~0.97, ef 40</text><text class="dg-s" x="352" y="195">links cost memory</text><text class="dg-label" x="4" y="216" style="text-anchor:start">at 74 chunks flat is exact, instant and free; an ANN index starts paying near 10^5 vectors</text></svg><figcaption>The same vectors searched three ways. Flat compares against all of them and cannot be wrong. IVF only looks inside the few lists nearest the query. HNSW walks a graph and stops when the neighbours stop improving. The recall figures are the usual shape of the trade, not a measurement on this corpus.</figcaption></figure>
+
+<h2>1. Flat search, and why it is fine below a certain size</h2>
+<p>Flat search is a matrix multiply: normalise the query, take the dot product against every stored vector, keep the top k. At 74 chunks of 512 floats that is a few microseconds, and it is exact, so there is no recall question to answer.</p>
+<figure class="code"><figcaption>src/contentcopilot/store/numpy_store.py:47</figcaption><pre><code>    def search(self, query: np.ndarray, k: int = 8, where: dict[str, Any] | None = None) -&gt; list[tuple[int, float]]:
+        if not len(self):
+            return []
+        q = l2_normalise(np.asarray(query, dtype=np.float32))
+        scores = self._vectors @ q
+        if where:
+            allowed = np.array([all(m.get(key) == value for key, value in where.items()) for m in self._metadata])
+            scores = np.where(allowed, scores, -np.inf)
+        k = min(k, len(self))
+        # argpartition is O(n); only the top-k slice gets sorted.
+        idx = np.argpartition(-scores, k - 1)[:k]
+        idx = idx[np.argsort(-scores[idx])]
+        return [(int(i), float(scores[i])) for i in idx if np.isfinite(scores[i])]
+
+    def metadata(self, row: int) -&gt; dict[str, Any]:
+        return self._metadata[row]</code></pre></figure>
+<p>Two details in that function matter more than the index choice at this scale. <code>argpartition</code> is O(n) and only the top-k slice gets sorted, so you do not pay for a full sort. And the metadata filter is applied as a mask before the top-k cut, so a filtered search cannot come back with fewer than k results just because the filter removed the global winners. That second one is a bug people hit the moment they add "only this tenant" to an ANN search.</p>
+<p>The rule of thumb: flat is right up to roughly 10<sup>5</sup> vectors, or until the latency budget says otherwise. 100,000 vectors of 512 floats is 200 MB, which fits in memory on any machine that is already running a model. Below that, an index is a service to operate in exchange for nothing.</p>
+
+<h2>2. IVF: cluster first, then look inside a few clusters</h2>
+<p>IVF runs k-means over the vectors and stores which list each one belongs to. At query time it compares the query against the centroids, picks the <code>nprobe</code> nearest lists, and searches only those.</p>
+<ul>
+  <li><strong><code>nprobe</code> is the recall knob.</strong> Probe one list out of a thousand and you are fast and often wrong. Probe ten and recall climbs toward exact. The usual starting point is 1 to 5 percent of the lists, tuned against exact search.</li>
+  <li><strong>It needs training.</strong> The centroids are learned from a sample, and a corpus that drifts away from that sample silently loses recall. That is the operational cost of IVF: not the query, the retraining.</li>
+  <li><strong>It compresses well.</strong> IVF pairs naturally with product quantization, which is where most of the memory savings in the literature come from.</li>
+</ul>
+
+<h2>3. HNSW: a graph you walk greedily</h2>
+<p>HNSW builds a layered graph. The top layer has few nodes and long links, so you cross the space in a few hops. Each layer down is denser, and the search descends, always moving to the neighbour closer to the query, until no neighbour improves.</p>
+<ul>
+  <li><strong><code>M</code> is links per node.</strong> Higher M means better connectivity, better recall and more memory. 16 is the common default; 32 to 48 helps on high-dimensional or clustered data.</li>
+  <li><strong><code>ef_search</code> is the candidate list size during the search.</strong> It is the query-time recall knob: raise it and you search more of the graph, which is slower and more accurate. It must be at least k.</li>
+  <li><strong>It is the default for a reason.</strong> Best recall per millisecond on most workloads, no training step, and it degrades gracefully. The costs are memory for the links, and deletes: a deleted node becomes a tombstone, and heavy churn slowly degrades the graph until a rebuild.</li>
+</ul>
+<p>Both are approximate in the same way: they can miss a true neighbour that sits in an unprobed list or behind a bad edge. That is not a bug, it is the deal, and the only honest way to hold it is to measure recall against exact search on your own data.</p>
+
+<h2>4. Product quantization: what you trade memory for</h2>
+<p>PQ splits each vector into <code>m</code> subvectors and replaces each subvector with the id of its nearest centroid, one byte. A 512-dimensional float32 vector is 2,048 bytes. With <code>m = 64</code> subvectors of 8 dimensions, it becomes 64 bytes, thirty-two times smaller, and the distance is computed on the codes rather than the vectors.</p>
+<p>The trade is visible on a curve: more subvectors means more memory and less error. Typical settings lose a few points of recall against the uncompressed vectors, and the standard fix is to keep the full vectors and use PQ codes only for the first pass, then rescore the top candidates exactly. That "compress to search, rescore to rank" pattern is worth saying out loud in an interview, because it is how real systems get both.</p>
+
+<h2>5. When every hit must be right</h2>
+<p>A compliance or audit search is the case that breaks the "a few points of recall" argument. If a missed document is a missed obligation, approximate recall is not a performance trade, it is a correctness bug.</p>
+<p>Three ways to answer it, in increasing order of cost:</p>
+<ul>
+  <li><strong>Stay exact.</strong> If the corpus fits, flat search is the only option with no recall question. This is the right answer more often than people admit.</li>
+  <li><strong>Over-fetch and rescore.</strong> Let the index return 100 candidates, then rerank all 100 exactly. Recall becomes the index's recall at 100, which is usually far higher than at 10, and the exact rescore removes the ordering error.</li>
+  <li><strong>Hold a recall floor in CI.</strong> Keep an exact-search ground truth on a labelled sample and fail the build if the index drops below it. This is what turns "it feels fine" into a number with a gate on it.</li>
+</ul>
+<p>Say the honest sentence: an ANN index does not guarantee the nearest neighbour, so on a use case where a miss is a defect, either you are exact or you have measured how inexact you are and set a floor.</p>
+
+<h2>6. The stores, and what each is actually for</h2>
+<table>
+  <tr><th>Store</th><th>What it is</th><th>Pick it when</th></tr>
+  <tr><td><strong>pgvector</strong></td><td>A Postgres extension. Vectors sit in a table next to the rows they belong to, with SQL filters, transactions and your existing backups.</td><td>You already run Postgres and have under a few million vectors. One system to operate, filters are free, tenant isolation is what you already know.</td></tr>
+  <tr><td><strong>FAISS</strong></td><td>A library, not a service. IVF, HNSW, PQ, CPU or GPU.</td><td>You own the pipeline and want no extra service. You also own persistence, sharding, replicas and deletes, because FAISS does none of that.</td></tr>
+  <tr><td><strong>Qdrant</strong></td><td>A Rust server with payload filters, quantization and snapshots. Self-hosted or cloud.</td><td>You need filtered search at scale and want one binary rather than a cluster. The usual middle choice.</td></tr>
+  <tr><td><strong>Milvus</strong></td><td>A distributed system with separate storage and compute, depending on etcd and object storage.</td><td>Billion-scale, several teams, a platform team to run it. It is the heaviest thing on this list and priced accordingly in attention.</td></tr>
+  <tr><td><strong>Weaviate</strong></td><td>A server with built-in modules for vectorizers and hybrid search, GraphQL API.</td><td>You want hybrid search and embedding modules in the database rather than in your code.</td></tr>
+  <tr><td><strong>Chroma</strong></td><td>Embedded and in-process, single node, simple API.</td><td>Prototypes and local work, or a small app where the index lives in the same process. It is the closest thing to this repo's numpy store with a database face.</td></tr>
+  <tr><td><strong>Pinecone</strong></td><td>Fully managed and proprietary. No self-hosting.</td><td>Nobody wants to operate an index and the bill is acceptable. Fastest path to production, least control, and a data-residency question to answer.</td></tr>
+</table>
+<p>The decision rule, in the order that actually settles it: use the database you already run unless you can name the thing it cannot do; if you own the pipeline and want no service, use a library; if you need filtering at scale, replication and multi-tenancy, use a server; if nobody will operate it, pay for managed. Scale is the last question, not the first, because most teams are under a million vectors and behave as if they were over a billion.</p>
+
+<h2>7. What this project does, and what would change it</h2>
+<p>This repo stores vectors in a numpy matrix and a JSON metadata file, behind a <code>VectorStore</code> protocol. At 74 chunks that is exact, dependency-free and instant, and it means the demo runs on any machine with numpy. The protocol is the seam: nothing above the store knows which implementation is behind it.</p>
+<p>What would force a real store, in the order I would expect it:</p>
+<ul>
+  <li><strong>Corpus past roughly 10<sup>5</sup> chunks</strong>, where flat search stops fitting the latency budget. Then FAISS or pgvector, behind the same interface.</li>
+  <li><strong>Concurrent writers</strong>, where a rebuild-and-swap file is no longer safe. Then a transactional store, which is pgvector's whole argument.</li>
+  <li><strong>Multi-tenant isolation</strong>, where every query must be filtered by customer and a bug is a data leak. That is a database problem, not a vector problem.</li>
+  <li><strong>Several services reading one index</strong>, where an embedded file becomes a copy that drifts.</li>
+</ul>
+<p>None of that is true here, and saying so is stronger than naming a database you do not need.</p>
+
+<h2>8. What breaks</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td data-label="What breaks">An ANN index quietly returns a worse neighbour than exact search, and nobody can tell.</td>
+    <td data-label="Prevent">Keep exact search as the reference on a labelled sample, and treat its recall as a floor the index must hold.</td>
+    <td data-label="Detect">recall@k of the index against exact search, in the eval and in CI. <span class="gap">No ANN index in this repo, so there is nothing to measure yet; the numpy store is the exact baseline such a test would compare against.</span></td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">A metadata filter is applied after the top-k cut, so a filtered query returns three results where it asked for ten.</td>
+    <td data-label="Prevent">Pre-filter, or over-fetch by the selectivity ratio before filtering.</td>
+    <td data-label="Detect">A test that a filtered search returns k results whenever k eligible rows exist. <code>store/numpy_store.py</code> masks before the cut, and the store tests cover it.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">IVF centroids were trained on last year's corpus, and recall drifts down without an error anywhere.</td>
+    <td data-label="Prevent">Retrain on a schedule or on drift, and version the centroids with the index.</td>
+    <td data-label="Detect">Recall against exact on the current sample, tracked over time, with an alert on a drop.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">Heavy deletes in HNSW leave tombstones and the graph degrades until queries miss neighbours they used to find.</td>
+    <td data-label="Prevent">Rebuild on a delete budget, or batch deletes into a rebuild window.</td>
+    <td data-label="Detect">Deleted-node ratio and recall against exact after each rebuild.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">The vector matrix and the metadata list get out of step, so row 41 is a different chunk than the metadata says.</td>
+    <td data-label="Prevent">One artefact: write vectors and metadata together, with the id mapping owned by the store.</td>
+    <td data-label="Detect">A length assertion on load and an id round-trip test. <code>store/numpy_store.py</code> owns the row-to-<code>chunk_id</code> mapping, and the tests cover persistence.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">Quantization is switched on for memory and recall drops, and the only symptom is slightly worse answers.</td>
+    <td data-label="Prevent">Compress to search, rescore the top candidates with the full vectors.</td>
+    <td data-label="Detect">recall@k at each compression level against the uncompressed index. <span class="gap">Not built here: no quantization in this repo, and no compression sweep.</span></td>
+  </tr>
+</table>
+
+<h2>9. What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">When does flat search stop being good enough?</p>
+  <p class="a">When the matrix no longer fits comfortably in memory or the scan no longer fits the latency budget, which is usually somewhere past 10<sup>5</sup> vectors. Below that an index is a service to operate for nothing, and exact search removes a whole class of question.</p>
+</div>
+<div class="qa">
+  <p class="q">What do M and ef_search do in HNSW?</p>
+  <p class="a"><code>M</code> is how many links each node keeps: more links means better recall and more memory, set at build time. <code>ef_search</code> is how many candidates the query keeps in play: it is the query-time knob, and raising it buys recall with latency. You tune <code>ef_search</code> per query if you like, and leave <code>M</code> alone after the build.</p>
+</div>
+<div class="qa">
+  <p class="q">What does nprobe trade, and why does IVF need training?</p>
+  <p class="a"><code>nprobe</code> is how many clusters the query searches: more means better recall and more time. Training is the k-means pass that defines the clusters, and it is why IVF drifts: the centroids are a snapshot, and a corpus that moves away from them loses recall with no error to show for it.</p>
+</div>
+<div class="qa">
+  <p class="q">How do you know an approximate index is good enough?</p>
+  <p class="a">Measure recall@k against exact search on your own data, hold a floor, and gate on it. A published benchmark number tells you nothing about your distribution, and the failure is silent: you get plausible neighbours that are not the nearest.</p>
+</div>
+<div class="qa">
+  <p class="q">pgvector or a dedicated vector store?</p>
+  <p class="a">pgvector until you can name what it cannot do: a few million vectors, one team, filters and tenant isolation that are already SQL. A dedicated store when you need scale beyond one Postgres, replicas, or filtering at a size Postgres will not hold in memory. The operational cost of a second system is the thing being traded, not the query speed.</p>
+</div>
+<div class="qa">
+  <p class="q">A compliance search where a missed document is a missed obligation. What do you do?</p>
+  <p class="a">Either stay exact, or over-fetch from the index and rescore exactly, and in both cases hold a recall floor against exact search in CI. I would not ship an ANN index on that use case without a measured number and a gate on it.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Flat search compares against everything: exact, and fine to about 10<sup>5</sup> vectors. Past that, IVF clusters and probes <code>nprobe</code> lists, or HNSW walks a layered graph tuned by <code>M</code> at build time and <code>ef_search</code> at query time, and product quantization cuts memory thirty times for a few points of recall. Every index trades correctness for speed, silently, so I measure recall against exact search and gate on it. This repo uses numpy in memory because the corpus is 74 chunks, behind a store interface so the index can change without touching retrieval, and a real store is forced by size, concurrent writers or multi-tenancy, not by fashion.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="5" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="bm25.html"><span>Previous</span>4. BM25 and hybrid search</a><a class="next" href="agents.html"><span>Next</span>6. Agentic patterns</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
