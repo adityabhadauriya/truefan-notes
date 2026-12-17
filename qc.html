@@ -74,7 +74,8 @@
         return [Issue(&quot;duration_long&quot;, &quot;blocker&quot;, f&quot;{seconds}s is over {high}s for {brief.format}&quot;,
                       &quot;shorten_narration&quot;)]
     return []</code></pre></figure>
-<p>Severity decides the consequence: <code>blocker</code> means the item cannot ship (an unsupported claim, a banned phrase, a duration outside the slot), <code>major</code> is recorded and repaired when cheap, <code>minor</code> is a warning that never blocks. A checker where everything is fatal produces infinite loops; one where nothing is fatal ships garbage.</p>
+<p>Severity decides the consequence. A <code>blocker</code> means the item cannot ship: an unsupported claim, a banned phrase, a duration outside the slot. A <code>major</code> is recorded and repaired when the repair is cheap. A <code>minor</code> is a warning that never blocks.</p>
+<p>Get the split wrong and you get one of two failures. A checker where everything is fatal loops forever. A checker where nothing is fatal ships garbage.</p>
 
 <h2>The criteria this pipeline checks</h2>
 <table>
@@ -114,7 +115,7 @@
 
 <h2>What the numbers look like</h2>
 <p>On a 17-item batch with seven-sentence product pages: first-pass 0.529, pass after retries 0.647, 1.62 attempts per attempted item, 6 escalations. The dominant failure was <code>duration_short</code>, and the two escalations that matter are the honest ones: a page too thin to fill the slot, and a language with no available avatar.</p>
-<p>Read that as a diagnosis, not a score. A first-pass rate of 0.5 means the writer, not the checker, is the next thing to improve; the retry loop is doing half the writing, and every retry is a render you pay for twice.</p>
+<p>Read that as a diagnosis, not a score. A first-pass rate of 0.5 means the writer is the next thing to improve, not the checker. The retry loop is doing half the writing, and every retry is a render you pay for twice.</p>
 
 <h2>Human review, sampling, drift</h2>
 <ul>

@@ -95,7 +95,7 @@
 
 <h2 id="chunking">2. Chunking</h2>
 
-<p>Chunking decides what a retrievable unit is. Too small and a chunk lacks the context to answer; too large and the embedding averages several topics into a vector that matches nothing well, and the answer has to find a needle in a longer prompt.</p>
+<p>Chunking decides what a retrievable unit is. Too small and a chunk lacks the context to answer. Too large and the embedding averages several topics into one vector that matches nothing well, so the answer has to find a needle in a longer prompt.</p>
 
 <p><strong>The same thing without the jargon.</strong> A policy document has sections with headings. Chop it into equal 500-word pieces and a piece can start halfway through a section, so "the minimum is 500" arrives with no idea it belongs to Payout Policy, and retrieval hands the model a fact with no context. Heading-aware means: cut at the headings first, so each chunk is a whole section, and stick the section path onto the front of the text before embedding it, so the chunk reads "Payout Policy &gt; Minimum threshold. The minimum is 500." Why it matters: the same word means different things in different sections - "appeals" under moderation is not "appeals" under takedowns - and without the path the search happily returns the wrong one. If a section is longer than the budget it gets split again inside the section, but the path stays attached, so no piece ever loses where it came from. Cost: a few extra tokens per chunk. Benefit: fewer wrong retrievals.</p>
 
