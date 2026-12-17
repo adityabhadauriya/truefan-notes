@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1146 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1100 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,9 +36,9 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 13 &middot; Model foundations &middot; Lesson 69 of 83 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> explain tokenization, embeddings and the cost they create.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 13 &middot; Model foundations &middot; Lesson 69 of 83 &middot; 4 min</p><p class="cando"><strong>You should be able to</strong> explain tokenization, embeddings and the cost they create.</p></div>
 <h1>Tokens and embeddings</h1>
-<p class="lede">Two steps turn text into something a model can compute with, and both of them show up in your bill and in your retrieval quality. They are worth understanding as a pair.</p>
+<p class="lede">Two steps turn text into something a model can compute with. Both of them show up in your bill and in your retrieval quality, so they are worth understanding as a pair.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
@@ -57,12 +57,13 @@
   <li>Hindi, Tamil and other Indian scripts are worse, often two to three times worse, because the table was built mostly on English text. The same page costs more and fits less.</li>
   <li>Numbers and identifiers fragment badly. A long SKU can cost five tokens; this is one reason exact-match search beats embeddings on ids.</li>
 </ul>
-<p>That is why "per token" pricing is not the same as "per word", and why a tokenizer change can move your cost per request without touching your prompt.</p>
+<p>That is why "per token" pricing is not the same as "per word". It is also why a tokenizer change can move your cost per request without touching your prompt.</p>
 
 <h2>Embeddings: the meaning</h2>
-<p>An embedding turns a token, or a whole passage, into a vector: a list of a few hundred numbers positioned so that similar meanings sit close together. Distance is usually cosine similarity, and vectors are normalised so the comparison is a dot product.</p>
-<p>Two kinds matter here. <strong>Static</strong> embeddings give a word one vector wherever it appears. <strong>Contextual</strong> embeddings come from a transformer, so the vector for "bank" in "river bank" differs from "bank account". A retrieval index usually stores one vector per chunk, produced by a model that has read the whole chunk.</p>
-<p>The failure that matters in practice is the paraphrase: "when do I get my money back" against "how long do refunds take". No shared keywords, same meaning. A keyword index misses it; a good embedding does not. That gap is what this repo's evaluation measures when it swaps the default hashed embedder for bge-small.</p>
+<p>An embedding turns a token, or a whole passage, into a vector. That is a list of a few hundred numbers, positioned so that similar meanings sit close together. Distance is usually cosine similarity, and vectors are normalised so the comparison is a dot product.</p>
+<p>Two kinds matter here. <strong>Static</strong> embeddings give a word one vector wherever it appears. <strong>Contextual</strong> embeddings come from a transformer, so the vector for "bank" in "river bank" differs from "bank account".</p> <p> A retrieval index usually stores one vector per chunk, produced by a model that has read the whole chunk.</p>
+<p>The failure that matters in practice is the paraphrase: "when do I get my money back" against "how long do refunds take". No shared keywords, same meaning.</p>
+<p>A keyword index misses it; a good embedding does not. That gap is what this repo's evaluation measures when it swaps the default hashed embedder for bge-small.</p>
 
 <h2>What an interviewer asks</h2>
 <div class="qa">
@@ -80,9 +81,13 @@
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>Tokens are the unit of cost; embeddings are the unit of meaning. English is about four characters per token, Indian scripts cost more, and identifiers fragment. Embeddings put similar meanings close together, which is why a paraphrase with no shared words can still be found. Measure the embedder rather than assuming it: in this repo the upgrade is one environment variable and one eval run.</p>
+  <p>Tokens are the unit of cost; embeddings are the unit of meaning. English is about four characters per token, Indian scripts cost more, and identifiers fragment.</p> <p> Embeddings put similar meanings close together, which is why a paraphrase with no shared words can still be found. Measure the embedder rather than assuming it: in this repo the upgrade is one environment variable and one eval run.</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="69" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="python.html"><span>Previous</span>68. Python for this job</a><a class="next" href="attention.html"><span>Next</span>70. Attention and transformers</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

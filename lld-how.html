@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1146 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1100 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,14 +36,15 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 8 &middot; Low-level design &middot; Lesson 48 of 83 &middot; 11 min</p><p class="cando"><strong>You should be able to</strong> run the same six moves on any object-design question, in order, and spot the trap that eats the first ten minutes.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 8 &middot; Low-level design &middot; Lesson 48 of 83 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> run the same six moves on any object-design question, in order, and spot the trap that eats the first ten minutes.</p></div>
 <h1>How to answer an LLD question out loud</h1>
-<p class="lede">A low-level design round is not a memory test for patterns. It is a test of whether you can turn a paragraph of product intent into objects with honest boundaries, in a conversation, while someone interrupts you. The moves are the same every time, and the order is the whole trick.</p>
+<p class="lede">A low-level design round is not a memory test for patterns. It is a test of whether you can turn a paragraph of product intent into objects with honest boundaries. You do it in a conversation, while someone interrupts you.</p>
+<p>The moves are the same every time, and the order is the whole trick.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>You are given a sentence like "design a parking lot" and forty minutes. The people across the table are checking whether you can decide what the system does before deciding how it stores it, and whether the classes you draw would survive a second requirement.</p>
-  <p>So you go in the order a change would arrive: what the thing does, who the nouns are, what each boundary promises, what is always true, who shares what, and how you would know it works. Six moves, about five minutes each, and the drawing falls out of the fourth one.</p>
+  <p>You are given a sentence like "design a parking lot" and forty minutes. The people across the table are checking whether you can decide what the system does before deciding how it stores it. They are also checking whether the classes you draw would survive a second requirement.</p>
+  <p>So you go in the order a change would arrive. What the thing does, who the nouns are, what each boundary promises, what is always true, who shares what, and how you would know it works. Six moves, about five minutes each, and the drawing falls out of the fourth one.</p>
 </div>
 
 <figure class="diagram"><svg class="dg" viewBox="0 0 420 254" role="img" aria-label="Six moves from behaviours to tests, with the data-first trap looping back to the start" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M16.0,21.4Q69.6,21.8 124.0,22.2Q132.0,22.0 132.0,30.0Q131.6,46.6 131.7,64.0Q132.0,72.0 124.0,72.0Q70.3,71.5 16.0,72.3Q8.0,72.0 8.0,64.0Q8.2,46.6 8.0,30.0Q8.0,22.0 16.0,22.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="70.0" y="44.2">1 behaviours</text><text class="dg-s" x="70.0" y="57.6">sentences, not nouns</text><path class="dg-box" d="M156.0,21.5Q209.7,21.7 264.0,22.5Q272.0,22.0 272.0,30.0Q272.0,47.2 271.5,64.0Q272.0,72.0 264.0,72.0Q210.0,72.5 156.0,72.0Q148.0,72.0 148.0,64.0Q148.5,47.4 147.8,30.0Q148.0,22.0 156.0,22.0 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="210.0" y="44.2">2 entities</text><text class="dg-s" x="210.0" y="57.6">nouns that repeat</text><path class="dg-box" d="M296.0,22.1Q350.1,22.4 404.0,21.7Q412.0,22.0 412.0,30.0Q412.2,47.4 412.5,64.0Q412.0,72.0 404.0,72.0Q349.7,72.2 296.0,72.1Q288.0,72.0 288.0,64.0Q288.0,47.5 288.0,30.0Q288.0,22.0 296.0,22.0 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="350.0" y="44.2">3 interfaces</text><text class="dg-s" x="350.0" y="57.6">before classes</text><path class="dg-edge" d="M132.0,47.0 Q140.0,48.0 148.0,47.0"/><path class="dg-edge dg-head" d="M148.0,47.0 L140.9,51.7 M148.0,47.0 L140.0,44.2"/><path class="dg-edge" d="M272.0,47.0 Q280.0,48.0 288.0,47.0"/><path class="dg-edge dg-head" d="M288.0,47.0 L280.9,51.7 M288.0,47.0 L280.0,44.2"/><path class="dg-box" d="M296.0,105.8Q350.5,106.6 404.0,106.5Q412.0,106.0 412.0,114.0Q412.3,131.4 411.4,148.0Q412.0,156.0 404.0,156.0Q350.1,155.6 296.0,156.3Q288.0,156.0 288.0,148.0Q287.9,131.1 288.1,114.0Q288.0,106.0 296.0,106.0 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="350.0" y="128.2">4 invariants</text><text class="dg-s" x="350.0" y="141.6">what is always true</text><path class="dg-box" d="M156.0,106.2Q209.6,106.2 264.0,106.4Q272.0,106.0 272.0,114.0Q272.4,131.0 272.2,148.0Q272.0,156.0 264.0,156.0Q209.9,156.0 156.0,155.5Q148.0,156.0 148.0,148.0Q148.2,131.1 147.7,114.0Q148.0,106.0 156.0,106.0 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="210.0" y="128.2">5 concurrency</text><text class="dg-s" x="210.0" y="141.6">who shares what</text><path class="dg-box" d="M16.0,106.2Q69.9,106.3 124.0,105.5Q132.0,106.0 132.0,114.0Q132.2,130.9 132.1,148.0Q132.0,156.0 124.0,156.0Q69.7,155.8 16.0,155.7Q8.0,156.0 8.0,148.0Q7.8,131.2 8.0,114.0Q8.0,106.0 16.0,106.0 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="70.0" y="128.2">6 tests</text><text class="dg-s" x="70.0" y="141.6">one per behaviour</text><path class="dg-edge" d="M350.0,72.0 Q349.0,89.0 350.0,106.0"/><path class="dg-edge dg-head" d="M350.0,106.0 L345.8,98.6 M350.0,106.0 L353.3,98.2"/><path class="dg-edge" d="M288.0,131.0 Q280.0,130.0 272.0,131.0"/><path class="dg-edge dg-head" d="M272.0,131.0 L279.1,126.3 M272.0,131.0 L280.0,133.8"/><path class="dg-edge" d="M148.0,131.0 Q140.0,130.0 132.0,131.0"/><path class="dg-edge dg-head" d="M132.0,131.0 L139.1,126.3 M132.0,131.0 L140.0,133.8"/><path class="dg-box" d="M104.0,186.2Q209.5,185.7 316.0,185.7Q324.0,186.0 324.0,194.0Q324.3,206.2 324.5,218.0Q324.0,226.0 316.0,226.0Q209.6,225.9 104.0,225.4Q96.0,226.0 96.0,218.0Q95.7,206.0 95.4,194.0Q96.0,186.0 104.0,186.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-t" x="210.0" y="203.2">the trap</text><text class="dg-s" x="210.0" y="216.6">drawing tables and fields first</text><path class="dg-edge dg-loop" d="M96.0,206.0 Q75.0,204.0 54.0,206.0 Q56.0,142.0 54.0,78.0"/><path class="dg-edge dg-loop dg-head" d="M54.0,78.0 L57.8,85.6 M54.0,78.0 L50.2,85.6"/><text class="dg-n" x="8.0" y="244.0" style="text-anchor:start">a data model you cannot defend from a behaviour is a guess with columns</text></svg><figcaption>The order of the answer. The trap is not a step: it is the shortcut that replaces step one and is paid for in every step after it.</figcaption></figure>
@@ -51,7 +52,7 @@
 <h2>The six moves</h2>
 <ol class="steps">
   <li><strong>Clarify behaviours, as sentences.</strong> Three or four, in the user's words: "a car arrives, gets a ticket and a slot is held for it", "a car leaves and pays for the time it held", "a subscriber enters without paying". Each sentence is a use case you will be scored against. Ask only the questions that change the design: one lot or many, does a reservation expire, does a ticket survive a payment failure. Write the answers down where the interviewer can see them.</li>
-  <li><strong>Name the entities.</strong> Take the nouns that repeated across your sentences. A noun that appears once is a field; a noun that appears in three sentences and has behaviour of its own is a class. Say the list out loud, and say which one you expect to be the contended thing, because that is where the interesting part of the answer will be.</li>
+  <li><strong>Name the entities.</strong> Take the nouns that repeated across your sentences. A noun that appears once is a field; a noun that appears in three sentences and has behaviour of its own is a class. Say the list out loud, and say which one you expect to be the contended thing. That is where the interesting part of the answer will be.</li>
   <li><strong>Define interfaces before classes.</strong> For each collaboration, say the method signature and who calls it: <code>SlotAllocator.find(vehicle, level) -&gt; Slot</code>. An interface is a promise between two objects, and saying it before the class keeps you from inventing fields you cannot justify. If you cannot write the signature, you do not yet know the behaviour.</li>
   <li><strong>State the invariants.</strong> The sentences that must always hold: a slot has at most one open ticket, a paid ticket never changes price, the free count never exceeds capacity. Each invariant is either enforced by a constraint or a lock, or it is a bug waiting for two requests at once. Naming them is also how you find the concurrency section without being prompted.</li>
   <li><strong>Then concurrency.</strong> Name the shared mutable state, then the smallest thing you can lock or make atomic. Say what happens when two callers race, in one sentence: "two gates, same last slot, one update wins because the claim is a conditional write". Then say what you do when the winner's transaction is slow.</li>
@@ -61,7 +62,8 @@
 <h2>The trap: designing the data before stating the behaviour</h2>
 <div class="warn">
   <p class="eyebrow">Where candidates lose the round</p>
-  <p>The most common failure is drawing tables and fields in the first five minutes. A schema feels like progress, so the whiteboard fills with <code>slots(id, type, occupied)</code> before anyone has said what "occupied" means when a ticket is paid but the barrier has not lifted. Then every later question exposes a decision you made by accident, and you spend the rest of the round defending it.</p>
+  <p>The most common failure is drawing tables and fields in the first five minutes. A schema feels like progress, so the whiteboard fills with <code>slots(id, type, occupied)</code> before anyone has said what "occupied" means. Nobody has asked what happens when a ticket is paid but the barrier has not lifted.</p>
+<p>Then every later question exposes a decision you made by accident, and you spend the rest of the round defending it.</p>
   <p>The fix is a single sentence you can say: "Before I choose storage, let me say what the system does and what must always be true, because that decides which row is the one we have to lock." Then do exactly that. If the interviewer pushes for a schema early, give the entities and the contended field, and say the full schema comes after the invariants.</p>
 </div>
 
@@ -87,7 +89,8 @@
 <h2>What an interviewer asks</h2>
 <div class="qa">
   <p class="q">Why interfaces before classes?</p>
-  <p class="a">Because a class is mostly a place to put fields, and fields are the easiest thing to get wrong when you have not decided what the object must do. An interface forces the conversation onto the promise: what goes in, what comes out, who calls it. Once two or three of those exist, the classes are the boring part, and the interviewer can disagree with a signature in ten seconds instead of disagreeing with a schema in twenty minutes.</p>
+  <p class="a">Because a class is mostly a place to put fields, and fields are the easiest thing to get wrong when you have not decided what the object must do. An interface forces the conversation onto the promise: what goes in, what comes out, who calls it.</p>
+<p>Once two or three of those exist, the classes are the boring part. The interviewer can disagree with a signature in ten seconds instead of a schema in twenty minutes.</p>
 </div>
 <div class="qa">
   <p class="q">How do you know when to stop clarifying and start designing?</p>
@@ -100,9 +103,16 @@
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>Six moves, in this order. Behaviours as sentences in the user's words. Entities as the nouns that repeated, with a guess at which one is contended. Interfaces as signatures with a named caller. Invariants as sentences a test could check, each with an enforcement. Concurrency as the one shared mutable thing and the smallest unit that protects it. Tests named after behaviours. The trap is drawing tables first: a schema decided before the behaviours becomes an accident you defend for thirty minutes. If I only remember one line, it is "what must always be true decides which row I lock".</p>
+  <p>Six moves, in this order. Behaviours as sentences in the user's words. Entities as the nouns that repeated, with a guess at which one is contended.</p>
+<p>Interfaces as signatures with a named caller.</p>
+<p> Invariants as sentences a test could check, each with an enforcement. Concurrency as the one shared mutable thing and the smallest unit that protects it. Tests named after behaviours.</p>
+<p>The trap is drawing tables first: a schema decided before the behaviours becomes an accident you defend for thirty minutes. If I only remember one line, it is "what must always be true decides which row I lock".</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="48" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lld-patterns.html"><span>Previous</span>47. The patterns that actually get asked</a><a class="next" href="lld-parking.html"><span>Next</span>49. Design a parking lot</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

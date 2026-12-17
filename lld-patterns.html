@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1146 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1100 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,9 +36,10 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 8 &middot; Low-level design &middot; Lesson 47 of 83 &middot; 14 min</p><p class="cando"><strong>You should be able to</strong> give one line for when each pattern is right and one line for when it is over-engineering, without opening a book.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 8 &middot; Low-level design &middot; Lesson 47 of 83 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> give one line for when each pattern is right and one line for when it is over-engineering, without opening a book.</p></div>
 <h1>The patterns that actually get asked</h1>
-<p class="lede">Eight patterns cover almost every low-level design question. Each one is a small trade: an extra type in exchange for a change that stays local. The interview answer is never the definition, it is the condition under which you would reach for it and the condition under which you would not.</p>
+<p class="lede">Eight patterns cover almost every low-level design question. Each one is a small trade: an extra type in exchange for a change that stays local.</p>
+<p>The interview answer is never the definition. It is the condition under which you would reach for it, and the condition under which you would not.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
@@ -50,14 +51,14 @@
 
 <h2>Eight patterns, right and wrong</h2>
 <ol class="steps">
-  <li><strong>Strategy.</strong> One interface, several interchangeable rules, the caller picks one. <em>Right when</em> a rule varies by plan, market or tenant, and the variation is a business fact rather than a config flag you can dodge. <em>Over-engineering when</em> there is exactly one rule and the "interface" is a wrapper around a single <code>if</code>; then a plain function parameter does the same work with less ceremony.</li>
-  <li><strong>Factory.</strong> One place that decides which concrete class to build. <em>Right when</em> construction needs a decision (a vendor by region, a parser by file type) and you do not want that decision repeated at five call sites. <em>Over-engineering when</em> the factory is a <code>switch</code> with one case, or when the caller already knows exactly what it wants and could call the constructor itself.</li>
-  <li><strong>Observer.</strong> A publisher keeps a list of listeners and calls each when something happens. <em>Right when</em> the publisher must not know who cares, for example an order event that triggers mail, analytics and a webhook. <em>Over-engineering when</em> the "events" are really a sequence of steps that must happen in order and must all succeed; that is a workflow, and a bus hides the failure instead of handling it.</li>
-  <li><strong>Decorator.</strong> Wrap an object in the same interface to add behaviour around it. <em>Right when</em> the additions compose: caching, retries, logging and metrics over one client, in any combination, in a test. <em>Over-engineering when</em> there is exactly one wrapper and it will always be there; a method call inside the class is easier to read and to step through.</li>
-  <li><strong>Adapter.</strong> Translate a foreign interface into the one your code speaks. <em>Right when</em> a vendor SDK, a legacy module or a second payment gateway has a shape you do not want spreading through the domain. <em>Over-engineering when</em> you wrap your own code for symmetry: the adapter then has one implementation, one caller, and no translation to do.</li>
-  <li><strong>Repository.</strong> A collection-shaped view over storage: <code>add</code>, <code>get</code>, <code>find</code>, returning domain objects rather than rows. <em>Right when</em> the domain logic should be testable without a database, or when the store may change behind a boundary you already have. <em>Over-engineering when</em> it becomes a thin pass-through that re-exports every ORM method, which is the ORM with a longer name.</li>
-  <li><strong>Dependency injection.</strong> Collaborators arrive as arguments instead of being constructed inside. <em>Right when</em> a class has behaviour worth testing and touches the clock, the network or the disk. <em>Over-engineering when</em> it turns into a container plus a service locator and reading one constructor no longer tells you what the object needs.</li>
-  <li><strong>Singleton.</strong> One instance, reachable from anywhere. <em>Right when</em> the thing is genuinely process-wide and stateless enough that sharing cannot hurt: a configuration snapshot loaded at boot, a metrics registry. <em>Over-engineering when</em> it is a convenient way to avoid passing an argument. Then it is global mutable state with a nicer name, it makes tests order-dependent, and it hides a dependency that the constructor should have shown.</li>
+  <li><strong>Strategy.</strong> One interface, several interchangeable rules, the caller picks one. <em>Right when</em> a rule varies by plan, market or tenant, and the variation is a business fact rather than a config flag you can dodge. <em>Over-engineering when</em> there is exactly one rule and the "interface" is a wrapper around a single <code>if</code>. Then a plain function parameter does the same work with less ceremony.</li>
+  <li><strong>Factory.</strong> One place that decides which concrete class to build. <em>Right when</em> construction needs a decision: a vendor by region, a parser by file type. You do not want that decision repeated at five call sites. <em>Over-engineering when</em> the factory is a <code>switch</code> with one case. Or when the caller already knows exactly what it wants and could call the constructor itself.</li>
+  <li><strong>Observer.</strong> A publisher keeps a list of listeners and calls each when something happens. <em>Right when</em> the publisher must not know who cares, for example an order event that triggers mail, analytics and a webhook. <em>Over-engineering when</em> the "events" are really a sequence of steps that must happen in order and must all succeed. That is a workflow, and a bus hides the failure instead of handling it.</li>
+  <li><strong>Decorator.</strong> Wrap an object in the same interface to add behaviour around it. <em>Right when</em> the additions compose: caching, retries, logging and metrics over one client, in any combination, in a test. <em>Over-engineering when</em> there is exactly one wrapper and it will always be there. A method call inside the class is easier to read and to step through.</li>
+  <li><strong>Adapter.</strong> Translate a foreign interface into the one your code speaks. <em>Right when</em> a vendor SDK, a legacy module or a second payment gateway has a shape you do not want spreading through the domain. <em>Over-engineering when</em> you wrap your own code for symmetry. The adapter then has one implementation, one caller, and no translation to do.</li>
+  <li><strong>Repository.</strong> A collection-shaped view over storage: <code>add</code>, <code>get</code>, <code>find</code>, returning domain objects rather than rows. <em>Right when</em> the domain logic should be testable without a database, or when the store may change behind a boundary you already have. <em>Over-engineering when</em> it becomes a thin pass-through that re-exports every ORM method. That is the ORM with a longer name.</li>
+  <li><strong>Dependency injection.</strong> Collaborators arrive as arguments instead of being constructed inside. <em>Right when</em> a class has behaviour worth testing and touches the clock, the network or the disk. <em>Over-engineering when</em> it turns into a container plus a service locator, and reading one constructor no longer tells you what the object needs.</li>
+  <li><strong>Singleton.</strong> One instance, reachable from anywhere. <em>Right when</em> the thing is genuinely process-wide and stateless enough that sharing cannot hurt: a configuration snapshot loaded at boot, a metrics registry. <em>Over-engineering when</em> it is a convenient way to avoid passing an argument. Then it is global mutable state with a nicer name. It makes tests order-dependent, and it hides a dependency that the constructor should have shown.</li>
 </ol>
 
 <h2>The invariants that keep patterns from rotting</h2>
@@ -82,22 +83,27 @@
 <h2>What an interviewer asks</h2>
 <div class="qa">
   <p class="q">Which of these do you actually use, and which do you avoid?</p>
-  <p class="a">Strategy, adapter and injection show up in almost every service I write, because a rule that varies and a vendor that must be faked are both real. Repository I use at the edge of the domain, not as a wrapper over every query. Observer I use for events that are genuinely one-to-many and tolerant of order. Singleton I avoid, and I say why: the thing it saves is one argument, and the thing it costs is a test suite that only passes in one order.</p>
+  <p class="a">Strategy, adapter and injection show up in almost every service I write. A rule that varies and a vendor that must be faked are both real. Repository I use at the edge of the domain, not as a wrapper over every query.</p> <p class="a"> Observer I use for events that are genuinely one-to-many and tolerant of order. Singleton I avoid, and I say why. The thing it saves is one argument, and the thing it costs is a test suite that only passes in one order.</p>
 </div>
 <div class="qa">
   <p class="q">How is strategy different from just passing a function?</p>
-  <p class="a">It usually is not. In Python or Go a function argument is the strategy pattern with less ceremony, and I would say so. The interface earns its keep when the rule needs state of its own, several methods that belong together, or a name you want to see in a config or a log line. Otherwise a function type is the better answer, and knowing that is the point.</p>
+  <p class="a">It usually is not. In Python or Go a function argument is the strategy pattern with less ceremony, and I would say so.</p>
+<p>The interface earns its keep when the rule needs state of its own. Or several methods that belong together, or a name you want to see in a config or a log line.</p> <p class="a"> Otherwise a function type is the better answer, and knowing that is the point.</p>
 </div>
 <div class="qa">
   <p class="q">Why is singleton usually a mistake?</p>
-  <p class="a">Because it converts a visible dependency into an invisible one. The constructor no longer says what the class needs, two tests cannot have different instances, and the state outlives the request that dirtied it. The two honest exceptions are a value that is fixed after boot, like loaded config, and a process-wide sink like a metrics registry. Even then I would rather create one instance in main and pass it, which gives the same sharing without the global reach.</p>
+  <p class="a">Because it converts a visible dependency into an invisible one. The constructor no longer says what the class needs, two tests cannot have different instances, and the state outlives the request that dirtied it.</p> <p class="a"> The two honest exceptions are a value that is fixed after boot, like loaded config, and a process-wide sink like a metrics registry. Even then I would rather create one instance in main and pass it, which gives the same sharing without the global reach.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>Eight patterns, each one type of indirection bought for a specific change. Strategy when a rule varies and must be tested alone. Factory when the choice of class is itself a decision. Observer when one event has several consumers that need not know each other. Decorator when additions compose around one interface. Adapter at a vendor or legacy boundary. Repository to keep query language out of the domain, not to re-export an ORM. Injection so a class shows its dependencies. Singleton only for a fixed value or a process-wide sink, because otherwise it is global mutable state that makes tests order-dependent.</p>
+  <p>Eight patterns, each one type of indirection bought for a specific change. Strategy when a rule varies and must be tested alone. Factory when the choice of class is itself a decision.</p> <p>Observer when one event has several consumers that need not know each other. Decorator when additions compose around one interface. Adapter at a vendor or legacy boundary.</p> <p>Repository to keep query language out of the domain, not to re-export an ORM. Injection so a class shows its dependencies. Singleton only for a fixed value or a process-wide sink, because otherwise it is global mutable state that makes tests order-dependent.</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="47" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lld-solid.html"><span>Previous</span>46. SOLID, without the definitions</a><a class="next" href="lld-how.html"><span>Next</span>48. How to answer an LLD question out loud</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
