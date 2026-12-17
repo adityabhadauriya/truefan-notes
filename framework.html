@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design framework</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="framework.html" aria-current="page">Design framework</a>
+<a href="tradeoffs.html">Why this over that</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></div></details>
+  <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="framework.html" aria-current="page">Design framework</a>
+<a href="tradeoffs.html">Why this over that</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Answering "design an AI system for X"</h1>
+<p class="lede">The question is never the diagram. It is whether you can find the constraint that bites first and defend a choice under it. This is the order I use out loud, then the same order worked through on the 10,000-video campaign.</p>
+
+<h2>The order, in the room</h2>
+<ol class="steps">
+  <li><strong>Ask six questions before you draw anything.</strong> Who uses this and what do they do with the output? What is the scale now and at peak? What latency does a human actually wait for? What accuracy is good enough, and what does a wrong answer cost? What is the cost ceiling per item? How long may we keep the data, and where?</li>
+  <li><strong>Say the constraint back.</strong> "So the binding constraint is cost per video and a four-hour turnaround, not latency." Naming the binding constraint out loud is the thing that separates a senior answer from a tour of components.</li>
+  <li><strong>Metrics before architecture.</strong> Two product metrics and two system metrics, each with a number you would defend. If you cannot name what you would measure, you cannot claim the design works.</li>
+  <li><strong>Draw the pipeline, then name the data between the boxes.</strong> Not services: records. A brief in, a script out, an avatar choice, a shot list, a subtitle plan, a render manifest, a QC verdict. Typed handoffs are what make stages testable and replayable.</li>
+  <li><strong>Choose the AI core last, and justify it against the cheap alternative.</strong> Retrieval or fine-tuning or long context; a workflow or a bounded agent. Say what you rejected and why, because the rejected option is where the judgment shows.</li>
+  <li><strong>Failure modes before mitigations.</strong> Lead with what breaks: the queue backs up at a festival, the model invents a claim, a language has no avatar, a retry renders twice. Then the guard for each.</li>
+  <li><strong>Close with the production concerns</strong> in one breath: idempotency, resumability, per-item cost accounting, an eval gate on every change, a human sample for taste, and a rollback.</li>
+</ol>
+
+<h2>The six questions, and what each one changes</h2>
+<table>
+  <tr><th>Question</th><th>What a different answer changes</th></tr>
+  <tr><td>Who reads the output, and what do they do with it?</td><td>Whether taste needs a human gate or only a sample. Whether a wrong answer is a support ticket or a compliance event.</td></tr>
+  <tr><td>Scale now, and at peak?</td><td>Queue and worker design, batching, pre-render versus on demand. 10,000 items is a queue; 40 items is a script.</td></tr>
+  <tr><td>Latency budget?</td><td>Synchronous or job-based, streaming or not, whether a reranker fits at all.</td></tr>
+  <tr><td>Accuracy bar, and cost of being wrong?</td><td>Whether abstention is a feature, how much human review you buy, whether deterministic checks gate the output.</td></tr>
+  <tr><td>Cost ceiling per item?</td><td>Model choice, context size, retry policy, and which stage gets the budget gate before it runs.</td></tr>
+  <tr><td>Data retention and residency?</td><td>Where the vectors live, what is logged, what is redacted before a model sees it, which vendor you may call at all.</td></tr>
+</table>
+
+<h2>Worked through: a campaign of 10,000 video variants</h2>
+<p><strong>Restate.</strong> A brand has a catalogue of 10,000 products and a campaign to run across languages and channels. Each product needs a short vertical video: script, avatar, shots, voice, subtitles, render, quality check. Marketing reads the output, and a wrong claim in a client's video is a legal problem, not a support ticket.</p>
+<p><strong>Constraint.</strong> Cost per shipped video under the client's ceiling, and the batch has to finish before the campaign date. Latency per video is irrelevant, so this is a throughput and cost problem, not a latency problem.</p>
+<p><strong>Metrics.</strong> Product: cost per shipped video, and first-pass rate. System: attempts per item, and escalation reasons ranked. If first-pass rate rises, renders fall and cost follows, which is why it is a cost number and not a quality number.</p>
+<p><strong>Pipeline.</strong> Intake and cache the catalogue. One brief per variant: product times language times channel. A cost gate before the expensive stage. A stage runner where each stage is separately cacheable, so a retry re-pays only for what changed. QC with a bounded repair loop, three attempts then a human. Delivery as a manifest with the cost of every stage attached.</p>
+<p><strong>AI core.</strong> Retrieval over the brand handbook so the script can only claim what the handbook supports, plus a deterministic writer as the fallback when no model is available. Not fine-tuning: the policy changes weekly and every claim has to cite. Not an open-ended agent: the stages are known, so a fixed pipeline with a bounded repair loop is cheaper and testable.</p>
+<p><strong>Failures first.</strong> A product page too thin to fill 24 seconds, so the item escalates with a reason rather than padding. A language with no licensed avatar, so it escalates before spending. A budget ceiling below the avatar licence, so the ledger raises before anything renders. A retry that re-renders a video that only needed a subtitle fix, so stages cache on their inputs.</p>
+<p><strong>Numbers.</strong> In this repo: INR 628.75 for a 26 second item inside a 900 rupee ceiling, of which the avatar licence is 600.00 and the model is 2 paise. First-pass 0.529, 0.647 after retries, 1.62 attempts per item, 6 escalations of 17.</p>
+<p><strong>What I would change at their scale.</strong> Shard the queue by client so one campaign cannot starve another. Pre-render the common variants and render the personalised tail on demand. Move the eval gate in front of prompt and model changes, because at 500K videos a minute a one percent regression is a very large number of bad videos.</p>
+
+<h2>If they push back</h2>
+<ul>
+  <li><strong>"Why not just use a bigger model?"</strong> Because the model is 0.003% of the cost of the video and not the failing stage. The failing stage is QC and re-render.</li>
+  <li><strong>"Why not an agent for the whole pipeline?"</strong> Because the steps are known, and a known path is cheaper, testable and resumable. Autonomy goes where the path genuinely branches, like repair.</li>
+  <li><strong>"How do you know it works?"</strong> A labelled set with deterministic metrics, a config sweep against the current default, and the report committed so the diff is reviewable.</li>
+  <li><strong>"What would you do first here?"</strong> Instrument before changing: per-item cost, attempts, escalation reasons. Then fix the worst number, because the first win should be measured.</li>
+</ul>
+
+<div class="sixty">
+  <p class="eyebrow">The 60-second version</p>
+  <p>"Six questions first: users, scale, latency, accuracy bar, cost ceiling, retention. Then I say the binding constraint back. Metrics, then pipeline with typed handoffs, then the AI core justified against the cheaper alternative, then what breaks, then the production guards. On 10,000 videos the binding constraint is cost per shipped video, the expensive line is the avatar licence, and the lever is first-pass rate."</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

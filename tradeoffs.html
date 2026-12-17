@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why this over that</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="framework.html">Design framework</a>
+<a href="tradeoffs.html" aria-current="page">Why this over that</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></div></details>
+  <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="framework.html">Design framework</a>
+<a href="tradeoffs.html" aria-current="page">Why this over that</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Why this over that</h1>
+<p class="lede">Every design question in the room is a trade-off wearing a costume. For each pair: the honest case for each side, the signal that should make you switch, and the line to say out loud. If you can do this for six of these without pausing, the design round is yours.</p>
+
+<div class="pair">
+  <h3>RAG vs fine-tuning vs long context</h3>
+  <p><strong>RAG</strong> when the facts change and you must cite them. <strong>Fine-tuning</strong> when the shape of the output is wrong, not the facts: tone, format, a narrow classification. <strong>Long context</strong> when the corpus is small enough to fit and you would rather pay per call than build an index.</p>
+  <p class="switch">Switch signal: if answers are wrong because the right passage was never retrieved, retrieval is the problem and fine-tuning will not fix it. If the passage is there and the answer still misses, it is a generation problem.</p>
+  <p class="say">"Retrieval for facts, fine-tuning for form, long context for small corpora. I would not fine-tune to teach facts I can retrieve and cite."</p>
+</div>
+
+<div class="pair">
+  <h3>Dense vs BM25 vs hybrid</h3>
+  <p><strong>Dense</strong> finds paraphrases and synonyms. <strong>BM25</strong> finds exact tokens: SKUs, policy numbers, names, error codes. <strong>Hybrid</strong> costs one more index and one more query, and removes the class of miss where the words match but the meaning does not, or the reverse.</p>
+  <p class="switch">Switch signal: look at your misses. Misses that share no words with the query want dense. Misses on identifiers and rare words want BM25. Both kinds in the same set means hybrid.</p>
+  <p class="say">"I run both and fuse with reciprocal rank fusion, because my misses were of both kinds and one retriever cannot cover the other's blind spot."</p>
+</div>
+
+<div class="pair">
+  <h3>pgvector vs a dedicated vector store</h3>
+  <p><strong>pgvector</strong> keeps vectors next to the rows they belong to: one transaction, one backup, filters that are just SQL, tenant isolation you already understand. <strong>A dedicated store</strong> buys you scale, replicas and ANN tuning you would otherwise build.</p>
+  <p class="switch">Switch signal: tens of millions of vectors, or a recall/latency target your Postgres cannot hold, or a team that needs vector search without owning a database.</p>
+  <p class="say">"Under a few million chunks I would keep vectors in Postgres: one system to operate, and metadata filters are free. I would move when the index stops fitting in memory or p99 goes past the budget."</p>
+</div>
+
+<div class="pair">
+  <h3>HNSW vs IVF, and what approximate recall costs</h3>
+  <p><strong>HNSW</strong> is a graph: fast queries, more memory, slow and awkward deletes. <strong>IVF</strong> clusters and probes a few lists: less memory, needs training, and recall depends on how many lists you probe.</p>
+  <p class="switch">Switch signal: write-heavy churn argues against HNSW. Memory pressure argues for IVF. Either way you measure recall against exact search, because an ANN index silently trades correctness for speed.</p>
+  <p class="say">"At my corpus size exact search is 10 milliseconds, so I use it and lose nothing. The moment it stops fitting, I switch to HNSW and hold a recall floor against exact search in the eval."</p>
+</div>
+
+<div class="pair">
+  <h3>Reranking on vs off</h3>
+  <p><strong>Off</strong> is one model call cheaper and one dependency lighter. <strong>On</strong> is a cross-encoder that reads the query and the passage together, which is the only way to score meaning rather than similarity.</p>
+  <p class="switch">Switch signal: measure it. In this repo reranking moved recall@1 from 0.889 to 0.926 and nDCG to 0.963. If your eval shows nothing, drop it and keep the latency.</p>
+  <p class="say">"I keep a reranker because I measured it: plus three points of recall@1 for a few milliseconds. If the eval had been flat I would have deleted it."</p>
+</div>
+
+<div class="pair">
+  <h3>Chunk size: small vs large</h3>
+  <p><strong>Small</strong> chunks are precise and cheap to embed, and they lose the surrounding argument. <strong>Large</strong> chunks keep context and dilute the vector, so the retrieval gets vague and the prompt gets expensive.</p>
+  <p class="switch">Switch signal: answers that cite the right section but miss the qualifier want bigger chunks or a parent-document step. Answers that cite three nearby chunks want smaller ones.</p>
+  <p class="say">"I split on structure, not on a character count: headings first, then paragraphs, with the section path kept in the text. Then I retrieve small and return the parent section."</p>
+</div>
+
+<div class="pair">
+  <h3>LangChain vs raw API calls</h3>
+  <p><strong>LangChain</strong> gives you message types, tool schemas, retrievers and tracing for free, and hides what it is doing when it breaks. <strong>Raw calls</strong> are twenty lines you fully own and nothing else.</p>
+  <p class="switch">Switch signal: if you spend your debugging time inside the framework rather than in your own logic, drop a layer. If you are rewriting tool-call plumbing for the third time, adopt one.</p>
+  <p class="say">"I use LangChain where it earns it, around tools and messages, and plain interfaces everywhere else, so the framework is replaceable."</p>
+</div>
+
+<div class="pair">
+  <h3>LangGraph vs a hand-rolled state machine</h3>
+  <p><strong>A hand-rolled loop</strong> is a while statement with a counter, and it is completely clear. <strong>LangGraph</strong> buys persistence, resumability, interrupts for human approval, and a picture of the graph you can show someone.</p>
+  <p class="switch">Switch signal: the moment you need a run to survive a restart, pause for approval, or resume from a checkpoint, you are building a graph anyway. Build it in the library that already has a checkpointer.</p>
+  <p class="say">"Under six steps and no human in the loop, I write the loop myself. The moment state has to persist across a restart or an approval, I want a checkpointer, and that is LangGraph."</p>
+</div>
+
+<div class="pair">
+  <h3>Agent vs fixed workflow</h3>
+  <p><strong>Fixed workflow</strong> is predictable, testable, cheap, and fails in ways you can enumerate. <strong>An agent</strong> handles the cases you did not anticipate, and pays for that in latency, cost and unpredictability.</p>
+  <p class="switch">Switch signal: if you can write the steps down and they hold for 95% of inputs, you have a workflow. Autonomy earns its place only where the path genuinely varies.</p>
+  <p class="say">"Most of what people call agents is a workflow with a model in one step. I would build the workflow and add a bounded loop only where the path really branches."</p>
+</div>
+
+<div class="pair">
+  <h3>One agent with many tools vs several agents</h3>
+  <p><strong>One agent</strong> keeps context in one place and costs one call per step. <strong>Several agents</strong> split context and can work in parallel, and multiply your failure modes and your token bill.</p>
+  <p class="switch">Switch signal: split when one agent's tool list is too long to choose from reliably, or when subtasks are independent and slow. Not because the diagram looks better.</p>
+  <p class="say">"I start with one agent and a short tool list. I split when the tool choice gets unreliable or the subtasks can genuinely run in parallel."</p>
+</div>
+
+<div class="pair">
+  <h3>Queue vs cron</h3>
+  <p><strong>Cron</strong> is a schedule and nothing else: fine for a nightly rebuild, useless for 10,000 items with retries. <strong>A queue</strong> gives you retries, backpressure, visibility and workers that can die without losing the job.</p>
+  <p class="switch">Switch signal: the moment a run must be resumable, rate-limited, or fanned out over workers, it is a queue. Cron is how you put work into the queue, not how you do the work.</p>
+  <p class="say">"Cron starts the batch, the queue runs it. Anything that can fail per item and retry needs to be a job, not a loop in a scheduled script."</p>
+</div>
+
+<div class="pair">
+  <h3>Batch vs streaming</h3>
+  <p><strong>Batch</strong> is cheaper and simpler: fewer round trips, cacheable, easier to evaluate. <strong>Streaming</strong> is about perceived latency, and it complicates error handling because you have already sent half an answer.</p>
+  <p class="switch">Switch signal: a human waiting on a screen wants streaming. A pipeline that writes files does not.</p>
+  <p class="say">"Stream when a person is watching the tokens arrive. Everything in a pipeline is batch, because nobody is watching and the retry is cheaper than the stream."</p>
+</div>
+
+<div class="pair">
+  <h3>Cache vs recompute</h3>
+  <p><strong>Recompute</strong> is always correct and always costs money. <strong>Cache</strong> is free and can be wrong the moment an input changes underneath it.</p>
+  <p class="switch">Switch signal: cache on a hash of the inputs, not on the request id. When the prompt, the model version or the retrieved context changes, the key must change, or you are serving stale answers with confidence.</p>
+  <p class="say">"I key the cache on a hash of everything that affects the answer, so a prompt or model change invalidates it automatically. A cache without that key is a bug waiting for a policy edit."</p>
+</div>
+
+<div class="pair">
+  <h3>Structured output vs function calling</h3>
+  <p><strong>Structured output</strong> constrains the response to a schema: good for a form, a record, a typed handoff. <strong>Function calling</strong> lets the model choose to act: good when the next step is a decision, not a format.</p>
+  <p class="switch">Switch signal: if you know the shape of the answer before the call, ask for the shape. If you need the model to choose among actions, give it tools.</p>
+  <p class="say">"Typed records between stages, so a stage can be tested and replayed. Tools only where the model genuinely has to choose what to do next."</p>
+</div>
+
+<div class="pair">
+  <h3>Sync vs async endpoints</h3>
+  <p><strong>Sync</strong> is honest for a two-second answer and ties up a worker and a connection. <strong>Async</strong> with a job id survives a timeout, a deploy or a slow model, and makes the client poll or subscribe.</p>
+  <p class="switch">Switch signal: if p95 can exceed the gateway timeout, or the work takes minutes, it is a job. A 20 second video render is never a synchronous request.</p>
+  <p class="say">"Anything over a few seconds goes async with a job id: the client gets 202 and a way to ask how it went. Synchronous only where the user is waiting for that one answer."</p>
+</div>
+
+<div class="pair">
+  <h3>Retries vs fail fast</h3>
+  <p><strong>Retries</strong> absorb the flakiness that is real: rate limits, a dropped connection, a 500. <strong>Fail fast</strong> is right when the error is your fault and will repeat: a malformed prompt, a bad key, a schema the model cannot satisfy.</p>
+  <p class="switch">Switch signal: retry only errors that are transient, with exponential backoff and a cap, and never retry a 4xx that will be a 4xx again. Count retries, because a silent retry loop is a doubled bill.</p>
+  <p class="say">"Retry with backoff on 429s and 5xx, never on a validation error, and cap the attempts so a bad deploy cannot spend the month's budget overnight."</p>
+</div>
+
+<div class="pair">
+  <h3>Postgres vs a queue for job state</h3>
+  <p><strong>Postgres</strong> gives you one source of truth, transactions with your domain rows, and SQL to answer "what happened". <strong>A queue</strong> gives you delivery, visibility timeouts and workers for free.</p>
+  <p class="switch">Switch signal: at low volume Postgres with <code>SELECT ... FOR UPDATE SKIP LOCKED</code> is a perfectly good queue and one less system. At high volume, or when you need fan-out and dead letters, use the queue and keep the state in Postgres anyway.</p>
+  <p class="say">"State in Postgres, work in the queue. The queue moves jobs; Postgres is what I answer questions from at 2am."</p>
+</div>
+
+<div class="pair">
+  <h3>Managed service vs self-hosted</h3>
+  <p><strong>Managed</strong> trades money for time and someone else's pager. <strong>Self-hosted</strong> trades time for money, control and a pager of your own.</p>
+  <p class="switch">Switch signal: self-host when the workload is steady enough to fill the hardware, or when the data cannot leave. Managed when the workload is spiky, small, or when nobody on the team wants to run it.</p>
+  <p class="say">"Managed until the bill is bigger than the engineer who would run it, or until the data cannot leave. Then self-host the part that is steady."</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">How to use this page</p>
+  <p>Do not memorise the pairs. Memorise the shape: <strong>what each side buys, what it costs, and the measurement that decides.</strong> Any pair they invent, you can answer in that shape. Then name one number from your own work that settles it.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>
