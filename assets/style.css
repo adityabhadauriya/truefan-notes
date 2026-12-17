@@ -166,3 +166,17 @@ figure.diagram figcaption {
   .js .dg-bars .dg-node:not(.is-lit) .dg-box { transform: none; }
   .dg-bars .dg-node .dg-box { transition: none; }
 }
+
+/* Print. The scroll reveal only un-hides what the observer has seen, and a
+   printed page never runs the observer for anything below the fold - so the
+   first PDF I made of the room page was a header and three blank pages. Print
+   shows everything, always, and never animates. */
+@media print {
+  .js .reveal { opacity: 1 !important; transform: none !important; }
+  .js .dg-node { opacity: 1 !important; }
+  .js .dg-bars .dg-node:not(.is-lit) .dg-box { transform: none !important; }
+  .dg .dg-edge, .dg .dg-loop { animation: none; stroke-dasharray: none; }
+  #progress { display: none; }
+  figure.diagram { break-inside: avoid; }
+  h2 { break-after: avoid; }
+}
