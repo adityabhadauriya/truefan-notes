@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The project</title>
+<link rel="stylesheet" href="assets/style.css?v=c2017176">
+<script src="assets/app.js?v=afcefc28" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="project.html" aria-current="page">The project</a>
+<a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="framework.html">Design framework</a>
+<a href="tradeoffs.html">Why this over that</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></div></details>
+  <nav class="row"><a href="project.html" aria-current="page">The project</a>
+<a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="framework.html">Design framework</a>
+<a href="tradeoffs.html">Why this over that</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></nav>
+</div></header>
+<main class="wrap">
+<h1>The project, end to end</h1>
+<p class="lede">If you only read one page, read this one. It is the whole thing in plain language: what it does, one item walked through from start to finish, why each piece is there, the three numbers, what is real and what is stubbed, and the five questions you should be able to answer about your own work.</p>
+
+<h2>What problem it solves</h2>
+<p>A brand has a catalogue of products and a marketing campaign to run. It needs a short vertical video for every product, in several languages, and the volume is far too high to shoot or edit by hand. So the video has to be assembled by software: read the product, write a script, choose an avatar (the licensed face and voice that appears in the video), plan the shots, add subtitles, render it, and check the result before anyone sees it.</p>
+<p>Two things make that hard, and they are not the writing. The first is money: every video costs something, and a batch of thousands can quietly spend more than the client agreed. The second is trust: a model will happily write a claim the brand is not allowed to make, and nobody is going to watch ten thousand videos to catch it. This project is a pipeline built around those two problems. It produces the video manifests, and in the middle of it sits a budget that refuses to overspend and a checker that refuses to let a bad item through.</p>
+
+<h2>One item, start to finish</h2>
+<p>Take one real item from the batch: a 26-second video for a skincare product, in English, with a ceiling of 900 rupees.</p>
+<table>
+  <tr><th>Step</th><th>What happens</th><th>What can go wrong</th></tr>
+  <tr><td>1. The brief arrives</td><td>A file with the product page text, the audience, the language, the format and the budget. One brief is one unit of work.</td><td>The page is too thin to fill 26 seconds.</td></tr>
+  <tr><td>2. Brand rules are fetched</td><td>The handbook is searched for the rules that apply to this product and this audience: what may be claimed, what is banned, what disclosure is needed.</td><td>The right rule exists but is not retrieved, so the script never sees it.</td></tr>
+  <tr><td>3. A script is written</td><td>Hook, three scenes, call to action, inside a token cap. Every factual claim has to come from the product page or the retrieved rules.</td><td>The model invents a claim, or writes something too short to fill the slot.</td></tr>
+  <tr><td>4. An avatar is chosen</td><td>A rule over the roster: who speaks this language, who fits this category, who is available. The licence day is charged here.</td><td>Nobody on the roster speaks Kannada, so the item cannot be made at all.</td></tr>
+  <tr><td>5. Shots and subtitles</td><td>A shot list (close-up, hands-on, avatar to camera, b-roll) and subtitle cues timed to the narration.</td><td>Subtitles too long to read, or timings that do not add up to the duration.</td></tr>
+  <tr><td>6. Render</td><td>The renderer takes the job and returns an artifact plus what it cost. By default that artifact is a manifest describing exactly what to render; an ffmpeg renderer can turn it into a real, ugly mp4.</td><td>Render seconds cost money, and a retry pays for them twice.</td></tr>
+  <tr><td>7. QC</td><td>Code checks the result: duration, every claim traceable to a source, banned phrases, subtitle length, shot count, avatar fit, disclosure line when the voice is synthetic.</td><td>Each failure has to name its repair, or the loop cannot fix anything.</td></tr>
+  <tr><td>8. Repair, up to three times</td><td>Mechanical fixes are applied and the item is checked again. If it still fails, it escalates with the reason attached.</td><td>Three attempts is the cap, because each retry is money.</td></tr>
+</table>
+<p><strong>What comes out:</strong> a manifest with the scenes, shots, subtitle cues, avatar and duration; the cost of every stage; and a QC verdict. For this item: <strong>628.75 rupees</strong>, of which the avatar's share of its licence day is 600.00, render is 28.60, subtitles 13 paise and the model 2 paise. It took two attempts, because the first one missed the disclosure line and the repair added it.</p>
+<p>Multiply that by a batch and you get the shape of the work: 17 briefs in the demo run, 11 shipped, 6 escalated with a reason, 8,859.10 rupees spent of a 14,700 ceiling.</p>
+
+<h2>Why each piece exists, and what the alternative was</h2>
+
+<h3>Why search the handbook instead of putting it in the prompt</h3>
+<p>The handbook is longer than a prompt should be, it changes, and every claim has to be traceable to a section. Putting it all in the prompt (or using a very long context) means paying for the whole document on every item and still having no citation when someone asks where a claim came from. Retrieval fetches the four or five relevant sections and carries their ids, so a claim can be checked against the exact passage. The alternative is cheaper to build and worse to defend.</p>
+
+<h3>Why heading-aware chunks rather than equal-sized pieces</h3>
+<p>A policy document has sections with headings. Chop it into equal 500-word pieces and a piece can start halfway through a section, so "the minimum is 500" arrives with no idea it belongs to Payout Policy, and retrieval hands the model a fact with no context. Heading-aware means: cut at the headings first, so each chunk is a whole section, and stick the section path onto the front of the text before it is embedded, so the chunk actually reads "Payout Policy &gt; Minimum threshold. The minimum is 500." The same word means different things in different sections, and "appeals" under moderation is not "appeals" under takedowns. A section longer than the budget is split again inside the section, but the path stays attached, so no piece ever loses where it came from. Cost: a few extra tokens per chunk. Benefit: fewer wrong retrievals.</p>
+
+<h3>Why rerank at all</h3>
+<p>Two retrievers (dense and keyword) each return candidates cheaply, and they disagree. A cross-encoder then reads the question and each candidate together, which is far more accurate than comparing two vectors and far too slow to run over the whole corpus. So: retrieve broadly, rerank narrowly, keep the top few. Measured on the labelled set, reranking moved recall@1 from 0.889 to 0.926. Without the measurement, the reranker is just another dependency.</p>
+
+<h3>Why a QC loop rather than trusting the model</h3>
+<p>A model cannot reliably police itself, and at this volume nobody watches the output. So the checks are code, they are deterministic, and each failure names the repair it wants: too short means add a scene, a missing disclosure means append the line, an unsupported claim means drop it. Taste is the part that is not checkable, and that goes to a sampled human review with an overturn rate tracked. Trusting the model would remove the only part of the system that can say no.</p>
+
+<h3>Why a queue rather than a cron job</h3>
+<p>A cron job runs a loop; if it dies at item 6,000 you restart and hope. A queue gives each item its own job with retries, so a failure is contained, a run is resumable, and workers can be added without changing the code. In this repo the queue is a thread pool by default and Celery if a broker is present, because the important part is that the unit of work is a pure function of a brief, not which queue carries it.</p>
+
+<h3>Why a cost ledger rather than counting at the end</h3>
+<p>Counting at the end tells you what you already spent. A ledger charges each stage before it runs, so a charge that would cross the item's ceiling stops the item instead of the batch, and the reason is recorded. That is how an item with a 300 rupee ceiling and a 600 rupee avatar share escalates in one step without rendering anything. Money is held in paise inside the code, because with whole rupees the token cost rounded to zero and the pipeline cheerfully reported the model as free.</p>
+
+<h3>Why LangGraph rather than a hand-rolled loop</h3>
+<p>Under a few steps with no human in the loop, a while statement with a counter is clearer and I would write it myself. This agent has seven tools, a step cap enforced in the router, and a rule that any mutating tool stops for human approval. That last part is the reason for the library: an interrupt plus a checkpointer means the run resumes exactly where it stopped, and you get the graph as a picture instead of a mental model. The cap still lives in code, never in the prompt.</p>
+
+<h2>The three numbers, and what each one tells you</h2>
+<table>
+  <tr><th>Number</th><th>What it measures</th><th>What it tells you to do</th></tr>
+  <tr><td><strong>recall@1 0.926</strong></td><td>How often the best possible chunk is ranked first, on a labelled set of questions.</td><td>Retrieval quality is the ceiling on everything downstream. When this drops, no prompt fixes it: fix chunking, add a retriever, or rerank.</td></tr>
+  <tr><td><strong>first pass 0.529</strong></td><td>How many items pass QC on the first attempt, before any repair.</td><td>This is a cost number, not a quality number: every failed first pass is a render you pay for twice. It is the number I would work on next.</td></tr>
+  <tr><td><strong>805.37 per shipped item</strong></td><td>Total spend divided by items that actually shipped, so escalations are charged to the survivors.</td><td>Where the money goes. The avatar licence dominates, the render is next, and the model is a rounding error, which changes what is worth optimising.</td></tr>
+</table>
+
+<h2>What is real, and what is stubbed</h2>
+<p>Say this before anyone asks, because overclaiming in the room is the fastest way to lose the room.</p>
+<table>
+  <tr><th>Real</th><th>Stubbed, and why</th></tr>
+  <tr>
+    <td>Retrieval: chunking, embeddings, keyword search, fusion, reranking, citations. The evaluation harness with deterministic metrics. All eight pipeline stages, the QC rules, the repair loop, the ledger, the queue and resumability. The LangGraph agent with seven tools, a step cap and an approval interrupt. 83 tests.</td>
+    <td>The renderer writes a manifest by default. There is an ffmpeg renderer that produces a real mp4 of text cards, which proves the artifact path and looks like a slideshow. Nobody expects a laptop to run a video model. The avatar is a JSON roster with licence day rates, not a provider integration. The script writer is deterministic unless a model is configured. Embeddings are a hashed bag of words unless the optional model is downloaded. The handbook and briefs are synthetic: realistic, not a client's.</td>
+  </tr>
+</table>
+
+<h2>Run it in three commands</h2>
+<pre><code>make setup      # venv and dependencies
+make test       # 83 tests, no key and no download needed
+make pipeline   # the batch: 17 briefs, cost report at the end</code></pre>
+<p>No key is required for any of it. `make info` prints which embedder, reranker and model are live, so you can say which configuration you are demoing rather than letting someone guess.</p>
+
+<h2>Five questions about your own project, with the answers</h2>
+<div class="qa">
+  <p class="q">What does it actually do, in one sentence?</p>
+  <p class="a">It turns a catalogue of product pages into a batch of short video manifests, with a budget and a quality check between the page and the video.</p>
+</div>
+<div class="qa">
+  <p class="q">Where does the money go?</p>
+  <p class="a">The avatar licence and the render, roughly 98% of it. The model is 2 paise of a 628.75 rupee item, so prompt optimisation is not where the savings are. First-pass rate and avatar reuse are.</p>
+</div>
+<div class="qa">
+  <p class="q">How do you know the output is any good?</p>
+  <p class="a">Deterministic checks in code for everything checkable - duration, claim provenance, banned phrases, subtitle length and timing, shot count, avatar fit, disclosure - and a sampled human review with an overturn rate for taste. Retrieval quality is measured separately at recall@1 0.926.</p>
+</div>
+<div class="qa">
+  <p class="q">What happens when something fails?</p>
+  <p class="a">Every issue names its repair. Mechanical ones are applied and the item is checked again, up to three attempts. Then it escalates with the reason and does not block the batch, so one bad page costs one item, not the run.</p>
+</div>
+<div class="qa">
+  <p class="q">What is not real yet?</p>
+  <p class="a">The renderer writes a manifest rather than calling a video model, the avatar is a roster file rather than a provider, the writer is deterministic without a key, and the corpus is synthetic. The parts that would be hard to get right at scale - accounting, QC, retries, resumability, retrieval with citations - are the parts that are real.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">If you remember one thing</p>
+  <p>This is a content pipeline whose two hard problems are cost and trust, and it answers both in code: a ledger that charges before a stage runs, and a checker whose every failure names its repair. Everything else is in service of those two.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>
