@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pushing updates to clients</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod"><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Low-level design</summary><ol><li><a href="lld-solid.html" data-lesson="46"><span class="num">46</span> SOLID, without the definitions</a></li><li><a href="lld-patterns.html" data-lesson="47"><span class="num">47</span> The patterns that actually get asked</a></li><li><a href="lld-how.html" data-lesson="48"><span class="num">48</span> How to answer an LLD question out loud</a></li><li><a href="lld-parking.html" data-lesson="49"><span class="num">49</span> Design a parking lot</a></li><li><a href="lld-elevator.html" data-lesson="50"><span class="num">50</span> Design an elevator system</a></li><li><a href="lld-ledger.html" data-lesson="51"><span class="num">51</span> Design a Splitwise-style ledger</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="52"><span class="num">52</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Patterns</summary><ol><li><a href="p-realtime.html" data-lesson="53"><span class="num">53</span> Pushing updates to clients</a></li><li><a href="p-contention.html" data-lesson="54"><span class="num">54</span> Handling contention</a></li><li><a href="p-multistep.html" data-lesson="55"><span class="num">55</span> Multi-step processes</a></li><li><a href="p-reads.html" data-lesson="56"><span class="num">56</span> Scaling reads</a></li><li><a href="p-writes.html" data-lesson="57"><span class="num">57</span> Scaling writes</a></li><li><a href="p-blobs.html" data-lesson="58"><span class="num">58</span> Large blobs</a></li><li><a href="p-longrunning.html" data-lesson="59"><span class="num">59</span> Long-running tasks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 10 &middot; Patterns &middot; Lesson 53 of 73 &middot; 16 min</p><p class="cando"><strong>You should be able to</strong> pick a transport for a live update and say what it costs to hold open.</p></div>
+<h1>Pushing updates to clients</h1>
+<p class="lede">Four ways to get a change from your server onto a screen that is already open, plus the one for a phone in a pocket. The question that picks between them is not which is fastest. It is how fast the user has to know, and whether the client has anything to say back.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Your server knows something changed. The browser does not, unless something tells it. <strong>Polling</strong> is the client asking on a timer. <strong>Long polling</strong> is the client asking and the server refusing to answer until there is news. <strong>Server-sent events</strong> keep one response open and write lines into it. A <strong>WebSocket</strong> turns that same connection into a two-way pipe.</p>
+  <p>All of them trade the same two things: how much connection state you hold per user, and how quickly a change has to land. Choosing badly is rarely a correctness bug. It is a bill, a latency figure, and a class of bug where one client quietly stops updating and nobody notices for a week.</p>
+</div>
+
+<h2>1. One order, four answers</h2>
+<p>Order 4821 is with a rider. The customer has the tracking screen open. When the rider taps <em>delivered</em>, the phone should say so within a second or two, not at the next refresh.</p>
+<p>The first version polls: the page asks <code>GET /orders/4821</code> every 5 seconds, and 99.9% of those answers are "unchanged". At 200,000 people watching an order at dinner time that is 40,000 requests a second spent on a query that returns nothing new, plus a database doing real work to say no. Slowing the timer to 30 seconds cuts it to 6,700 requests a second and costs up to 30 seconds of staleness on a line the customer is staring at.</p>
+<p>So most real systems split it. Keep a slow poll for the state a screen needs on load, and push only the handful of events where a delay is visible. Here that is two events, <em>dispatched</em> and <em>delivered</em>: 200,000 sockets held open instead of 40,000 queries a second.</p>
+<p>Each of the four transports is a different answer to "how does the server reach a client it cannot dial":</p>
+<ul>
+  <li><strong>Polling.</strong> The client asks on a timer and gets an answer immediately, changed or not. No server-side state at all, and the staleness is the interval.</li>
+  <li><strong>Long polling.</strong> The client asks, and the server holds the request open until it has something or until a timeout of 20 to 30 seconds passes. The response arrives the moment the event does, and the client immediately asks again. The cost is one waiting request per client, held by a thread or an async waiter.</li>
+  <li><strong>Server-sent events (SSE).</strong> One HTTP response that never ends. The server writes <code>text/event-stream</code> lines into it, the browser hands each one to your handler, and the connection reconnects by itself after a drop. One direction only: server to client.</li>
+  <li><strong>WebSocket.</strong> One TCP connection that both ends can write to whenever they like, opened by an HTTP request that asks the server to upgrade the protocol. Bidirectional, binary-capable, and entirely yours to keep alive.</li>
+</ul>
+
+<h2>2. The five options, side by side</h2>
+<table>
+  <tr><th>Option</th><th>What the connection is</th><th>Latency to the client</th><th>What it costs you</th><th>Choose it when</th></tr>
+  <tr><td>Polling</td><td>A fresh request every N seconds</td><td>Up to N seconds</td><td>Requests that scale with users divided by N. Almost nothing to operate.</td><td>Staleness of 10 to 30 seconds is fine, or the answer comes from a cache and costs nothing</td></tr>
+  <tr><td>Long polling</td><td>A request the server holds until it has news, then a new one</td><td>Instant on the event</td><td>One waiter per client, and a full request cycle per event</td><td>A proxy in front of you buffers or breaks streaming responses</td></tr>
+  <tr><td>SSE</td><td>One open HTTP response the server writes lines into</td><td>Instant, one way</td><td>One connection per client, text only, no channel back</td><td>One-way events, and you want reconnection with a resume id for free</td></tr>
+  <tr><td>WebSocket</td><td>One TCP connection both ends can write to</td><td>Instant, both ways</td><td>Connection state, heartbeats, a fan-out layer, and routing that keeps a client on the box holding its socket</td><td>The client talks back, or sends binary, or exchanges many small messages a second</td></tr>
+  <tr><td>Mobile push (APNs or FCM)</td><td>A message to a vendor that wakes the app</td><td>Seconds, best effort</td><td>A vendor, an app-side handler, and no delivery guarantee</td><td>The app is not open, which on a phone is most of the time</td></tr>
+</table>
+<p>The decision rule, in the order to apply it: <strong>if the app is closed, push a notification; if the user is watching and the client has nothing to say, use SSE; if the client sends as often as it receives, use a WebSocket; if the platform fights you, long poll; if staleness of half a minute is invisible to the user, poll and stop reading here.</strong></p>
+
+<h2>3. The flow, and the path where it fails</h2>
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 262" role="img" aria-label="push and the reconnect path" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M23,26 Q62.0,25.9 101,26 Q110,26 110,35 Q110.1,50.0 110,65 Q110,74 101,74 Q62.0,74.5 23,74 Q14,74 14,65 Q14.0,50.0 14,35 Q14,26 23,26 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="62" y="47">client</text><text class="dg-s" x="62" y="63">tab already open</text><path class="dg-box" d="M149,26 Q196.0,26.0 243,26 Q252,26 252,35 Q252.1,50.0 252,65 Q252,74 243,74 Q196.0,73.6 149,74 Q140,74 140,65 Q140.0,50.0 140,35 Q140,26 149,26 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="196" y="47">push gateway</text><text class="dg-s" x="196" y="63">holds the socket</text><path class="dg-box" d="M281,26 Q339.0,26.2 397,26 Q406,26 406,35 Q406.4,50.0 406,65 Q406,74 397,74 Q339.0,73.5 281,74 Q272,74 272,65 Q271.8,50.0 272,35 Q272,26 281,26 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="339" y="47">event bus</text><text class="dg-s" x="339" y="63">one write, N readers</text><path class="dg-edge" d="M272,50 Q262.6,50.3 254,50"/><path class="dg-edge dg-head" d="M254.0,50.0 L261.1,53.7 M254.0,50.0 L261.4,46.9"/><path class="dg-edge" d="M140,50 Q126.2,49.5 112,50"/><path class="dg-edge dg-head" d="M112.0,50.0 L119.3,53.2 M112.0,50.0 L119.1,46.4"/><path class="dg-box" d="M23,152 Q76.0,152.6 129,152 Q138,152 138,161 Q138.6,175.0 138,189 Q138,198 129,198 Q76.0,198.2 23,198 Q14,198 14,189 Q14.1,175.0 14,161 Q14,152 23,152 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-t" x="76" y="172">offline gap</text><text class="dg-s" x="76" y="188">events missed</text><path class="dg-box" d="M179,152 Q250.0,151.6 321,152 Q330,152 330,161 Q329.4,175.0 330,189 Q330,198 321,198 Q250.0,198.0 179,198 Q170,198 170,189 Q169.5,175.0 170,161 Q170,152 179,152 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="250" y="172">GET /state</text><text class="dg-s" x="250" y="188">snapshot plus cursor</text><path class="dg-edge" d="M138,175 Q152.7,174.7 168,175"/><path class="dg-edge dg-head" d="M168.0,175.0 L160.8,171.5 M168.0,175.0 L160.7,178.3"/><path class="dg-edge dg-loop" d="M330,152 Q330,110 96,80"/><text class="dg-label" x="300" y="130" style="text-anchor:middle">reconnect, then resume</text><text class="dg-n" x="14" y="226" style="text-anchor:start">a socket can die without either end noticing, so heartbeat every 25 to 30 s</text><text class="dg-n" x="14" y="242" style="text-anchor:start">a push is a hint; the snapshot plus a cursor is the truth after a gap</text></svg><figcaption>The top row is the push. The bottom row is what happens when a phone goes into a tunnel: the events sent while it was away are gone, so the client fetches a snapshot and resumes from the last id it applied.</figcaption></figure>
+<p>Three failures cover almost every incident in this area.</p>
+<ul>
+  <li><strong>The connection that dies quietly.</strong> A phone enters a tunnel, the network drops the flow, and no FIN ever arrives. Both ends still believe the socket is open, and the server's next write vanishes into a buffer. TCP will not tell you for minutes. The fix is a heartbeat every 25 to 30 seconds (a <code>: ping</code> comment line for SSE, a ping frame for WebSocket) and a client that treats two missed beats as dead and reconnects.</li>
+  <li><strong>The gap after a reconnect.</strong> Whatever was sent while the client was away is gone. Every event therefore carries a monotonic id, the client stores the last one it applied, and it reconnects with that id (<code>Last-Event-ID</code> is the SSE header for exactly this). The server replays from a short buffer, or answers "too far behind" and the client fetches a snapshot. Say the rule out loud: <strong>a push stream is a hint, the snapshot is the truth.</strong></li>
+  <li><strong>The fan-out.</strong> One event for 200,000 sockets is 200,000 writes. A single process holds maybe 10,000 to 100,000 sockets at 10 to 50 KB each, so the push tier is a fleet with a shared bus behind it, and the cost of one event is now N. Coalesce: send the latest state of the order, never every intermediate state, because a client that missed three transitions only needs the fourth.</li>
+</ul>
+<p>Two smaller ones are worth naming because they cost an afternoon each: a proxy that buffers the response so nothing arrives until it is closed (send <code>X-Accel-Buffering: no</code> and disable compression on the stream), and a load balancer whose idle timeout is 60 seconds, which will close an SSE stream that has been quiet for a minute unless the heartbeat is inside that window.</p>
+
+<h2>4. Three trade-offs, and the signal to switch</h2>
+<div class="pair">
+  <h3>Polling against push</h3>
+  <p><strong>Polling</strong> is one endpoint and no state. It survives a deploy, a proxy, a mobile network and a client you do not control, and its worst case is staleness you chose. <strong>Push</strong> buys seconds of latency and pays for them with connections you now own: heartbeats, reconnection, fan-out, and a pager that goes off when the push tier is sick.</p>
+  <p class="switch">Switch signal: request volume from polling is a visible share of your traffic, or the product wants a change visible in under about 5 seconds. Below that bar, the interval is cheaper than the infrastructure.</p>
+  <p class="say">"I would poll until the delay was the complaint. Then SSE, because it reconnects for free and I do not need a protocol."</p>
+</div>
+<div class="pair">
+  <h3>SSE against WebSocket</h3>
+  <p><strong>SSE</strong> is a normal HTTP response, so it inherits your auth, your proxies and your logging, and the browser reconnects and resumes on its own. <strong>A WebSocket</strong> is a raw pipe: binary frames, client to server messages, and a protocol you now maintain.</p>
+  <p class="switch">Switch signal: the moment the client needs to send more than an occasional message, or needs binary. Until then SSE is less machinery for the same one-way result.</p>
+  <p class="say">"One-way events, so SSE. If we later need the client to send heartbeats and keystrokes over the same pipe, that is a WebSocket and a different design."</p>
+</div>
+<div class="pair">
+  <h3>A socket in the app against a push notification</h3>
+  <p><strong>The socket</strong> reaches a client that is running, in under a second, and stops working the moment the app is backgrounded. <strong>A push notification</strong> reaches a phone that is asleep, arrives in seconds rather than milliseconds, and is delivered by a vendor that may drop it.</p>
+  <p class="switch">Switch signal: what fraction of your users have the screen on when the event fires? If it is a minority, the notification is the delivery channel and the socket is only an optimisation for the people already watching.</p>
+  <p class="say">"Two channels: a socket for the open app, a notification for the closed one, and the app reconciles from the API on open so a dropped push is never a lost fact."</p>
+</div>
+
+<h2>5. When not to use it</h2>
+<ul>
+  <li><strong>The data changes hourly.</strong> A page whose content is refreshed once an hour does not need a connection held open for that hour. Poll, send an <code>ETag</code>, and let a 304 cost a few hundred bytes.</li>
+  <li><strong>The two parties are servers.</strong> Server to server is a webhook with a signature and a retry policy, not a socket with reconnection logic. Each side wants to be able to restart.</li>
+  <li><strong>You only need "is there anything new".</strong> A version number or a <code>Last-Modified</code> poll answers that for a few bytes, and the payload comes when the user clicks.</li>
+  <li><strong>The audience is anonymous and enormous.</strong> A live score for a public match is a CDN problem: cache the fragment for 5 seconds at the edge and let the edge absorb a million readers, rather than hold a million sockets.</li>
+  <li><strong>Nothing on the screen changes because of it.</strong> A push that updates a badge the user is not looking at is a battery and bandwidth cost with no visible benefit.</li>
+</ul>
+
+<h2>6. What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why not use WebSockets for everything?</p>
+  <p class="a">Because a socket is state you now own for as long as the user stays. You need a heartbeat to detect a dead peer, a reconnect and resume path, a fan-out layer behind the fleet, and routing that keeps a client on the box holding its connection. SSE gets you one-way push with the browser doing the reconnect, and polling gets you nothing to own at all. Use the weakest transport that meets the latency target, and say why the target is what it is.</p>
+</div>
+<div class="qa">
+  <p class="q">How does a client know it missed events while it was offline?</p>
+  <p class="a">It cannot know from the stream alone, so it does not try. Every event carries a monotonic id, the client persists the last id it applied, and on reconnect it sends that id back. The server replays from a buffer if it still has one, and otherwise tells the client it is too far behind, at which point the client fetches a snapshot and resumes from the snapshot's cursor. That is why the snapshot path exists even when the push works.</p>
+</div>
+<div class="qa">
+  <p class="q">What breaks when one event has 200,000 recipients?</p>
+  <p class="a">The fan-out, not the network. One event becomes 200,000 writes, spread over a fleet where each process holds tens of thousands of sockets, so the publish path has to go through a shared bus and the write path has to be batched. The second thing that breaks is the client: a phone that receives every intermediate state of an order re-renders for changes nobody sees. Coalesce to the latest state per key and let the client poll the rest.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Polling asks on a timer, so staleness is the interval and the cost is requests. Long polling holds the request until there is news. SSE is one open response the server writes into, one way, with reconnection and a resume id for free. A WebSocket is a two-way pipe you keep alive yourself. Pick the weakest one that meets the latency target: poll when half a minute is invisible, SSE for one-way events to a watching client, WebSocket when the client talks back, a push notification when the app is closed. Every push stream needs a heartbeat to find a dead connection, an id to resume from, and a snapshot for the gap. One event to 200,000 sockets is 200,000 writes, so the fan-out goes through a bus and sends the latest state, not every state.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="53" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="blocks.html"><span>Previous</span>52. Building blocks</a><a class="next" href="p-contention.html"><span>Next</span>54. Handling contention</a></nav>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

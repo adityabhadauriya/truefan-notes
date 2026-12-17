@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Handling contention</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod"><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Low-level design</summary><ol><li><a href="lld-solid.html" data-lesson="46"><span class="num">46</span> SOLID, without the definitions</a></li><li><a href="lld-patterns.html" data-lesson="47"><span class="num">47</span> The patterns that actually get asked</a></li><li><a href="lld-how.html" data-lesson="48"><span class="num">48</span> How to answer an LLD question out loud</a></li><li><a href="lld-parking.html" data-lesson="49"><span class="num">49</span> Design a parking lot</a></li><li><a href="lld-elevator.html" data-lesson="50"><span class="num">50</span> Design an elevator system</a></li><li><a href="lld-ledger.html" data-lesson="51"><span class="num">51</span> Design a Splitwise-style ledger</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="52"><span class="num">52</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Patterns</summary><ol><li><a href="p-realtime.html" data-lesson="53"><span class="num">53</span> Pushing updates to clients</a></li><li><a href="p-contention.html" data-lesson="54"><span class="num">54</span> Handling contention</a></li><li><a href="p-multistep.html" data-lesson="55"><span class="num">55</span> Multi-step processes</a></li><li><a href="p-reads.html" data-lesson="56"><span class="num">56</span> Scaling reads</a></li><li><a href="p-writes.html" data-lesson="57"><span class="num">57</span> Scaling writes</a></li><li><a href="p-blobs.html" data-lesson="58"><span class="num">58</span> Large blobs</a></li><li><a href="p-longrunning.html" data-lesson="59"><span class="num">59</span> Long-running tasks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 10 &middot; Patterns &middot; Lesson 54 of 73 &middot; 16 min</p><p class="cando"><strong>You should be able to</strong> name where the wait goes, and what happens to the person who gives up.</p></div>
+<h1>Handling contention</h1>
+<p class="lede">Two hundred people want the same seat. Every option on this page is a way of making them take turns, and the differences that matter are who waits, where they wait, and what happens when someone walks away mid-turn.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p><strong>Contention</strong> is what you get when more writers want the same thing than that thing can accept at once. One row in Postgres can take a few thousand updates a second at the very best, and one seat for a 6:15 show can take exactly one buyer.</p>
+  <p>There are five ways to make people take turns. Optimistic locking lets them all try and picks one winner. Pessimistic locking makes them queue at the row. A queue in front makes the order explicit. A hold with an expiry turns the fight into a countdown. A waiting room refuses to let most of them in at all. Pick by asking where the queue is allowed to form.</p>
+</div>
+
+<h2>1. One seat, two hundred buyers</h2>
+<p>A cinema releases 40 seats for a 6:15 show. Two hundred people have the seat map open. All of them press <em>book</em> within the same second.</p>
+<p>The obvious handler reads the count and writes it back: read <code>seats_taken = 39</code>, see that it is under 40, and update to 40. That is a <strong>lost update</strong>: two transactions read 39, both write 40, and you have sold 41 seats. The database did exactly what it was asked, in an order nobody controlled.</p>
+<p><strong>Optimistic concurrency control</strong> fixes it without a lock. The row carries a version, and the write only lands if the version is still the one you read: <code>UPDATE seats SET taken = taken + 1, version = version + 1 WHERE id = 7 AND version = 42</code>. One of the two statements updates a row. The other updates zero rows, which is the application's cue to re-read and try again. Nothing blocks, and correctness comes from the check at write time rather than from a lock held across the read.</p>
+<p>The cost is the retries, and they multiply. If a fraction <em>c</em> of attempts conflict, the expected number of attempts per success is about <code>1 / (1 - c)</code>. At a 10% conflict rate that is 1.1 attempts, which is free. At 90% it is 10, so the database does ten times the work to complete the same bookings, and the load you added is the load that is causing the conflicts. Above roughly a 10 to 20% conflict rate, optimistic locking has become a busier version of the problem.</p>
+<p><strong>Pessimistic locking</strong> takes the other side: <code>SELECT ... FOR UPDATE</code> locks the row until the transaction ends, and everyone else waits in the database. It is honest, it is ordered, and the wait is now a row lock whose queue length you do not control. It works when the critical section is short and the contention is low. It fails when the critical section calls a payment provider, because now a network timeout holds a row lock.</p>
+<p>What actually holds under 200 simultaneous buyers is to move the contention into something built for it. A <strong>hold</strong>, also called a reservation, is a row with an owner and an expiry: <em>seat 14, buyer 8821, until 18:24</em>. Creating one is a single insert with a unique constraint on the seat, so 200 attempts become 200 cheap insert-or-nothing calls and 40 of them succeed. The payment then happens outside the hot path, against a seat that nobody else can take.</p>
+<p>And when arrivals outnumber the thing by 10 to 1, the last tool is a <strong>waiting room</strong>: a virtual queue in front of the whole flow that admits people at a rate the backend can actually serve, and shows each of them a position. It does not make anything faster. It converts a stampede into a line, which is the difference between a slow checkout and an outage.</p>
+
+<h2>2. The five options, side by side</h2>
+<table>
+  <tr><th>Option</th><th>What it does</th><th>Where the wait goes</th><th>What it costs</th><th>Choose it when</th></tr>
+  <tr><td>Optimistic locking</td><td>A version check on write; the loser retries</td><td>Into the client, as a retry</td><td>Retries that multiply as conflicts rise</td><td>Conflicts are rare, the section is one row, and nobody can hold a lock across a network call</td></tr>
+  <tr><td>Pessimistic locking</td><td>A row lock or a lease held for the transaction</td><td>Into the database, as a lock queue</td><td>Throughput bounded by the lock, plus deadlocks and stale holders</td><td>The critical section is short, in one process, and must be strictly ordered</td></tr>
+  <tr><td>A queue as serialisation point</td><td>One worker per key, jobs in order</td><td>Into the queue, visibly</td><td>Latency per job, and head-of-line blocking on a hot key</td><td>Work spans several services or rows, or must be ordered per account</td></tr>
+  <tr><td>A hold with an expiry</td><td>A row with an owner and a TTL</td><td>Into the countdown the user can see</td><td>Inventory parked by people who never pay</td><td>Checkout takes longer than a request, or a third party is involved</td></tr>
+  <tr><td>A waiting room</td><td>Admission control in front of everything</td><td>Outside the system, in a line</td><td>Every user waits, including the ones who would have won</td><td>Arrival rate exceeds service rate by an order of magnitude</td></tr>
+</table>
+
+<h2>3. The flow, and the path where it fails</h2>
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 264" role="img" aria-label="contention and the hold that expires" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M23,26 Q64.0,26.5 105,26 Q114,26 114,35 Q114.5,50.0 114,65 Q114,74 105,74 Q64.0,74.5 23,74 Q14,74 14,65 Q13.5,50.0 14,35 Q14,26 23,26 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="64" y="47">200 buyers</text><text class="dg-s" x="64" y="63">one last seat</text><path class="dg-box" d="M143,26 Q194.0,26.1 245,26 Q254,26 254,35 Q253.9,50.0 254,65 Q254,74 245,74 Q194.0,74.0 143,74 Q134,74 134,65 Q133.6,50.0 134,35 Q134,26 143,26 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="194" y="47">waiting room</text><text class="dg-s" x="194" y="63">admits 50 per second</text><path class="dg-box" d="M283,26 Q340.0,25.6 397,26 Q406,26 406,35 Q405.9,50.0 406,65 Q406,74 397,74 Q340.0,73.7 283,74 Q274,74 274,65 Q273.9,50.0 274,35 Q274,26 283,26 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="340" y="47">hold, 8 min TTL</text><text class="dg-s" x="340" y="63">one row, one owner</text><path class="dg-edge" d="M114,50 Q122.5,49.6 132,50"/><path class="dg-edge dg-head" d="M132.0,50.0 L124.9,46.3 M132.0,50.0 L124.6,53.1"/><path class="dg-edge" d="M254,50 Q263.2,49.9 272,50"/><path class="dg-edge dg-head" d="M272.0,50.0 L264.8,46.5 M272.0,50.0 L264.7,53.3"/><path class="dg-box" d="M283,148 Q340.0,148.0 397,148 Q406,148 406,157 Q406.3,171.0 406,185 Q406,194 397,194 Q340.0,193.8 283,194 Q274,194 274,185 Q273.5,171.0 274,157 Q274,148 283,148 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="340" y="168">payment</text><text class="dg-s" x="340" y="184">3-D Secure, 40 s</text><path class="dg-edge" d="M340,74 Q338.8,110.1 340,146"/><path class="dg-edge dg-head" d="M340.0,146.0 L343.2,138.7 M340.0,146.0 L336.3,138.9"/><path class="dg-box" d="M23,148 Q134.0,148.2 245,148 Q254,148 254,157 Q254.1,171.0 254,185 Q254,194 245,194 Q134.0,194.6 23,194 Q14,194 14,185 Q13.8,171.0 14,157 Q14,148 23,148 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-t" x="134" y="168">hold expired while the bank talked</text><text class="dg-s" x="134" y="184">the seat went to someone else</text><path class="dg-edge dg-loop" d="M272,171 Q264.3,170.9 256,171"/><path class="dg-edge dg-loop dg-head" d="M256.0,171.0 L263.3,174.3 M256.0,171.0 L263.2,167.5"/><path class="dg-edge dg-loop" d="M30,148 Q6.1,111.5 32,76"/><path class="dg-edge dg-loop dg-head" d="M32.0,76.0 L25.0,79.8 M32.0,76.0 L30.5,83.9"/><text class="dg-label" x="100" y="122" style="text-anchor:middle">re-quote, do not fail</text><text class="dg-n" x="14" y="226" style="text-anchor:start">the waiting room is admission control: arrivals turned into the rate</text><text class="dg-n" x="14" y="242" style="text-anchor:start">the last row can serve. a hold's expiry must outlive the slowest checkout</text></svg><figcaption>Contention is a queue nobody designed. The waiting room makes it explicit, the hold makes the last row single-owner, and the expiry is the part that has to survive a slow bank.</figcaption></figure>
+<p>Four failures are worth knowing by name.</p>
+<ul>
+  <li><strong>The hold expires mid-payment.</strong> The buyer gets a seat for 8 minutes, is redirected to a bank, takes a phone call, and comes back at minute 9 to a seat that belongs to someone else. The expiry has to outlive the slowest checkout you accept: a card payment with a 3-D Secure redirect can sit for several minutes, so ticket sites hold for 8 to 15, not 2. And the expiry has to be announced before it happens, because a hold that vanishes silently reads as a bug to the customer.</li>
+  <li><strong>The lock held by a client that died.</strong> A lease with a timeout is the standard answer, and a lease alone is not enough: the holder can pause past its expiry (a long GC, a frozen VM) and wake up still believing it holds the lock while a second holder works. The fix is a fencing token, a number that increases with each lease and travels with every write, so storage can reject the stale holder. A lock without one is advisory.</li>
+  <li><strong>The retry storm.</strong> Optimistic conflicts produce retries, retries add load, and load adds conflicts. Cap retries at two or three with a small jittered wait, then either fall back to a queue or return a clear "try again" instead of spinning.</li>
+  <li><strong>Head-of-line blocking.</strong> Serialising by the wrong key puts every buyer of every show behind one lock. Serialise per seat, or per show, so the parallel unit matches what actually conflicts.</li>
+</ul>
+<p>One more, because it is common and invisible: a waiting room that admits faster than checkout can serve. The admission rate is not a guess, it is measured: checkouts completed per second at the p95 latency you promised, times the number of checkout servers. If you admit 200 per second against a capacity of 50, you have rebuilt the stampede with extra steps.</p>
+
+<h2>4. Three trade-offs, and the signal to switch</h2>
+<div class="pair">
+  <h3>Optimistic against pessimistic</h3>
+  <p><strong>Optimistic</strong> keeps no locks, so it cannot deadlock and it cannot hold a row across a slow call, and the cost only appears where conflicts do. <strong>Pessimistic</strong> guarantees one writer at a time and gives the waiting a place, at the price of throughput that never exceeds one row's lock.</p>
+  <p class="switch">Switch signal: conflict rate above about 10 to 20%, or retries showing up as a real share of database CPU. Below that, the lock is more machinery than the problem needs.</p>
+  <p class="say">"Optimistic by default, because it costs nothing when there is no fight. I would move to a hold as soon as the checkout involves a bank."</p>
+</div>
+<div class="pair">
+  <h3>A row lock against a queue</h3>
+  <p><strong>A row lock</strong> is a few milliseconds inside one database, and everything it protects has to be in that database. <strong>A queue</strong> holds the ordering across services and survives a restart, and every job now pays queue latency plus worker latency.</p>
+  <p class="switch">Switch signal: the critical section calls another service, or spans two aggregates that must agree, or the work takes longer than a request should. That is a queue's job, not a lock's.</p>
+  <p class="say">"One row, one database, so a lock. If the seat, the payment and the email all have to happen in order, that is a serialisation point and a worker."</p>
+</div>
+<div class="pair">
+  <h3>A hold with an expiry against immediate purchase</h3>
+  <p><strong>Immediate purchase</strong> is one transaction: take the seat and charge in the same request. Nothing is parked. <strong>A hold</strong> splits it into reserve-then-pay, which is the only shape that works when a third party owns part of the latency.</p>
+  <p class="switch">Switch signal: p99 checkout above a second, or any redirect to another site. Then the seat must be held, and the only question left is how long.</p>
+  <p class="say">"A hold with an expiry, set above the slowest checkout we accept, and a sweeper that releases it, because abandoned carts are the normal case."</p>
+</div>
+
+<h2>5. When not to use it</h2>
+<ul>
+  <li><strong>The writers touch different keys.</strong> No contention, no control needed. Partition the work and the problem stops existing.</li>
+  <li><strong>The critical section is a read.</strong> A snapshot or a replica read needs no lock, and putting one there serialises readers for no benefit.</li>
+  <li><strong>Last write wins is acceptable.</strong> A profile field, a display name, a settings toggle: overwriting is the intended behaviour, so a version check only creates retries.</li>
+  <li><strong>You are only counting.</strong> <code>SET n = n + 1</code> is atomic in the database and needs no read-modify-write in your code. A lock around a counter is a lock you did not need.</li>
+  <li><strong>Five internal users.</strong> An ordinary transaction is enough. Contention tooling is for arrival rates, not for people who take turns by habit.</li>
+</ul>
+
+<h2>6. What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why is read-then-write wrong under concurrency, when the code looks obviously correct?</p>
+  <p class="a">Because the two statements are not one operation. Two transactions can both read 39 before either writes, and both write 40, so the second write erases the first one's effect. The fix is to make the decision and the write the same statement, either as a conditional update with a version, or as an atomic increment, or under a lock that spans both.</p>
+</div>
+<div class="qa">
+  <p class="q">When is a queue the right answer to contention?</p>
+  <p class="a">When the thing being protected is more than one row, or more than one service, or when the work needs to survive a restart. A queue gives you a serialisation point with a durable order, at the cost of latency per job and head-of-line blocking on a hot key. If the contention is one row in one database, a lock or a conditional update is cheaper and simpler.</p>
+</div>
+<div class="qa">
+  <p class="q">What happens when a hold expires while the user is paying?</p>
+  <p class="a">Either you extend the hold while the payment is in flight, or you accept the race and handle it: the payment succeeds and the seat is gone, so you refund automatically and offer the next best seat. What you must not do is let the sweeper release a seat whose payment is in progress without knowing about it, which is why the payment's idempotency key and the hold's id share a record.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Contention is more writers than the thing can take. Optimistic locking lets everyone try and checks a version on write, so the loser retries; it is free below a 10% conflict rate and a multiplier above it. Pessimistic locking makes them wait at the row, which is ordered and slow and cannot span a network call. A queue is the serialisation point when the work crosses services. A hold is a row with an owner and an expiry, and it is what you use when checkout involves a bank; the expiry must exceed the slowest checkout you accept. A waiting room admits at the rate the backend can serve, which turns a stampede into a line. Measure the conflict rate before choosing, and put a fencing token on any lease.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="54" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="p-realtime.html"><span>Previous</span>53. Pushing updates to clients</a><a class="next" href="p-multistep.html"><span>Next</span>55. Multi-step processes</a></nav>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
