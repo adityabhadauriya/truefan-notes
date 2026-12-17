@@ -110,6 +110,12 @@ footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem;
 }
 
 
+
+/* the "in plain words" box at the top of a page */
+.plain { background: #f7f9f7; border: 1px solid #dfe6e1; border-left: 4px solid var(--accent); border-radius: 10px; padding: .9rem 1.1rem; margin: 1.1rem 0; }
+.plain .eyebrow { color: var(--accent); }
+.plain p { margin: .5rem 0 0; font-size: 1.02rem; line-height: 1.6; }
+
 /* trade-off pairs and the framework page */
 .pair { border-left: 3px solid #cfe2da; padding: .1rem 0 .1rem .9rem; margin: 1.2rem 0; }
 .pair h3 { margin: .2rem 0 .3rem; font-size: 1.05rem; }
