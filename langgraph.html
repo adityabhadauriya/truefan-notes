@@ -44,7 +44,7 @@
   <p class="eyebrow">In plain words</p>
   <p>LangGraph is a way to write an agent as boxes and arrows over a shared notebook. A <em>state machine</em> just means a set of steps plus rules for which step comes next.</p>
   <p>Each box does one thing and writes down what it learned. The arrows say what runs next, and one arrow can point backwards, which is how a loop happens.</p>
-  <p>The reason to use it instead of a plain loop is the notebook. It can be saved after every box, so a run can pause for a human's approval, or survive a crash, and pick up exactly where it stopped.</p>
+  <p>The reason to use it instead of a plain loop is the notebook. It can be saved after every box. So a run can pause for a human's approval, or survive a crash, and pick up exactly where it stopped.</p>
 </div>
 
 <p class="small">Graph failures and how to catch them: <a href="failures.html">the failure checklist</a>.</p>
@@ -77,7 +77,7 @@ PLANNER_PROMPT = (
     &quot;You plan tool use for a content-operations assistant. Reply with JSON only, no prose:\n&quot;
     &#x27;{&quot;steps&quot;: [{&quot;tool&quot;: &quot;&lt;name&gt;&quot;, &quot;args&quot;: {...}, &quot;why&quot;: &quot;&lt;short reason&gt;&quot;}]}\n&#x27;
     &quot;Use at most MAX_STEPS steps. Start with search_knowledge_base for any factual question. &quot;</code></pre></figure>
-<p><code>TypedDict</code> rather than a loose dict, because a node that silently adds a field another node reads is the classic agent bug: the field is missing, the reader gets <code>None</code>, and the failure surfaces three nodes later.</p>
+<p><code>TypedDict</code> rather than a loose dict. A node that silently adds a field another node reads is the classic agent bug. The field is missing, the reader gets <code>None</code>, and the failure surfaces three nodes later.</p>
 
 <h2>Building the graph</h2>
 <figure class="code"><figcaption>src/contentcopilot/agent/graph.py:163</figcaption><pre><code>    def _build(self):
@@ -100,7 +100,7 @@ PLANNER_PROMPT = (
         )
         graph.add_edge(&quot;approval&quot;, &quot;reflect&quot;)
         graph.add_conditional_edges(</code></pre></figure>
-<p>Read that as the design document: seven nodes, two conditional edges, one of which is the bounded loop. The loop is bounded in two places, the router and the reflection node, because a single check is a single point of failure.</p>
+<p>Read that as the design document: seven nodes, two conditional edges, one of which is the bounded loop. The loop is bounded in two places, the router and the reflection node. A single check is a single point of failure.</p>
 
 <h2>Conditional edges and the bounded loop</h2>
 <figure class="code"><figcaption>src/contentcopilot/agent/graph.py:371</figcaption><pre><code>    def _route_after_reflect(self, state: AgentState) -&gt; str:
@@ -115,12 +115,12 @@ PLANNER_PROMPT = (
     def run(self, question: str, thread_id: str = &quot;demo-thread&quot;) -&gt; dict[str, Any]:
         config = {&quot;configurable&quot;: {&quot;thread_id&quot;: thread_id}}
         final = self.graph.invoke({&quot;question&quot;: question, &quot;trace&quot;: [], &quot;observations&quot;: [], &quot;evidence&quot;: [], &quot;step&quot;: 0, &quot;flags&quot;: []}, config)</code></pre></figure>
-<p>This is the most important function in the file. The step count lives in state, the cap comes from configuration, and the decision is a plain function with no model in it. A model cannot talk its way past a router. Compare that with a prompt that says "use at most six tools", which is a wish.</p>
+<p>This is the most important function in the file. The step count lives in state, and the cap comes from configuration. The decision is a plain function with no model in it. A model cannot talk its way past a router.</p> <p>Compare that with a prompt that says "use at most six tools", which is a wish.</p>
 
 <h2>Checkpointing and threads</h2>
-<p>Compile with a checkpointer and every step is persisted against a <code>thread_id</code>. Three things fall out: a run can resume after a crash, a human can inspect state mid-run, and a paused approval can wait for hours without holding a process.</p>
+<p>Compile with a checkpointer and every step is persisted against a <code>thread_id</code>. Three things fall out. A run can resume after a crash, and a human can inspect state mid-run. A paused approval can wait for hours without holding a process.</p>
 <figure class="code"><figcaption>src/contentcopilot/agent/graph.py:159</figcaption><pre><code>        self._checkpointer = InMemorySaver()</code></pre></figure>
-<p><code>InMemorySaver</code> is right for a demo and wrong for production, where you want <code>SqliteSaver</code> or a Postgres checkpointer so the pause survives a restart. That is a one-line change here, and it is worth saying that you know the difference.</p>
+<p><code>InMemorySaver</code> is right for a demo and wrong for production. There you want <code>SqliteSaver</code> or a Postgres checkpointer, so the pause survives a restart. That is a one-line change here, and it is worth saying that you know the difference.</p>
 
 <h2>Human in the loop: interrupt and resume</h2>
 <figure class="code"><figcaption>src/contentcopilot/agent/graph.py:267</figcaption><pre><code>    def _approval(self, state: AgentState) -&gt; AgentState:
@@ -146,7 +146,7 @@ PLANNER_PROMPT = (
             &quot;approved&quot;: True,
             &quot;pending_approval&quot;: None,</code></pre></figure>
 <p><code>interrupt(payload)</code> stops the graph and surfaces the payload. <code>Command(resume=value)</code> restarts it and the <code>interrupt</code> call returns <code>value</code>, with the state exactly as it was. That is the difference between an approval gate and a re-run with a flag.</p>
-<p>Two rules: the payload carries the real tool name and arguments, never a model-written summary; and a denial is written back as an observation, so the final answer can say the action did not happen.</p>
+<p>Two rules. The payload carries the real tool name and arguments, never a model-written summary. And a denial is written back as an observation, so the final answer can say the action did not happen.</p>
 
 <h2>Debugging a graph</h2>
 <ul>
@@ -156,8 +156,8 @@ PLANNER_PROMPT = (
 </ul>
 
 <h2>Subgraphs and parallelism</h2>
-<p>A subgraph is a compiled graph used as a node: the way to build a critic or a per-document map step without flattening everything into one state. The <code>Send</code> API fans out to a node once per item and merges results, which is how you would map-reduce over 50 documents.</p>
-<p>Both are real tools and both are overused. At eight tools and one domain, a single graph with a clear trace is easier to defend than a supervisor with four subgraphs, and "I did not need it" is a better answer than a diagram nobody can debug.</p>
+<p>A subgraph is a compiled graph used as a node. It is the way to build a critic or a per-document map step without flattening everything into one state. The <code>Send</code> API fans out to a node once per item and merges results. That is how you would map-reduce over 50 documents.</p>
+<p>Both are real tools and both are overused. At eight tools and one domain, a single graph with a clear trace is easier to defend. A supervisor with four subgraphs is harder. And "I did not need it" is a better answer than a diagram nobody can debug.</p>
 
 <h2>When not to use LangGraph</h2>
 <ul>
@@ -168,7 +168,7 @@ PLANNER_PROMPT = (
 </ul>
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>LangGraph is a state machine for LLM apps: typed state, nodes as functions, edges as control flow, conditional edges as routers. The two features that matter in production are the checkpointer, which persists state per thread so a run can pause and resume, and interrupt, which is how a human approval gate works without re-running anything. The loop bound lives in the router, in code, so a model cannot override it.</p>
+  <p>LangGraph is a state machine for LLM apps: typed state, nodes as functions, edges as control flow, conditional edges as routers. Two features matter in production. The checkpointer persists state per thread, so a run can pause and resume.</p> <p>The second is interrupt, which is how a human approval gate works without re-running anything. The loop bound lives in the router, in code, so a model cannot override it.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="7" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="agents.html"><span>Previous</span>6. Agentic patterns</a><a class="next" href="langchain.html"><span>Next</span>8. LangChain</a></nav>

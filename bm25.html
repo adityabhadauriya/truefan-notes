@@ -38,12 +38,13 @@
 <main class="wrap">
 <div class="lessonhead"><p class="eyebrow">Module 2 &middot; Retrieval and RAG &middot; Lesson 4 of 83 &middot; 16 min</p><p class="cando"><strong>You should be able to</strong> say when keyword search beats embeddings, and fuse the two.</p></div>
 <h1>BM25 and hybrid search</h1>
-<p class="lede">Keyword search is not the primitive that embeddings replaced. It is a different instrument, it wins on different questions, and the interview question is always the same: when does it beat vectors, and how do you combine them.</p>
+<p class="lede">Keyword search is not the primitive that embeddings replaced. It is a different instrument, and it wins on different questions. The interview question is always the same: when does it beat vectors, and how do you combine them.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>Two ways to find a passage. One matches words: it counts how often your query's words appear, gives rare words more weight, and discounts long documents. The other matches meaning: it turns the question and the passage into vectors and takes the nearest.</p>
-  <p>Word matching wins on codes, names, amounts and exact phrases, because a code that appears once in the corpus is exactly what you are looking for. Meaning matching wins on paraphrase, where your words and the passage's words are different. Run both, merge the two ranked lists, and you cover both kinds of question. That merge is all "hybrid search" means.</p>
+  <p>Two ways to find a passage. One matches words. It counts how often your query's words appear, gives rare words more weight, and discounts long documents.</p>
+<p>The other matches meaning. It turns the question and the passage into vectors (lists of numbers that stand for meaning), and takes the nearest.</p>
+  <p>Word matching wins on codes, names, amounts and exact phrases. A code that appears once in the corpus is exactly what you are looking for. Meaning matching wins on paraphrase, where your words and the passage's words are different.</p> <p>Run both, merge the two ranked lists, and you cover both kinds of question. That merge is all "hybrid search" means.</p>
 </div>
 
 <figure class="diagram"><svg class="dg" viewBox="0 0 420 334" role="img" aria-label="One query against a keyword index and a vector index, two ranked lists, and the fused list" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M127.8,9.5 Q210.0,10.1 292.2,9.5 Q300.2,9.5 300.2,17.5 Q299.6,29.6 300.2,41.7 Q300.2,49.7 292.2,49.7 Q210.0,50.2 127.8,49.7 Q119.8,49.7 119.8,41.7 Q121.0,29.6 119.8,17.5 Q119.8,9.5 127.8,9.5 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="210" y="35">"194J limit"</text><path class="dg-edge" d="M170.0,50.0 Q139.5,58.6 112.7,72.6"/><path class="dg-edge dg-head" d="M112.7,72.6 L121.2,72.1 M112.7,72.6 L118.1,66.0"/><path class="dg-edge" d="M250.0,50.0 Q277.6,66.0 307.0,73.2"/><path class="dg-edge dg-head" d="M307.0,73.2 L300.4,67.9 M307.0,73.2 L298.6,74.6"/><path class="dg-box" d="M29.5,77.0 Q110.0,77.9 190.5,77.0 Q199.5,77.0 199.5,86.0 Q200.7,98.4 199.5,110.8 Q199.5,119.8 190.5,119.8 Q110.0,120.5 29.5,119.8 Q20.5,119.8 20.5,110.8 Q19.4,98.4 20.5,86.0 Q20.5,77.0 29.5,77.0 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="110" y="96">BM25 index</text><text class="dg-s" x="110" y="111">exact tokens, rare words</text><path class="dg-box" d="M229.4,75.6 Q310.3,74.8 391.1,75.6 Q400.1,75.6 400.1,84.6 Q399.2,98.0 400.1,111.3 Q400.1,120.3 391.1,120.3 Q310.3,121.3 229.4,120.3 Q220.4,120.3 220.4,111.3 Q219.3,98.0 220.4,84.6 Q220.4,75.6 229.4,75.6 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="310" y="96">dense index</text><text class="dg-s" x="310" y="111">meaning, paraphrase</text><path class="dg-box" d="M24.8,133.2 Q109.7,133.7 194.7,133.2 Q200.7,133.2 200.7,139.2 Q200.2,161.1 200.7,183.0 Q200.7,189.0 194.7,189.0 Q109.7,188.6 24.8,189.0 Q18.8,189.0 18.8,183.0 Q18.4,161.1 18.8,139.2 Q18.8,133.2 24.8,133.2 Z" fill="#fbfbf9" stroke="#c9cfcb"/><path class="dg-box" d="M226.5,130.9 Q309.8,130.9 393.2,130.9 Q399.2,130.9 399.2,136.9 Q399.6,160.2 399.2,183.5 Q399.2,189.5 393.2,189.5 Q309.8,188.7 226.5,189.5 Q220.5,189.5 220.5,183.5 Q220.4,160.2 220.5,136.9 Q220.5,130.9 226.5,130.9 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-s" x="110" y="152">1  policy#3</text><text class="dg-s" x="110" y="168">2  policy#9</text><text class="dg-s" x="110" y="184">3  policy#7</text><text class="dg-s" x="310" y="152">1  policy#7</text><text class="dg-s" x="310" y="168">2  policy#9</text><text class="dg-s" x="310" y="184">3  policy#3</text><path class="dg-edge" d="M110.0,190.0 Q138.9,205.4 167.1,211.4"/><path class="dg-edge dg-head" d="M167.1,211.4 L160.3,206.3 M167.1,211.4 L158.8,213.0"/><path class="dg-edge" d="M310.0,190.0 Q278.0,197.0 252.6,210.6"/><path class="dg-edge dg-head" d="M252.6,210.6 L261.1,210.1 M252.6,210.6 L257.9,204.0"/><path class="dg-box" d="M58.3,213.9 Q210.3,213.3 362.3,213.9 Q370.3,213.9 370.3,221.9 Q369.4,242.1 370.3,262.3 Q370.3,270.3 362.3,270.3 Q210.3,270.7 58.3,270.3 Q50.3,270.3 50.3,262.3 Q49.4,242.1 50.3,221.9 Q50.3,213.9 58.3,213.9 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="210" y="234">fused by RRF</text><text class="dg-s" x="210" y="251">policy#3 .0325   policy#7 .0323   policy#9 .0320</text><text class="dg-label" x="210" y="264">1/(60 + rank) from each list, added</text><text class="dg-label" x="4" y="292" style="text-anchor:start">rare token: BM25 ranks it 1, dense 9 - fused 1</text><text class="dg-label" x="4" y="307" style="text-anchor:start">paraphrase: dense ranks it 1, BM25 12 - fused 1 too</text><text class="dg-n" x="4" y="324" style="text-anchor:start">fuse ranks, not scores: the two scales are not comparable</text></svg><figcaption>One query, two indexes, two ranked lists, one fused list. The two lines under the box are the whole argument: a rare token and a paraphrase each land at rank 1 after fusion, though neither retriever finds both. The ranks are the shape of it, not a measured run on this corpus.</figcaption></figure>
@@ -53,11 +54,11 @@
 <pre><code>score(q, d) = sum over terms t in q of
     IDF(t)  *  ( f(t,d) * (k1 + 1) ) / ( f(t,d) + k1 * (1 - b + b * |d| / avgdl) )</code></pre>
 <ul>
-  <li><strong>Term frequency saturates.</strong> In TF-IDF a term appearing ten times scores ten times one appearance. In BM25 the numerator approaches <code>k1 + 1</code>, so the tenth occurrence adds almost nothing. That matches how text works: a passage mentioning "refund" twice is about refunds; one mentioning it twenty times is not twenty times more about refunds.</li>
+  <li><strong>Term frequency saturates.</strong> In TF-IDF a term appearing ten times scores ten times one appearance. In BM25 the numerator approaches <code>k1 + 1</code>, so the tenth occurrence adds almost nothing. That matches how text works: a passage mentioning "refund" twice is about refunds. One mentioning it twenty times is not twenty times more about refunds.</li>
   <li><strong>Length is normalised, not ignored.</strong> A long document contains more of every word by accident, so the denominator grows with <code>|d| / avgdl</code>. A hit in a short, dense chunk counts more than the same hit buried in a long one.</li>
-  <li><strong>IDF says how much a term tells you apart.</strong> A word in every document separates nothing. Rare words separate a lot. The <code>+0.5</code> smoothing and the leading <code>1 +</code> inside the log keep a term that appears everywhere from scoring zero or going negative, which is what the plain TF-IDF formula does.</li>
+  <li><strong>IDF says how much a term tells you apart.</strong> A word in every document separates nothing. Rare words separate a lot. The <code>+0.5</code> smoothing and the leading <code>1 +</code> inside the log keep a term that appears everywhere from scoring zero or going negative. The plain TF-IDF formula does not do that.</li>
 </ul>
-<p>The whole scorer is 40 lines here, written out rather than imported, because the interview question is much easier to answer when you wrote the loop:</p>
+<p>The whole scorer is 40 lines here, written out rather than imported. The interview question is much easier to answer when you wrote the loop:</p>
 <figure class="code"><figcaption>src/contentcopilot/retrieve/bm25.py:75</figcaption><pre><code>    def scores(self, query: str) -&gt; list[float]:
         terms = tokenize(query)
         out: list[float] = []
@@ -76,8 +77,9 @@
         scored = list(enumerate(self.scores(query)))
         scored = [row for row in scored if row[1] &gt; 0]
         scored.sort(key=lambda row: -row[1])</code></pre></figure>
-<p>One line in there is worth naming out loud: the IDF is <code>log(1 + (N - df + 0.5) / (df + 0.5))</code>, the BM25+ floor. Without the leading <code>1 +</code>, a term that appears in more than half the documents gets a negative IDF and a document is punished for containing the query. That is a real bug people ship.</p>
-<p>The same IDF table is reused by the reranker and the citation checker, which both need "how much does this word tell us apart" and must agree with the retriever about what a word is:</p>
+<p>One line in there is worth naming out loud. The IDF is <code>log(1 + (N - df + 0.5) / (df + 0.5))</code>, the BM25+ floor. Without the leading <code>1 +</code>, a term that appears in more than half the documents gets a negative IDF. A document is then punished for containing the query.</p>
+<p>That is a real bug people ship.</p>
+<p>The same IDF table is reused by the reranker and the citation checker. Both need "how much does this word tell us apart", and both must agree with the retriever about what a word is:</p>
 <figure class="code"><figcaption>src/contentcopilot/retrieve/bm25.py:99</figcaption><pre><code>class TfIdfScorer:
     &quot;&quot;&quot;Query-term IDF table used by the reranker and the citation checker.
 
@@ -107,7 +109,8 @@
   <tr><td><code>b = 0.75</code></td><td>Partial normalisation, the default here.</td><td>Works when chunk lengths are roughly even, which heading-aware chunking gives you.</td></tr>
   <tr><td><code>b = 1</code></td><td>Full normalisation to the average document length.</td><td>Favours short chunks hard. Right when chunks vary a lot and short means focused.</td></tr>
 </table>
-<p>Two practical notes. <code>b</code> matters more than <code>k1</code> when chunk lengths vary, and heading-aware chunking is exactly what makes them vary. And the tokenizer matters more than either: this one lowercases, drops stopwords, keeps digits, and strips a trailing plural <code>s</code> rather than running a full stemmer, so <code>194J</code> and <code>SEV1</code> survive intact.</p>
+<p>Two practical notes. <code>b</code> matters more than <code>k1</code> when chunk lengths vary, and heading-aware chunking is exactly what makes them vary. And the tokenizer matters more than either.</p>
+<p>This one lowercases, drops stopwords, keeps digits, and strips a trailing plural <code>s</code> rather than running a full stemmer. So <code>194J</code> and <code>SEV1</code> survive intact.</p>
 
 <h2>3. Where keyword wins, and where dense wins</h2>
 <p>The split is not old against new. It is a property of the query.</p>
@@ -116,13 +119,14 @@
   <li><strong>Dense wins on paraphrase.</strong> "When do I get my money back" against "refunds are processed within seven working days". No shared words. BM25 scores zero; a good embedding scores high.</li>
   <li><strong>Both are weak on negation and numbers.</strong> "not covered" retrieves "covered" for both. That is a job for the prompt and for a structured filter, not for either retriever.</li>
 </ul>
-<p>On this repo's corpus the honest result is that fusion does not beat dense-only on recall@1: 0.852 against 0.889. The corpus is prose policy writing with almost no identifiers in it, so BM25 adds a second index and no signal. Say that in an interview rather than claiming hybrid always wins, then say what would change it: a corpus with amounts, codes and names everywhere.</p>
+<p>On this repo's corpus the honest result is that fusion does not beat dense-only on recall@1: 0.852 against 0.889. The corpus is prose policy writing with almost no identifiers in it, so BM25 adds a second index and no signal.</p>
+<p>Say that in an interview rather than claiming hybrid always wins, then say what would change it. What would change it is a corpus with amounts, codes and names everywhere.</p>
 
 <h2>4. RRF: why you fuse ranks and not scores</h2>
-<p>Two retrievers produce scores on scales that have nothing to do with each other. A cosine similarity sits between -1 and 1 and clusters near 0.8. A BM25 score is unbounded, depends on corpus statistics, and can be 0 or 40 for the same document in two different corpora. Adding them is meaningless, and min-max normalising them per query is fragile: with one candidate the normalisation divides by zero, and the blend weight needs re-tuning whenever the corpus changes.</p>
+<p>Two retrievers produce scores on scales that have nothing to do with each other. A cosine similarity sits between -1 and 1 and clusters near 0.8. A BM25 score is unbounded, depends on corpus statistics, and can be 0 or 40 for the same document in two different corpora.</p> <p>Adding them is meaningless, and min-max normalising them per query is fragile. With one candidate the normalisation divides by zero, and the blend weight needs re-tuning whenever the corpus changes.</p>
 <p>Reciprocal Rank Fusion throws the scores away and keeps only the order:</p>
 <pre><code>RRF(d) = sum over retrievers i of  1 / (k + rank_i(d))</code></pre>
-<p>With <code>k = 60</code>, rank 1 is worth 1/61 and rank 10 is worth 1/70, so the head of each list counts and no single retriever can run away with the result. A document that only one retriever found still scores, which is the point: each retriever's unique finds survive the merge.</p>
+<p>With <code>k = 60</code>, rank 1 is worth 1/61 and rank 10 is worth 1/70. So the head of each list counts, and no single retriever can run away with the result. A document that only one retriever found still scores, which is the point: each retriever's unique finds survive the merge.</p>
 <figure class="code"><figcaption>src/contentcopilot/retrieve/hybrid.py:18</figcaption><pre><code>def rrf_fuse(
     ranked_lists: Sequence[Sequence[tuple[int, float]]],
     k: int = 60,
@@ -135,8 +139,8 @@
         for rank, (row_id, _score) in enumerate(ranked, start=1):
             fused[row_id] = fused.get(row_id, 0.0) + weight * (1.0 / (k + rank))
     return sorted(fused.items(), key=lambda row: -row[1])</code></pre></figure>
-<p>The alternative, normalise-then-blend with an <code>alpha</code>, is also implemented here and compared. It is more expressive, because it can say "trust dense twice as much", but it needs a per-corpus weight and a calibration step. RRF has one constant and no training. That is why it is the default, and why "I fuse ranks because the two score scales are not comparable" is a complete answer.</p>
-<p>The failure mode of RRF is worth knowing: it is blind to magnitude. If the top hit from BM25 is far better than the rest of its list, RRF cannot tell, because rank 1 and rank 1 look identical. When that matters, blend scores instead and tune the weight on the eval.</p>
+<p>The alternative, normalise-then-blend with an <code>alpha</code>, is also implemented here and compared. It is more expressive, because it can say "trust dense twice as much", but it needs a per-corpus weight and a calibration step.</p> <p>RRF has one constant and no training. That is why it is the default. It is also why "I fuse ranks because the two score scales are not comparable" is a complete answer.</p>
+<p>The failure mode of RRF is worth knowing: it is blind to magnitude. If the top hit from BM25 is far better than the rest of its list, RRF cannot tell. Rank 1 and rank 1 look identical. When that matters, blend scores instead and tune the weight on the eval.</p>
 
 <h2>5. When you would not bother</h2>
 <p>Hybrid costs a second index, a second query, a fusion step and one more thing to keep in sync on every re-ingest. Four reasons to skip it:</p>
@@ -185,7 +189,8 @@
 <h2>7. What an interviewer asks</h2>
 <div class="qa">
   <p class="q">Why BM25 rather than plain TF-IDF?</p>
-  <p class="a">Two changes. Term frequency saturates, so the tenth occurrence of a word adds almost nothing, and document length is normalised against the corpus average, so long documents do not win by containing more of everything. Both correct a real distortion in TF-IDF, and both are one term in the formula.</p>
+  <p class="a">Two changes. Term frequency saturates, so the tenth occurrence of a word adds almost nothing. Document length is normalised against the corpus average, so long documents do not win by containing more of everything.</p>
+<p>Both correct a real distortion in TF-IDF, and both are one term in the formula.</p>
 </div>
 <div class="qa">
   <p class="q">What happens if you set k1 very high, or b to zero?</p>
@@ -193,20 +198,23 @@
 </div>
 <div class="qa">
   <p class="q">Why fuse ranks instead of scores?</p>
-  <p class="a">Because the scores are not comparable. Cosine sits in a narrow band around 0.8, and BM25 is unbounded and corpus-dependent. Normalising per query is fragile when a retriever returns one candidate, and the blend weight needs re-tuning per corpus. RRF keeps only the order, has one constant, and cannot be miscalibrated. The cost is that it ignores how far ahead the top hit was.</p>
+  <p class="a">Because the scores are not comparable. Cosine sits in a narrow band around 0.8, and BM25 is unbounded and corpus-dependent.</p> <p class="a"> Normalising per query is fragile when a retriever returns one candidate, and the blend weight needs re-tuning per corpus. RRF keeps only the order, has one constant, and cannot be miscalibrated. The cost is that it ignores how far ahead the top hit was.</p>
 </div>
 <div class="qa">
   <p class="q">Your eval says hybrid is worse than dense. Why keep it?</p>
-  <p class="a">On this corpus I would not ship it as the default, and it is not the default. It is there because the code path has to exist and be measured for the claim to mean anything, and because the corpus in production has amounts and identifiers in it. The honest answer is that fusion did not pay for itself here, and here is the number that says so.</p>
+  <p class="a">On this corpus I would not ship it as the default, and it is not the default. It is there because the code path has to exist and be measured for the claim to mean anything.</p>
+<p>It is also there because the corpus in production has amounts and identifiers in it. The honest answer is that fusion did not pay for itself here, and here is the number that says so.</p>
 </div>
 <div class="qa">
   <p class="q">When would you not use hybrid at all?</p>
-  <p class="a">Prose corpus, dense already saturating recall@1, a latency budget that cannot take a second query, or an exact-match path for identifiers that is cheaper than a second index. Each of those removes the reason hybrid exists.</p>
+  <p class="a">A prose corpus, or dense already saturating recall@1. A latency budget that cannot take a second query, or an exact-match path for identifiers that is cheaper than a second index.
+@@
+Each of those removes the reason hybrid exists.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>BM25 scores a document by summing, over the query's terms, an IDF weight times a term-frequency term that saturates at <code>k1</code> and is divided by a length term controlled by <code>b</code>. It beats vectors on codes, names and exact phrases, and loses on paraphrase. Hybrid runs both and fuses the lists with reciprocal rank fusion, <code>1/(60 + rank)</code> summed across retrievers, because the two score scales are not comparable and ranks are. On my corpus fusion did not beat dense-only on recall@1, 0.852 against 0.889, and I report that rather than pretending the extra component always helps.</p>
+  <p>BM25 scores a document by summing, over the query's terms, an IDF weight times a term-frequency term. That term saturates at <code>k1</code> and is divided by a length term controlled by <code>b</code>. It beats vectors on codes, names and exact phrases, and loses on paraphrase.</p> <p>Hybrid runs both and fuses the lists with reciprocal rank fusion, <code>1/(60 + rank)</code> summed across retrievers. Ranks are comparable and the two score scales are not. On my corpus fusion did not beat dense-only on recall@1, 0.852 against 0.889. I report that rather than pretending the extra component always helps.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="4" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="rag.html"><span>Previous</span>3. RAG, end to end</a><a class="next" href="vstore.html"><span>Next</span>5. Vector stores and indexes</a></nav>

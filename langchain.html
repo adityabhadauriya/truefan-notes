@@ -58,7 +58,8 @@
 </table>
 
 <h2>Chains and LCEL, honestly</h2>
-<p>LCEL is a pipe: <code>prompt | model | parser</code>. It gives you streaming and batching for free and makes a linear pipeline read declaratively. What it does not give you is a place to put the logic that decides <em>which</em> prompt, how many times to loop, or what to do when a tool fails. That is why agentic work moved to LangGraph.</p>
+<p>LCEL is a pipe: <code>prompt | model | parser</code>. It gives you streaming and batching for free and makes a linear pipeline read declaratively.</p>
+<p>What it does not give you is a place to put the deciding logic. Which prompt, how many times to loop, what to do when a tool fails: none of that has a home.</p> <p>That is why agentic work moved to LangGraph.</p>
 <pre><code>from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
@@ -66,7 +67,8 @@ chain = ChatPromptTemplate.from_messages([
     ("system", "Answer only from the context."),
     ("human", "{question}\n\n{context}"),
 ]) | model | StrOutputParser()</code></pre>
-<p>That is a legitimate use: three stages, no branching, streaming matters. In this repo the answer path does the same thing in about ten lines of plain Python, because the citation check has to run between the model call and the response, and a pipe is the wrong shape for "call the model, then verify what it said".</p>
+<p>That is a legitimate use: three stages, no branching, streaming matters. In this repo the answer path does the same thing in about ten lines of plain Python.</p>
+<p>The citation check has to run between the model call and the response. A pipe is the wrong shape for "call the model, then verify what it said".</p>
 
 <h2>Tools</h2>
 <p>The one piece of LangChain this repo leans on. <code>@tool</code> reads the signature and docstring and produces the schema a model needs, which is exactly the boring part worth automating.</p>
@@ -88,11 +90,12 @@ chain = ChatPromptTemplate.from_messages([
             result = quote(
                 tier,
                 {k: v for k, v in assets.items() if v},</code></pre></figure>
-<p>Two gotchas: the docstring <em>is</em> the description the model sees, so it must say when to use the tool, not how it is implemented; and a tool that raises takes the whole run down, which is why every tool here returns an error string instead.</p>
-<p>Tools are also where the framework stops being optional: once you hand a model a tool schema, you own argument validation, the allowlist, and the decision about which tools may mutate state.</p>
+<p>Two gotchas. The docstring <em>is</em> the description the model sees, so it must say when to use the tool, not how it is implemented. And a tool that raises takes the whole run down, which is why every tool here returns an error string instead.</p>
+<p>Tools are also where the framework stops being optional. Once you hand a model a tool schema, you own argument validation, the allowlist, and the decision about which tools may mutate state.</p>
 
 <h2>Structured output</h2>
-<p>Three approaches, in increasing order of reliability: ask for JSON and parse tolerantly; use a provider's JSON mode; use a schema-bound structured output helper. This repo asks for JSON and parses tolerantly, because a 3B local model wraps JSON in prose and a strict parser turns a recoverable answer into a crash.</p>
+<p>Three approaches, in increasing order of reliability. Ask for JSON and parse tolerantly; use a provider's JSON mode; use a schema-bound structured output helper.</p>
+<p>This repo asks for JSON and parses tolerantly. A 3B local model wraps JSON in prose, and a strict parser turns a recoverable answer into a crash.</p>
 <figure class="code"><figcaption>src/contentcopilot/agent/graph.py:79</figcaption><pre><code>def _parse_json(text: str) -&gt; dict | None:
     &quot;&quot;&quot;Tolerant JSON extraction: models wrap JSON in prose, fences or both.&quot;&quot;&quot;
     if not text:
@@ -147,7 +150,8 @@ chain = ChatPromptTemplate.from_messages([
         return getattr(result, &quot;content&quot;, str(result)).strip()</code></pre></figure>
 
 <h2>Version churn is a real cost</h2>
-<p>LangChain reorganised itself repeatedly: <code>langchain.llms</code> to <code>langchain_community</code>, chains to LCEL, agents to LangGraph, and 1.0 moved more pieces again. Any answer about it should include "pin your versions and expect import churn". Here the framework surface is three imports wide on purpose: <code>langchain_core.tools</code>, <code>langchain_core.messages</code>, <code>langgraph</code>. Everything else is the standard library.</p>
+<p>LangChain reorganised itself repeatedly: <code>langchain.llms</code> to <code>langchain_community</code>, chains to LCEL, agents to LangGraph. Version 1.0 moved more pieces again. Any answer about it should include "pin your versions and expect import churn".</p>
+<p>Here the framework surface is three imports wide on purpose: <code>langchain_core.tools</code>, <code>langchain_core.messages</code>, <code>langgraph</code>. Everything else is the standard library.</p>
 
 <h2>When not to use LangChain</h2>
 <ul>
@@ -173,12 +177,13 @@ chain = ChatPromptTemplate.from_messages([
             result = TOOLS[name][&quot;run&quot;](**args)
         except Exception as exc:                     # a tool that throws is data, not a crash
             result = f&quot;error: {exc}&quot;</code></pre></figure>
-<p><code>lessons/minimal_agent.py</code> has two tools, a step cap of six, and a trace line per step. The cap is the point: an agent without one is a loop that spends money until something else stops it. When the cap is hit the file says so and answers with what it has, which is what a production agent should do too.</p>
-<p>Being fair to the framework: durable state across a crash, a human approving a tool call mid-run, and parallel branches with their own traces are real work to build by hand. This project uses LangGraph for exactly those three, and writes the loop, the tools and the guards itself.</p>
+<p><code>lessons/minimal_agent.py</code> has two tools, a step cap of six, and a trace line per step.</p>
+<p>The cap is the point: an agent without one is a loop that spends money until something else stops it. When the cap is hit the file says so and answers with what it has. A production agent should do the same.</p>
+<p>Being fair to the framework: three things there are real work to build by hand. Durable state across a crash, a human approving a tool call mid-run, and parallel branches with their own traces. This project uses LangGraph for exactly those three, and writes the loop, the tools and the guards itself.</p>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>LangChain gives you one interface over many providers, message types, tool schemas and prompt templates, and it earns its place for the tool schema and the provider abstraction. I do not use its chains for the answer path, because I need to verify citations between the model call and the response, and a pipe is the wrong shape for that. It churns fast, so I keep its surface three imports wide and pin versions.</p>
+  <p>LangChain gives you one interface over many providers, message types, tool schemas and prompt templates. It earns its place for the tool schema and the provider abstraction. I do not use its chains for the answer path, because I need to verify citations between the model call and the response.</p> <p>A pipe is the wrong shape for that. It churns fast, so I keep its surface three imports wide and pin versions.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="8" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="langgraph.html"><span>Previous</span>7. LangGraph</a><a class="next" href="pipeline.html"><span>Next</span>9. The pipeline, stage by stage</a></nav>
