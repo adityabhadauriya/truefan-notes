@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking lot allocation</title>
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>83 lessons &middot; 1148 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod"><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Low-level design</summary><ol><li><a href="lld-solid.html" data-lesson="46"><span class="num">46</span> SOLID, without the definitions</a></li><li><a href="lld-patterns.html" data-lesson="47"><span class="num">47</span> The patterns that actually get asked</a></li><li><a href="lld-how.html" data-lesson="48"><span class="num">48</span> How to answer an LLD question out loud</a></li><li><a href="lld-parking.html" data-lesson="49"><span class="num">49</span> Design a parking lot</a></li><li><a href="lld-elevator.html" data-lesson="50"><span class="num">50</span> Design an elevator system</a></li><li><a href="lld-ledger.html" data-lesson="51"><span class="num">51</span> Design a Splitwise-style ledger</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Code</summary><ol><li><a href="c-ratelimit.html" data-lesson="52"><span class="num">52</span> Token bucket and sliding window</a></li><li><a href="c-ring.html" data-lesson="53"><span class="num">53</span> Consistent hashing, with virtual nodes</a></li><li><a href="c-lru.html" data-lesson="54"><span class="num">54</span> An LRU cache in two structures</a></li><li><a href="c-idempotency.html" data-lesson="55"><span class="num">55</span> Idempotency, and the window it cannot close</a></li><li><a href="c-outbox.html" data-lesson="56"><span class="num">56</span> The transactional outbox</a></li><li><a href="c-saga.html" data-lesson="57"><span class="num">57</span> A saga orchestrator</a></li><li><a href="c-parking.html" data-lesson="58"><span class="num">58</span> Parking lot allocation</a></li><li><a href="c-concurrency.html" data-lesson="59"><span class="num">59</span> Five primitives, five bugs</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="60"><span class="num">60</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Patterns</summary><ol><li><a href="p-realtime.html" data-lesson="61"><span class="num">61</span> Pushing updates to clients</a></li><li><a href="p-contention.html" data-lesson="62"><span class="num">62</span> Handling contention</a></li><li><a href="p-multistep.html" data-lesson="63"><span class="num">63</span> Multi-step processes</a></li><li><a href="p-reads.html" data-lesson="64"><span class="num">64</span> Scaling reads</a></li><li><a href="p-writes.html" data-lesson="65"><span class="num">65</span> Scaling writes</a></li><li><a href="p-blobs.html" data-lesson="66"><span class="num">66</span> Large blobs</a></li><li><a href="p-longrunning.html" data-lesson="67"><span class="num">67</span> Long-running tasks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">12</span> Python</summary><ol><li><a href="python.html" data-lesson="68"><span class="num">68</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">13</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="69"><span class="num">69</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="70"><span class="num">70</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="71"><span class="num">71</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="72"><span class="num">72</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="73"><span class="num">73</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="74"><span class="num">74</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="75"><span class="num">75</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="76"><span class="num">76</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="77"><span class="num">77</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="78"><span class="num">78</span> The question bank</a></li><li><a href="cards.html" data-lesson="79"><span class="num">79</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="80"><span class="num">80</span> The demo script</a></li><li><a href="room.html" data-lesson="81"><span class="num">81</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">15</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="82"><span class="num">82</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="83"><span class="num">83</span> Key technologies</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 9 &middot; Code &middot; Lesson 58 of 83 &middot; 11 min</p><p class="cando"><strong>You should be able to</strong> name the entities, put the policy behind an interface, and make the claim one step so two cars cannot take one slot.</p></div>
+<h1>Parking lot allocation</h1>
+<p class="lede">Half of this question is modelling and half is a single line of concurrency. The modelling half is deciding what changes per site and what must never change. The concurrency half is that reading "free" and writing "taken" have to be one step.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>A lot has slots, a car has a size, and a ticket ties the two together for a while and then produces a bill. Every site wants a different rule for which slot a car gets: the smallest one that fits, the one nearest the entrance, electric only, staff only. So the rule goes behind an interface and the rest of the model stays still.</p>
+  <p>The part that must not be clever is the claim. Two cars arriving at once must not both read the same free slot and both take it. In one process that is a lock around the read and the write. Across processes it is a single conditional update that changes the row only if the slot is still free, and a zero row count means you lost the race.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 186" role="img" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="4" y="8" width="96" height="42" rx="7" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="52.0" y="25.0" style="font-size:12px">Lot</text><text class="dg-s" x="52.0" y="42.0">slots + policy</text><rect class="dg-box" x="150" y="8" width="108" height="42" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="204.0" y="25.0" style="font-size:12px">Slot</text><text class="dg-s" x="204.0" y="42.0">id, size, plate</text><rect class="dg-box" x="308" y="8" width="108" height="42" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="362.0" y="25.0" style="font-size:12px">Ticket</text><text class="dg-s" x="362.0" y="42.0">slot + plate</text><path class="dg-edge" d="M102,29 L146,29"/><path class="dg-edge dg-head" d="M146,29 L138.7,32.3"/><path class="dg-edge dg-head" d="M146,29 L138.7,25.7"/><path class="dg-edge" d="M260,29 L304,29"/><path class="dg-edge dg-head" d="M304,29 L296.7,32.3"/><path class="dg-edge dg-head" d="M304,29 L296.7,25.7"/><text class="dg-s" x="124" y="22" style="text-anchor:middle">1..n</text><text class="dg-s" x="282" y="22" style="text-anchor:middle">0..1</text><rect class="dg-box" x="4" y="96" width="96" height="42" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="52.0" y="113.0" style="font-size:12px">Vehicle</text><text class="dg-s" x="52.0" y="130.0">plate + size</text><rect class="dg-box" x="150" y="96" width="150" height="42" rx="7" fill="#f4f6f8" stroke="#5b616e"/><text class="dg-t" x="225.0" y="113.0" style="font-size:12px">AllocationStrategy</text><text class="dg-s" x="225.0" y="130.0">pick(slots, vehicle)</text><path class="dg-edge" d="M102,117 L146,117"/><path class="dg-edge dg-head" d="M146,117 L138.7,120.3"/><path class="dg-edge dg-head" d="M146,117 L138.7,113.7"/><path class="dg-edge" d="M225,92 L225,54"/><path class="dg-edge dg-head" d="M225,54 L228.3,61.3"/><path class="dg-edge dg-head" d="M225,54 L221.7,61.3"/><text class="dg-n" x="210" y="168" style="text-anchor:middle">the lock covers pick and claim, not one of them</text></svg><figcaption>The policy is swappable and the entities are not. Everything that can go wrong under load is in the claim, which is why it is one step.</figcaption></figure>
+
+<h2>The problem</h2>
+<p>A multi-level lot, cars arriving at a barrier, a fee charged on the way out. Three invariants, and every question the interviewer asks is a way of testing one of them:</p>
+<ul>
+  <li><strong>One slot holds at most one vehicle</strong> at any instant, including the instant two cars arrive together.</li>
+  <li><strong>A ticket closes at most once</strong>, so a retried exit request does not refund twice.</li>
+  <li><strong>A slot is only assigned to a vehicle that fits</strong>, which sounds trivial until a motorcycle takes the only large slot and the van is turned away.</li>
+</ul>
+<p>The entities fall out of those. <code>Vehicle</code> has a plate and a size. <code>Slot</code> has an id, a size, and the plate of whoever is in it, or nothing. <code>Ticket</code> is the link between them, and it is immutable once issued. <code>Lot</code> owns the slots and the policy.</p>
+
+<h2>The code</h2>
+<figure class="code"><figcaption>parking.py - entities, strategy, one lock</figcaption><pre><code>&quot;&quot;&quot;Parking lot: entities, a strategy, and one lock around pick-and-claim.&quot;&quot;&quot;
+import threading
+import uuid
+from dataclasses import dataclass
+from enum import Enum
+
+
+class Size(Enum):
+    SMALL, MEDIUM, LARGE = 1, 2, 3
+
+
+@dataclass(frozen=True)
+class Vehicle:
+    plate: str
+    size: Size
+
+
+@dataclass
+class Slot:
+    id: str
+    size: Size
+    plate: str = None            # None means free
+
+
+@dataclass(frozen=True)
+class Ticket:
+    id: str
+    slot_id: str
+    plate: str
+
+
+class AllocationStrategy:
+    &quot;&quot;&quot;Swap this, not the lot: nearest, largest-fit, EV-only, reserved.&quot;&quot;&quot;
+
+    def pick(self, slots, vehicle):
+        raise NotImplementedError
+
+
+class SmallestFit(AllocationStrategy):
+    def pick(self, slots, vehicle):
+        free = [s for s in slots if s.plate is None and s.size.value &gt;= vehicle.size.value]
+        return min(free, key=lambda s: (s.size.value, s.id)) if free else None
+
+
+class Lot:
+    def __init__(self, slots, strategy):
+        self.slots, self.strategy = slots, strategy
+        self.tickets = {}
+        self.lock = threading.Lock()
+
+    def park(self, vehicle):
+        with self.lock:
+            slot = self.strategy.pick(self.slots, vehicle)   # read
+            if slot is None:
+                return None
+            slot.plate = vehicle.plate                       # write, same critical section
+            ticket = Ticket(uuid.uuid4().hex[:8], slot.id, vehicle.plate)
+            self.tickets[ticket.id] = ticket
+            return ticket
+
+    def leave(self, ticket, hours):
+        with self.lock:
+            if self.tickets.pop(ticket.id, None) is None:
+                return None                                  # already closed: no second refund
+            for slot in self.slots:
+                if slot.id == ticket.slot_id:
+                    slot.plate = None
+                    return {&quot;slot&quot;: slot.id, &quot;amount&quot;: hours * 20}
+        return None
+
+
+if __name__ == &quot;__main__&quot;:
+    slots = [Slot(&quot;s1&quot;, Size.SMALL), Slot(&quot;s2&quot;, Size.SMALL), Slot(&quot;s3&quot;, Size.MEDIUM),
+             Slot(&quot;s4&quot;, Size.LARGE), Slot(&quot;s5&quot;, Size.LARGE)]
+    lot = Lot(slots, SmallestFit())
+    tickets, failures = [], []
+    guard = threading.Lock()
+
+    def try_park(i):
+        t = lot.park(Vehicle(f&quot;UP-{i:03d}&quot;, Size.MEDIUM))
+        with guard:
+            (tickets if t else failures).append(t or f&quot;UP-{i:03d}&quot;)
+
+    threads = [threading.Thread(target=try_park, args=(i,)) for i in range(20)]
+    for t in threads: t.start()
+    for t in threads: t.join()
+
+    held = [s.plate for s in slots if s.plate]
+    print(f&quot;20 cars, 5 slots -&gt; {len(tickets)} parked, {len(failures)} turned away&quot;)
+    print(&quot;slots held:&quot;, held, &quot;| duplicates:&quot;, len(held) - len(set(held)))
+    print(&quot;leave:&quot;, lot.leave(tickets[0], hours=2), &quot;| leave again:&quot;, lot.leave(tickets[0], hours=2))</code></pre></figure>
+
+<figure class="code"><figcaption>python3 parking.py</figcaption><pre><code>20 cars, 5 slots -&gt; 3 parked, 17 turned away
+slots held: [&#x27;UP-000&#x27;, &#x27;UP-001&#x27;, &#x27;UP-002&#x27;] | duplicates: 0
+leave: {&#x27;slot&#x27;: &#x27;s3&#x27;, &#x27;amount&#x27;: 40} | leave again: None</code></pre></figure>
+
+<p>Note what the first line means: twenty cars, five slots, three parked. Two of the slots are small and every car in the demo is medium, so the size rule refuses them. That is the model working, and it is worth saying out loud before an interviewer asks why five minus three is not zero.</p>
+
+<h2>Line by line</h2>
+<ul>
+  <li><strong><code>Size</code> as an ordered enum</strong> makes the fit rule one comparison: <code>slot.size.value &gt;= vehicle.size.value</code>. A boolean <code>is_compact</code> would need a lookup table, and the table is where the bug lives.</li>
+  <li><strong><code>Slot.plate = None</code> is both the free flag and the occupant.</strong> One field cannot disagree with itself. A separate <code>occupied: bool</code> is a second source of truth, and the day they disagree is the day two cars share a slot.</li>
+  <li><strong><code>pick()</code> returns a slot and changes nothing.</strong> The strategy decides, the lot commits. That split is what lets you test a policy with no threads and no lot, and swap it per site without touching the invariants.</li>
+  <li><strong><code>min(free, key=lambda s: (s.size.value, s.id))</code></strong> is smallest-fit with a deterministic tie-break. A policy that returns a different slot for the same state makes a failing test unreproducible, which is the worst kind of test.</li>
+  <li><strong>The lock covers the pick and the claim.</strong> This is the whole concurrency answer. Move the claim outside the lock and the interleaving is: both threads pick slot s3, both see <code>plate is None</code>, both write, and the first car's ticket points at a slot that now says the second car's plate.</li>
+  <li><strong><code>tickets.pop(ticket.id, None) is None</code> returns None on a second exit.</strong> The ticket id is the idempotency key for the exit, so a retried request cannot refund twice, and the slot is released exactly once.</li>
+  <li><strong>The fee takes <code>hours</code> as an argument</strong> instead of reading the clock. The clock is a dependency, and pushing it to the edge is what makes the test deterministic and the fee rule testable at the boundaries.</li>
+</ul>
+
+<h2>Cost</h2>
+<p>With a list of slots, <code>pick</code> is O(S) per park and the lot is O(S) in memory. With a free list per size (a dict of size to a list, or a heap per size), the pick is O(1) and the allocation stays O(1) as the lot grows. That is the change to reach for when someone says "ten thousand slots".</p>
+<p>Under contention the lock serialises parks. A few per second at a barrier is nothing. A stadium emptying at once is not, and then the lock is per zone or the claim moves to the database, where the serialisation is a row lock instead of a process mutex.</p>
+
+<h2>The failure it guards against</h2>
+<p>The lost update, which here has a physical form: two cars in one space, one of them with a ticket for a space it is not in. The demo parks twenty cars into five slots from twenty threads and checks that the number of tickets equals the number of occupied slots and that no plate appears twice.</p>
+<p>The second failure is the double refund, and it is the same shape as the idempotency page: the exit request is retried by a flaky network, the ticket is closed twice, and the customer is paid back twice for one visit. The <code>pop</code> is what makes the exit idempotent.</p>
+
+<h2>The follow-up they ask for</h2>
+<p>"Now five lots, ten thousand slots, several app servers." The <code>threading.Lock</code> stops working the moment there is more than one process, which is the trap in this question. The claim has to move to the database as one conditional update: find a candidate, then change it only if it is still free, and treat a zero row count as a lost race rather than an error.</p>
+<figure class="code"><figcaption>parking_db.py - the claim as one conditional update</figcaption><pre><code>&quot;&quot;&quot;The same claim as one conditional update, so the database does the locking.&quot;&quot;&quot;
+import sqlite3
+
+def park_in_db(conn, plate, size):
+    &quot;&quot;&quot;The same claim as one conditional update: no lock held by the caller.&quot;&quot;&quot;
+    row = conn.execute(
+        &quot;SELECT id FROM slots WHERE plate IS NULL AND size &gt;= ? ORDER BY size, id LIMIT 1&quot;,
+        (size,)).fetchone()
+    if row is None:
+        return None
+    cur = conn.execute(&quot;UPDATE slots SET plate = ? WHERE id = ? AND plate IS NULL&quot;,
+                       (plate, row[0]))
+    return row[0] if cur.rowcount == 1 else None       # 0 rows means someone else won
+
+
+if __name__ == &quot;__main__&quot;:
+    db = sqlite3.connect(&quot;:memory:&quot;)
+    db.execute(&quot;CREATE TABLE slots (id TEXT PRIMARY KEY, size INT, plate TEXT)&quot;)
+    db.executemany(&quot;INSERT INTO slots VALUES (?,?,NULL)&quot;, [(&quot;s1&quot;, 1), (&quot;s2&quot;, 2)])
+    print(&quot;car A:&quot;, park_in_db(db, &quot;UP-001&quot;, 2), &quot;| car B:&quot;, park_in_db(db, &quot;UP-002&quot;, 2))
+    print(&quot;car C:&quot;, park_in_db(db, &quot;UP-003&quot;, 2), &quot;(no slot left)&quot;)
+
+    # Two writers, one row: the loser sees rowcount 0 and must retry or report full.
+    row = db.execute(&quot;SELECT id FROM slots WHERE plate IS NULL LIMIT 1&quot;).fetchone()
+    first = db.execute(&quot;UPDATE slots SET plate=&#x27;X&#x27; WHERE id=? AND plate IS NULL&quot;, (row[0],)).rowcount
+    second = db.execute(&quot;UPDATE slots SET plate=&#x27;Y&#x27; WHERE id=? AND plate IS NULL&quot;, (row[0],)).rowcount
+    print(&quot;same slot claimed twice:&quot;, first, &quot;then&quot;, second, &quot;rows changed&quot;)</code></pre></figure>
+
+<figure class="code"><figcaption>python3 parking_db.py</figcaption><pre><code>car A: s2 | car B: None
+car C: None (no slot left)
+same slot claimed twice: 1 then 0 rows changed</code></pre></figure>
+
+<p>Two statements, one of which is a hint and the other is the decision. The <code>SELECT</code> can return a slot that is taken by the time the <code>UPDATE</code> runs; the <code>WHERE plate IS NULL</code> is what makes that harmless. If the update changes no rows, the caller retries with the next candidate, and after a couple of attempts reports the lot full. At scale the <code>SELECT</code> becomes a query over a zone with a <code>LIMIT</code>, so a full lot does not scan ten thousand rows to say no.</p>
+<p>"And if payment fails after the slot is assigned?" The ticket starts as a reservation with a deadline, the payment confirms it, and a sweep releases reservations that expired. Same shape as the idempotency lease: a claim that is held by a process which may die needs an expiry, or a crashed checkout holds a space forever.</p>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why put the allocation behind an interface instead of a method on the lot?</p>
+  <p class="a">Because the policy is the part that changes and the invariants are the part that must not. Every site has an opinion about which slot a car gets, and those opinions arrive as tickets. With the policy behind an interface, a new rule is a new class and one line at construction, and the locking, the ticket and the fee never move. It also means I can test the policy by handing it a list of slots, with no threads and no lot at all.</p>
+</div>
+<div class="qa">
+  <p class="q">Where does the lock live when there are ten app servers?</p>
+  <p class="a">In the database, as a conditional update, because a process lock only excludes threads in one process. The alternative is a distributed lock, and if I use one it needs a fencing token, otherwise a paused holder can wake up and write after its lease expired. The conditional update is better here because the row being claimed is the same row being guarded, so there is no second system to be wrong about the lease.</p>
+</div>
+<div class="qa">
+  <p class="q">How would you find a free slot quickly with ten thousand of them?</p>
+  <p class="a">Keep the free slots indexed by size and zone, so the candidate query is an indexed range with a <code>LIMIT 1</code> rather than a scan, and keep a count per size and zone for the fast "full" answer. The count is a cache of the index, so it can be briefly wrong, which is acceptable if it is only used to refuse early and the claim still decides. I would rather refuse one car that could have parked than scan ten thousand rows on every arrival.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Vehicle, Slot, Ticket, Lot, and the allocation policy behind an interface so each site can change the rule without touching the invariants. The slot's occupant field is also its free flag. One lock around pick-and-claim in a single process, and one conditional update across processes, where a zero row count means someone else won. The exit pops the ticket so a retry cannot refund twice, and the fee takes hours as an argument so the clock stays at the edge.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="58" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="c-saga.html"><span>Previous</span>57. A saga orchestrator</a><a class="next" href="c-concurrency.html"><span>Next</span>59. Five primitives, five bugs</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

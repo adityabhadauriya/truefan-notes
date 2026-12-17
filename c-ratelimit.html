@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token bucket and sliding window</title>
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>83 lessons &middot; 1148 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod"><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Low-level design</summary><ol><li><a href="lld-solid.html" data-lesson="46"><span class="num">46</span> SOLID, without the definitions</a></li><li><a href="lld-patterns.html" data-lesson="47"><span class="num">47</span> The patterns that actually get asked</a></li><li><a href="lld-how.html" data-lesson="48"><span class="num">48</span> How to answer an LLD question out loud</a></li><li><a href="lld-parking.html" data-lesson="49"><span class="num">49</span> Design a parking lot</a></li><li><a href="lld-elevator.html" data-lesson="50"><span class="num">50</span> Design an elevator system</a></li><li><a href="lld-ledger.html" data-lesson="51"><span class="num">51</span> Design a Splitwise-style ledger</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Code</summary><ol><li><a href="c-ratelimit.html" data-lesson="52"><span class="num">52</span> Token bucket and sliding window</a></li><li><a href="c-ring.html" data-lesson="53"><span class="num">53</span> Consistent hashing, with virtual nodes</a></li><li><a href="c-lru.html" data-lesson="54"><span class="num">54</span> An LRU cache in two structures</a></li><li><a href="c-idempotency.html" data-lesson="55"><span class="num">55</span> Idempotency, and the window it cannot close</a></li><li><a href="c-outbox.html" data-lesson="56"><span class="num">56</span> The transactional outbox</a></li><li><a href="c-saga.html" data-lesson="57"><span class="num">57</span> A saga orchestrator</a></li><li><a href="c-parking.html" data-lesson="58"><span class="num">58</span> Parking lot allocation</a></li><li><a href="c-concurrency.html" data-lesson="59"><span class="num">59</span> Five primitives, five bugs</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="60"><span class="num">60</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Patterns</summary><ol><li><a href="p-realtime.html" data-lesson="61"><span class="num">61</span> Pushing updates to clients</a></li><li><a href="p-contention.html" data-lesson="62"><span class="num">62</span> Handling contention</a></li><li><a href="p-multistep.html" data-lesson="63"><span class="num">63</span> Multi-step processes</a></li><li><a href="p-reads.html" data-lesson="64"><span class="num">64</span> Scaling reads</a></li><li><a href="p-writes.html" data-lesson="65"><span class="num">65</span> Scaling writes</a></li><li><a href="p-blobs.html" data-lesson="66"><span class="num">66</span> Large blobs</a></li><li><a href="p-longrunning.html" data-lesson="67"><span class="num">67</span> Long-running tasks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">12</span> Python</summary><ol><li><a href="python.html" data-lesson="68"><span class="num">68</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">13</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="69"><span class="num">69</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="70"><span class="num">70</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="71"><span class="num">71</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="72"><span class="num">72</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="73"><span class="num">73</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="74"><span class="num">74</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="75"><span class="num">75</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="76"><span class="num">76</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="77"><span class="num">77</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="78"><span class="num">78</span> The question bank</a></li><li><a href="cards.html" data-lesson="79"><span class="num">79</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="80"><span class="num">80</span> The demo script</a></li><li><a href="room.html" data-lesson="81"><span class="num">81</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">15</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="82"><span class="num">82</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="83"><span class="num">83</span> Key technologies</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 9 &middot; Code &middot; Lesson 52 of 83 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> write a limiter that is atomic, explain what happens at the edge of a window, and say which design you would put in front of an expensive endpoint.</p></div>
+<h1>Token bucket and sliding window</h1>
+<p class="lede">A rate limiter answers two questions that pull against each other: how many requests per second does this caller get, and how many of them may arrive at once? The second one is the design. A fixed window answers it wrongly, and the wrongness is worth 20 requests in a fifth of a second.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>You are counting something per key, usually per API key or per user. The counting is easy. The awkward part is the edge of the counting interval, because a caller who is over budget can get a whole fresh budget by waiting for the clock to tick.</p>
+  <p>Two designs fix it. A <strong>token bucket</strong> fills at a steady rate and every request takes a token: a caller may save up a burst, but never more than the bucket holds, and the long-run rate is the refill rate. A <strong>sliding window log</strong> remembers the timestamps of the last few requests and counts only the ones inside the trailing window. Both are exact about the last second. Both cost something per key, and knowing what they cost is the other half of the answer.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 208" role="img" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="6" y="16" width="104" height="48" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="58.0" y="36.0">caller</text><text class="dg-s" x="58.0" y="53.0">key: user:42</text><rect class="dg-box" x="150" y="16" width="118" height="48" rx="7" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="209.0" y="36.0">TokenBucket</text><text class="dg-s" x="209.0" y="53.0">allow(1)</text><rect class="dg-box" x="308" y="16" width="104" height="48" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="360.0" y="36.0">handler</text><text class="dg-s" x="360.0" y="53.0">200 or 429</text><path class="dg-edge" d="M110,40 L146,40"/><path class="dg-edge dg-head" d="M146,40 L138.7,43.3"/><path class="dg-edge dg-head" d="M146,40 L138.7,36.7"/><path class="dg-edge" d="M268,40 L304,40"/><path class="dg-edge dg-head" d="M304,40 L296.7,43.3"/><path class="dg-edge dg-head" d="M304,40 L296.7,36.7"/><text class="dg-label" x="210" y="86" style="text-anchor:middle">one token per request, refilled at a fixed rate</text><rect class="dg-box" x="24" y="118" width="150" height="44" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="99.0" y="136.0">10 requests</text><text class="dg-s" x="99.0" y="153.0">t = 59.9</text><rect class="dg-box" x="246" y="118" width="150" height="44" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="321.0" y="136.0">10 requests</text><text class="dg-s" x="321.0" y="153.0">t = 60.1</text><text class="dg-label" x="210" y="112" style="text-anchor:middle">the window boundary</text><text class="dg-n" x="210" y="190" style="text-anchor:middle">a fixed window admits all 20 in 0.2s</text></svg><figcaption>A token bucket caps the burst at its capacity; a fixed window resets on the clock tick, so the same caller gets a second full budget a tenth of a second later.</figcaption></figure>
+
+<h2>The problem</h2>
+<p>Ten requests per second per key. A caller sends twenty in one burst. Ten should pass and ten should be refused, and no client should ever see more than ten in any one-second window.</p>
+<p>The naive version keeps a counter per key per clock second and resets it on the boundary. It admits twenty: ten at 59.9 seconds and ten at 60.1. The average over a minute is right and the instantaneous rate is double, which matters when the thing behind the limiter is a model call, a payment, or a database that was sized for ten.</p>
+<p>So the limiter has to give three things at once:</p>
+<ul>
+  <li>An atomic read-modify-write per key, or two threads spend the same token.</li>
+  <li>Constant work per request, with no timer thread per key. A hundred thousand keys cannot mean a hundred thousand timers.</li>
+  <li>A decision that survives a clock that steps backwards.</li>
+</ul>
+
+<h2>The code</h2>
+<p>Three limiters behind the same <code>allow()</code> call. The fixed window is in the file to be the wrong answer next to the right ones, and the last block is the concurrency proof.</p>
+<figure class="code"><figcaption>token_bucket.py - token bucket, sliding log, fixed window</figcaption><pre><code>&quot;&quot;&quot;Three rate limiters, one interface: allow() -&gt; bool.&quot;&quot;&quot;
+import threading
+import time
+from collections import deque
+
+
+class FakeClock:
+    &quot;&quot;&quot;A clock you can move by hand, so the demo is deterministic.&quot;&quot;&quot;
+
+    def __init__(self, t=0.0):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+    def advance(self, dt):
+        self.t += dt
+
+
+class TokenBucket:
+    def __init__(self, capacity, rate, clock=time.monotonic):
+        self.capacity = float(capacity)      # burst size
+        self.rate = float(rate)              # tokens per second
+        self.clock = clock
+        self.tokens = float(capacity)
+        self.updated = clock()
+        self.lock = threading.Lock()
+
+    def allow(self, cost=1):
+        with self.lock:
+            now = self.clock()
+            self.tokens = min(self.capacity, self.tokens + (now - self.updated) * self.rate)
+            self.updated = now
+            if self.tokens &gt;= cost:
+                self.tokens -= cost
+                return True
+            return False
+
+
+class SlidingWindowLog:
+    def __init__(self, limit, window, clock=time.monotonic):
+        self.limit = limit
+        self.window = window
+        self.clock = clock
+        self.hits = deque()                  # timestamps, oldest first
+        self.lock = threading.Lock()
+
+    def allow(self):
+        with self.lock:
+            now = self.clock()
+            cutoff = now - self.window
+            while self.hits and self.hits[0] &lt;= cutoff:
+                self.hits.popleft()
+            if len(self.hits) &lt; self.limit:
+                self.hits.append(now)
+                return True
+            return False
+
+
+class FixedWindow:
+    def __init__(self, limit, window, clock=time.monotonic):
+        self.limit = limit
+        self.window = window
+        self.clock = clock
+        self.slot = -1
+        self.count = 0
+        self.lock = threading.Lock()
+
+    def allow(self):
+        with self.lock:
+            slot = int(self.clock() // self.window)
+            if slot != self.slot:            # new window, reset
+                self.slot, self.count = slot, 0
+            if self.count &lt; self.limit:
+                self.count += 1
+                return True
+            return False
+
+
+def burst(limiter, n, clock, at):
+    clock.t = at
+    return sum(1 for _ in range(n) if limiter.allow())
+
+
+if __name__ == &quot;__main__&quot;:
+    clock = FakeClock()
+    fixed = FixedWindow(limit=10, window=60, clock=clock)
+    bucket = TokenBucket(capacity=10, rate=10 / 60, clock=clock)
+    log = SlidingWindowLog(limit=10, window=60, clock=clock)
+
+    for name, limiter in ((&quot;fixed window &quot;, fixed), (&quot;token bucket &quot;, bucket), (&quot;sliding log  &quot;, log)):
+        just_before = burst(limiter, 10, clock, 59.9)   # 10 requests, one tick before the minute
+        just_after = burst(limiter, 10, clock, 60.1)    # 10 more, one tick after it
+        print(f&quot;{name}: {just_before} before the minute, {just_after} after, &quot;
+              f&quot;{just_before + just_after} admitted inside 0.2s&quot;)
+
+    # Atomicity: 8 threads, 100 attempts each, capacity 50, clock frozen.
+    frozen = FakeClock()
+    shared = TokenBucket(capacity=50, rate=1, clock=frozen)
+    ok = []
+    guard = threading.Lock()
+
+    def hammer():
+        got = sum(1 for _ in range(100) if shared.allow())
+        with guard:
+            ok.append(got)
+
+    threads = [threading.Thread(target=hammer) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    print(&quot;threads: 800 attempts,&quot;, sum(ok), &quot;allowed, tokens left&quot;, round(shared.tokens, 3))</code></pre></figure>
+
+<p>Run it and the boundary problem prints itself:</p>
+<figure class="code"><figcaption>python3 token_bucket.py</figcaption><pre><code>fixed window : 10 before the minute, 10 after, 20 admitted inside 0.2s
+token bucket : 10 before the minute, 0 after, 10 admitted inside 0.2s
+sliding log  : 10 before the minute, 0 after, 10 admitted inside 0.2s
+threads: 800 attempts, 50 allowed, tokens left 0.0</code></pre></figure>
+
+<h2>Line by line</h2>
+<ul>
+  <li><strong><code>min(capacity, tokens + (now - updated) * rate)</code></strong> is the whole trick: refill on read, not on a timer. A key that has been idle for an hour costs one subtraction when it comes back, and a million idle keys cost nothing at all.</li>
+  <li><strong><code>updated = now</code> after the refill, inside the lock.</strong> If two threads refilled from the same <code>updated</code>, the second would be paid for the same slice of time twice, and the bucket would slowly create tokens.</li>
+  <li><strong>The test and the subtraction are in one critical section.</strong> Split them and two threads can each see the last token and each take it. That is the difference between a limit and a suggestion.</li>
+  <li><strong><code>min()</code> is not decoration.</strong> Without the cap, a bucket left idle overnight admits its whole idle accumulation as one burst, which is the failure you were trying to prevent, arriving late.</li>
+  <li><strong><code>deque</code> and <code>popleft()</code>:</strong> the log expires from the old end, so it has to be a structure where that is O(1). A list would shift every element on each expiry.</li>
+  <li><strong><code>hits[0] &lt;= cutoff</code>:</strong> a hit exactly one window old is outside the window. One character decides whether the limit is ten per second or eleven, so pick deliberately and say which you picked.</li>
+  <li><strong><code>time.monotonic</code>, never <code>time.time</code>.</strong> Wall clock steps backwards on an NTP correction, and a backwards step makes <code>now - updated</code> negative, which <em>removes</em> tokens and refuses a caller who did nothing wrong.</li>
+  <li><strong><code>slot = int(clock() // window)</code>:</strong> the fixed window is in the file because it is the version everyone writes first. It is also the cheapest, which is why it survives in caches and dashboards where a doubled burst does not hurt.</li>
+</ul>
+
+<h2>Cost</h2>
+<table>
+  <tr><th>Limiter</th><th>Time per request</th><th>Space per key</th><th>Burst it allows</th></tr>
+  <tr><td>Token bucket</td><td>O(1)</td><td>O(1), two numbers</td><td>Up to <code>capacity</code>, then the refill rate</td></tr>
+  <tr><td>Sliding window log</td><td>O(1) amortised</td><td>O(limit) timestamps</td><td>Exactly <code>limit</code> in any window</td></tr>
+  <tr><td>Fixed window</td><td>O(1)</td><td>O(1)</td><td>Up to 2x <code>limit</code> across a boundary</td></tr>
+</table>
+<p>The log's space is the number that decides it at scale. A hundred thousand keys with a limit of ten holds a million timestamps; at eight bytes each plus deque overhead that is tens of megabytes of hot state, and it has to be replicated. The token bucket holds two floats per key. That is why the bucket is what sits in front of an API and the log is what sits in front of a login attempt.</p>
+
+<h2>The failure it guards against</h2>
+<p>Two failures, and the file demonstrates both. The first is the boundary burst: the fixed window admits 20 in 0.2 seconds where the other two admit 10, and no amount of averaging fixes it because the damage is instantaneous.</p>
+<p>The second is a limiter that is not atomic. The last block points eight threads at a bucket of fifty and asserts that exactly fifty pass. Remove the lock and the same code admits 51, or 90, or 130, differently on every run. That is what it looks like in production too: a graph with spikes nobody can reproduce, and a downstream service that is somehow over its capacity while every dashboard says the rate is fine.</p>
+
+<h2>The follow-up they ask for</h2>
+<p>"Now do it across ten gateway instances." The structure does not change; the state moves. One shared counter per key, and the read and the write have to be one atomic step on that store, which in practice means a Lua script in Redis rather than <code>GET</code> then <code>SET</code>. The clock becomes the store's clock, because ten machines disagree by milliseconds and the disagreement is enough to double a burst.</p>
+<p>If the exact log is too big to share, the usual answer is a sliding window counter: two adjacent fixed windows, and the previous one counts in proportion to how far into the current one you are.</p>
+<figure class="code"><figcaption>sliding_counter.py - the O(1) approximation</figcaption><pre><code>&quot;&quot;&quot;Sliding window counter: two fixed windows, weighted. O(1) space per key.&quot;&quot;&quot;
+import threading
+import time
+
+
+class SlidingWindowCounter:
+    def __init__(self, limit, window, clock=time.monotonic):
+        self.limit = limit
+        self.window = window
+        self.clock = clock
+        self.slot = -1
+        self.prev = 0
+        self.cur = 0
+        self.lock = threading.Lock()
+
+    def allow(self):
+        with self.lock:
+            now = self.clock()
+            slot = int(now // self.window)
+            if slot != self.slot:
+                self.prev = self.cur if slot == self.slot + 1 else 0   # skipped a window: prev is 0
+                self.cur = 0
+                self.slot = slot
+            into = (now % self.window) / self.window                  # 0.0 to 1.0
+            estimate = self.cur + self.prev * (1 - into)              # the previous window fading out
+            if estimate + 1 &lt;= self.limit:
+                self.cur += 1
+                return True
+            return False
+
+
+if __name__ == &quot;__main__&quot;:
+    class Clock:
+        t = 0.0
+        def __call__(self): return self.t
+
+    clock = Clock()
+    limiter = SlidingWindowCounter(limit=10, window=60, clock=clock)
+    clock.t = 59.9
+    before = sum(1 for _ in range(10) if limiter.allow())
+    clock.t = 60.1
+    after = sum(1 for _ in range(10) if limiter.allow())
+    print(f&quot;10 before the minute, {after} after: {before + after} admitted in 0.2s&quot;)
+    clock.t = 90.0                       # half a window later: the old window counts half
+    print(&quot;half a window later, 10 tries admit&quot;, sum(1 for _ in range(10) if limiter.allow()))</code></pre></figure>
+
+<p>It is approximate on purpose: it assumes the requests in the previous window were spread evenly, so a caller who sent all ten in the last tenth of the previous window can get a little more than ten through. The error is bounded by one window's worth of requests, which for a limiter is a fine trade for a hundredth of the state. Say the error out loud when you present it; interviewers ask about it precisely because the approximation is invisible in the code.</p>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why not just count per second and reset? It is one line.</p>
+  <p class="a">Because it limits the average and not the instant. A caller can spend a full budget in the last millisecond of one second and another in the first millisecond of the next, and the protected service sees double its capacity for a moment. That is fine for a dashboard query and not fine for a model call or a payment. If I need the cheap version I use a token bucket instead, which is also O(1) and does not have the edge.</p>
+</div>
+<div class="qa">
+  <p class="q">The limiter is on the request path. What happens when it is down or slow?</p>
+  <p class="a">I decide the failure mode before writing it. Failing closed turns a limiter outage into a total outage, so the default is to fail open with a local in-process limiter as a backstop, and to alert on the disagreement between the local and shared counts. The shared check gets a tight timeout, and if it times out the request proceeds on the local budget. That is a deliberate hole in the limit, and it is smaller than the hole where the whole API is down.</p>
+</div>
+<div class="qa">
+  <p class="q">How does the client know when to come back?</p>
+  <p class="a">On a refusal I return 429 with <code>Retry-After</code> computed from the deficit: tokens short divided by the refill rate, rounded up. I also return the remaining budget and the reset time as headers, so a well-behaved client backs off instead of retrying into the wall. Without that number clients retry immediately and the limiter turns into a load generator.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A token bucket is a capacity and a refill rate, refilled lazily on each request under one lock, so it is O(1) time and space and allows a burst up to the capacity. A sliding window log keeps timestamps and evicts the old end, which is exact and costs O(limit) per key. A fixed window is cheapest and admits twice the limit across a boundary. All three need <code>monotonic</code>, and across instances the read and the write have to be one atomic operation on the shared store.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="52" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lld-ledger.html"><span>Previous</span>51. Design a Splitwise-style ledger</a><a class="next" href="c-ring.html"><span>Next</span>53. Consistent hashing, with virtual nodes</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

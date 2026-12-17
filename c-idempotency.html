@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idempotency, and the window it cannot close</title>
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>83 lessons &middot; 1148 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod"><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Low-level design</summary><ol><li><a href="lld-solid.html" data-lesson="46"><span class="num">46</span> SOLID, without the definitions</a></li><li><a href="lld-patterns.html" data-lesson="47"><span class="num">47</span> The patterns that actually get asked</a></li><li><a href="lld-how.html" data-lesson="48"><span class="num">48</span> How to answer an LLD question out loud</a></li><li><a href="lld-parking.html" data-lesson="49"><span class="num">49</span> Design a parking lot</a></li><li><a href="lld-elevator.html" data-lesson="50"><span class="num">50</span> Design an elevator system</a></li><li><a href="lld-ledger.html" data-lesson="51"><span class="num">51</span> Design a Splitwise-style ledger</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Code</summary><ol><li><a href="c-ratelimit.html" data-lesson="52"><span class="num">52</span> Token bucket and sliding window</a></li><li><a href="c-ring.html" data-lesson="53"><span class="num">53</span> Consistent hashing, with virtual nodes</a></li><li><a href="c-lru.html" data-lesson="54"><span class="num">54</span> An LRU cache in two structures</a></li><li><a href="c-idempotency.html" data-lesson="55"><span class="num">55</span> Idempotency, and the window it cannot close</a></li><li><a href="c-outbox.html" data-lesson="56"><span class="num">56</span> The transactional outbox</a></li><li><a href="c-saga.html" data-lesson="57"><span class="num">57</span> A saga orchestrator</a></li><li><a href="c-parking.html" data-lesson="58"><span class="num">58</span> Parking lot allocation</a></li><li><a href="c-concurrency.html" data-lesson="59"><span class="num">59</span> Five primitives, five bugs</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="60"><span class="num">60</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Patterns</summary><ol><li><a href="p-realtime.html" data-lesson="61"><span class="num">61</span> Pushing updates to clients</a></li><li><a href="p-contention.html" data-lesson="62"><span class="num">62</span> Handling contention</a></li><li><a href="p-multistep.html" data-lesson="63"><span class="num">63</span> Multi-step processes</a></li><li><a href="p-reads.html" data-lesson="64"><span class="num">64</span> Scaling reads</a></li><li><a href="p-writes.html" data-lesson="65"><span class="num">65</span> Scaling writes</a></li><li><a href="p-blobs.html" data-lesson="66"><span class="num">66</span> Large blobs</a></li><li><a href="p-longrunning.html" data-lesson="67"><span class="num">67</span> Long-running tasks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">12</span> Python</summary><ol><li><a href="python.html" data-lesson="68"><span class="num">68</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">13</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="69"><span class="num">69</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="70"><span class="num">70</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="71"><span class="num">71</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="72"><span class="num">72</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="73"><span class="num">73</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="74"><span class="num">74</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="75"><span class="num">75</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="76"><span class="num">76</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="77"><span class="num">77</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="78"><span class="num">78</span> The question bank</a></li><li><a href="cards.html" data-lesson="79"><span class="num">79</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="80"><span class="num">80</span> The demo script</a></li><li><a href="room.html" data-lesson="81"><span class="num">81</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">15</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="82"><span class="num">82</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="83"><span class="num">83</span> Key technologies</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 9 &middot; Code &middot; Lesson 55 of 83 &middot; 11 min</p><p class="cando"><strong>You should be able to</strong> name the three states of an idempotency record, say which window it cannot close on its own, and close it.</p></div>
+<h1>Idempotency, and the window it cannot close</h1>
+<p class="lede">A client retries a request it never got an answer to. The key lets the server recognise the second attempt as the same one. The record has three states, and between the last two there is a window that the middleware alone cannot close, which is the part worth saying out loud.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>A request that moves money is not safe to repeat, and the network cannot tell the client whether the request arrived. So the client retries, and the server has to be able to say "I have already done this" instead of doing it again. The mechanism is a key the client generates once per logical attempt, plus a record of what happened under that key.</p>
+  <p>The record has three states: not there, in progress, and finished with the response stored. A retry that arrives after the response is stored gets the stored response. A retry that arrives while the first one is still running gets told to come back later. The gap is a crash after the effect but before the record: the money moved and the note saying so was never written, so the retry does it again. Closing that gap is the whole answer, and it is not closed by the middleware.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 214" role="img" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="4" y="66" width="112" height="48" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="60.0" y="86.0" style="font-size:12px">POST /charge</text><text class="dg-s" x="60.0" y="103.0">key: k-1</text><rect class="dg-box" x="146" y="66" width="108" height="48" rx="7" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="200.0" y="90.0" style="font-size:12px">store.get(k-1)</text><path class="dg-edge" d="M116,90 L142,90"/><path class="dg-edge dg-head" d="M142,90 L134.7,93.3"/><path class="dg-edge dg-head" d="M142,90 L134.7,86.7"/><rect class="dg-box" x="292" y="6" width="122" height="42" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="353.0" y="23.0" style="font-size:12px">absent: claim</text><text class="dg-s" x="353.0" y="40.0">and run the handler</text><rect class="dg-box" x="292" y="66" width="122" height="42" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="353.0" y="83.0" style="font-size:12px">in progress</text><text class="dg-s" x="353.0" y="100.0">409 + Retry-After</text><rect class="dg-box" x="292" y="126" width="122" height="42" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="353.0" y="143.0" style="font-size:12px">done</text><text class="dg-s" x="353.0" y="160.0">replay the response</text><path class="dg-edge" d="M254,78 L288,30"/><path class="dg-edge dg-head" d="M288,30 L286.4,37.8"/><path class="dg-edge dg-head" d="M288,30 L281.1,34.1"/><path class="dg-edge" d="M254,90 L288,87"/><path class="dg-edge dg-head" d="M288,87 L281.0,90.9"/><path class="dg-edge dg-head" d="M288,87 L280.4,84.4"/><path class="dg-edge" d="M254,102 L288,146"/><path class="dg-edge dg-head" d="M288,146 L281.0,142.2"/><path class="dg-edge dg-head" d="M288,146 L286.1,138.2"/><text class="dg-n" x="210" y="190" style="text-anchor:middle">crash between the effect and the record: the retry runs it again</text></svg><figcaption>Three outcomes from one lookup. The fourth case, a crash after the effect and before the record, is the one the middleware cannot handle alone.</figcaption></figure>
+
+<h2>The problem</h2>
+<p>A charge endpoint. The client sends <code>POST /charge</code> with <code>Idempotency-Key: 7f3a...</code>. The gateway times out at thirty seconds, the client does not know whether the charge happened, and it retries with the same key. The server has to satisfy three things at once:</p>
+<ul>
+  <li>Remember the key and what it produced, for longer than the client will keep retrying.</li>
+  <li>Refuse to run the same key twice at the same time, so a retry during a slow first attempt does not start a second charge.</li>
+  <li>Return the first answer to the retry, not a fresh one. A retry that gets a different charge id is a second charge with extra steps.</li>
+</ul>
+<p>Three decisions fall out of that. What counts as "the same request" (the key alone, or the key plus the body)? How long does the record live? And what happens when the first request dies halfway, which is the one that decides whether this actually works.</p>
+
+<h2>The code</h2>
+<figure class="code"><figcaption>idempotency.py - the key, the record, the crash</figcaption><pre><code>&quot;&quot;&quot;Idempotency middleware: one key, one effect, one stored response.&quot;&quot;&quot;
+import hashlib
+import json
+import threading
+import time
+import uuid
+from dataclasses import dataclass
+
+IN_PROGRESS, DONE = &quot;in_progress&quot;, &quot;done&quot;
+
+
+@dataclass
+class Record:
+    state: str
+    fingerprint: str
+    owner: str
+    expires_at: float
+    response: dict = None
+
+
+class Store:
+    &quot;&quot;&quot;Production version: Postgres or Redis with a unique key and a TTL.&quot;&quot;&quot;
+
+    def get(self, key): raise NotImplementedError
+    def put_if_absent(self, key, record): raise NotImplementedError
+    def replace(self, key, record, owner): raise NotImplementedError
+    def delete(self, key, owner): raise NotImplementedError
+
+
+class MemoryStore(Store):
+    def __init__(self):
+        self.data, self.lock = {}, threading.Lock()
+
+    def get(self, key):
+        with self.lock:
+            return self.data.get(key)
+
+    def put_if_absent(self, key, record):
+        with self.lock:
+            if key in self.data:
+                return False
+            self.data[key] = record
+            return True
+
+    def replace(self, key, record, owner):
+        with self.lock:                       # compare-and-set on the owner token
+            if self.data.get(key) is None or self.data[key].owner != owner:
+                return False
+            self.data[key] = record
+            return True
+
+    def delete(self, key, owner):
+        with self.lock:
+            if self.data.get(key) is not None and self.data[key].owner == owner:
+                del self.data[key]
+
+
+class Conflict(Exception):
+    &quot;&quot;&quot;The first request with this key is still running.&quot;&quot;&quot;
+
+
+class KeyReuse(Exception):
+    &quot;&quot;&quot;This key was already used for a different request body.&quot;&quot;&quot;
+
+
+class Idempotency:
+    def __init__(self, store, lease=30.0, clock=time.monotonic):
+        self.store, self.lease, self.clock = store, lease, clock
+
+    @staticmethod
+    def fingerprint(body):
+        return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+
+    def handle(self, key, body, handler):
+        now, token = self.clock(), uuid.uuid4().hex
+        fp = self.fingerprint(body)
+        mine = Record(IN_PROGRESS, fp, token, now + self.lease)
+        if self.store.put_if_absent(key, mine):
+            return self._run(key, token, body, handler), &quot;fresh&quot;
+
+        seen = self.store.get(key)
+        if seen.fingerprint != fp:
+            raise KeyReuse(key)
+        if seen.state == DONE:
+            return seen.response, &quot;replayed&quot;
+        if seen.expires_at &gt; now:
+            raise Conflict(key)               # 409, retry later
+        takeover = Record(IN_PROGRESS, fp, token, now + self.lease)
+        if not self.store.replace(key, takeover, seen.owner):
+            raise Conflict(key)               # someone else took over first
+        return self._run(key, token, body, handler), &quot;took over a stale lease&quot;
+
+    def _run(self, key, token, body, handler):
+        try:
+            response = handler(body)
+        except Exception:
+            self.store.delete(key, token)     # free the key so a retry may run
+            raise
+        self.store.replace(key, Record(DONE, self.fingerprint(body), token, 0.0, response), token)
+        return response
+
+
+if __name__ == &quot;__main__&quot;:
+    charges = []
+
+    def charge(body):
+        charges.append(body[&quot;amount&quot;])         # the side effect: money leaves
+        return {&quot;status&quot;: 200, &quot;id&quot;: f&quot;ch_{len(charges)}&quot;}
+
+    mw = Idempotency(MemoryStore())
+    body = {&quot;amount&quot;: 500}
+    print(&quot;first  :&quot;, mw.handle(&quot;k-1&quot;, body, charge), &quot;charges&quot;, charges)
+    print(&quot;retry  :&quot;, mw.handle(&quot;k-1&quot;, body, charge), &quot;charges&quot;, charges)
+    try:
+        mw.handle(&quot;k-1&quot;, {&quot;amount&quot;: 900}, charge)
+    except KeyReuse:
+        print(&quot;reuse  : same key, different body -&gt; rejected, charges&quot;, charges)
+
+    def flaky(body):
+        charges.append(body[&quot;amount&quot;])
+        raise TimeoutError(&quot;gateway timed out after the charge went through&quot;)
+
+    try:
+        mw.handle(&quot;k-2&quot;, body, flaky)
+    except TimeoutError:
+        pass
+    print(&quot;crash  : charges&quot;, charges, &quot;-&gt; the retry runs the handler again&quot;)
+    print(&quot;retry  :&quot;, mw.handle(&quot;k-2&quot;, body, charge), &quot;charges&quot;, charges)</code></pre></figure>
+
+<figure class="code"><figcaption>python3 idempotency.py</figcaption><pre><code>first  : ({&#x27;status&#x27;: 200, &#x27;id&#x27;: &#x27;ch_1&#x27;}, &#x27;fresh&#x27;) charges [500]
+retry  : ({&#x27;status&#x27;: 200, &#x27;id&#x27;: &#x27;ch_1&#x27;}, &#x27;replayed&#x27;) charges [500]
+reuse  : same key, different body -&gt; rejected, charges [500]
+crash  : charges [500, 500] -&gt; the retry runs the handler again
+retry  : ({&#x27;status&#x27;: 200, &#x27;id&#x27;: &#x27;ch_3&#x27;}, &#x27;fresh&#x27;) charges [500, 500, 500]</code></pre></figure>
+
+<h2>Line by line</h2>
+<ul>
+  <li><strong><code>put_if_absent</code> is the only atomic primitive needed.</strong> The first request to write the in-progress record wins and becomes the owner; everyone else finds a record and takes a different branch. In Postgres that is <code>INSERT ... ON CONFLICT DO NOTHING</code>, in Redis it is <code>SET NX</code>. Everything else is bookkeeping around that one compare-and-set.</li>
+  <li><strong>The fingerprint is a hash of the body.</strong> Same key with a different body is a client bug, and running it would turn a retry into a second logical operation. Rejecting it with 422 is better than guessing which one the client meant.</li>
+  <li><strong>Every record carries the <code>owner</code> token.</strong> Takeover and delete are compare-and-set on that token, so a request that lost its lease cannot delete the record of the request that took over. Without the token, two slow requests fight over one key and the loser wipes the winner's state.</li>
+  <li><strong><code>expires_at</code> is the lease.</strong> An in-progress record is a promise that somebody is working. If that somebody is killed, the promise has to expire or the key is bricked and every retry gets a 409 until someone clears it by hand.</li>
+  <li><strong><code>except: self.store.delete(key, token); raise</code></strong> frees the key on failure so the client can retry immediately. It is a real choice with a real cost: a request that failed <em>after</em> the effect will run the effect again on the retry, which is exactly what the output shows.</li>
+  <li><strong>The final <code>replace</code> is a compare-and-set, not a write.</strong> If the lease expired and another request took over, this one must not overwrite the newer record with its own older result.</li>
+  <li><strong>The stored response is the whole response, status code included.</strong> A retried 402 has to return 402. Storing only the body turns every replay into a 200 with an error inside it, and clients believe status codes.</li>
+</ul>
+
+<h2>Cost</h2>
+<p>One extra store round trip before the handler and one after, so an endpoint that took 300ms now takes 300ms plus two small reads. The record is O(1) per key, and the table is written on every request that carries a key, which makes it one of the busiest tables in the system.</p>
+<p>The operational cost is retention. Records have to outlive the client's retry window, and Stripe's public number is 24 hours, so the table holds a day of request volume. That is a partition-per-day table with a drop, not a delete, or the vacuum becomes the bottleneck.</p>
+
+<h2>The failure it guards against</h2>
+<p>A double charge, which is the failure that gets a payment company into the news. The demo's last block is the honest part: three charges for two logical requests. The client retried a request whose handler charged the card and then timed out, and because the middleware never got to write the finished record, the retry ran the handler again.</p>
+<p>So the middleware narrows the window and does not close it. There are exactly two ways to close it, and an interviewer will push until you name one:</p>
+<ul>
+  <li><strong>Make the effect idempotent on the same key.</strong> The ledger row carries the idempotency key with a unique constraint, so the second insert is a no-op and the retry returns the same charge id. The record and the effect now agree by construction, because they are one row.</li>
+  <li><strong>Write the record and the effect in one transaction.</strong> That works when the effect is a row in your own database. It does not work when the effect is a call to Stripe, which is why you pass the same key to Stripe and let their idempotency close the window on their side.</li>
+</ul>
+
+<h2>The follow-up they ask for</h2>
+<p>"Which responses do you store?" The deterministic ones: 2xx, and 4xx that came from your own validation. Not 5xx and not timeouts, because those are supposed to be retried and may succeed on the next attempt. Storing a 500 makes the retry return the failure forever, which turns a transient error into a permanent one.</p>
+<p>"The first request is still running when the retry arrives. Do you wait?" No. Return 409 with <code>Retry-After</code>. Waiting holds a connection open exactly when the system is slow, so the retry doubles the load on the part that is already struggling, and the wait needs its own timeout that is shorter than the client's or you have built a deadlock with extra steps. If you do want the retry to block, the thing you want is single-flight, not a queue of sleeping requests.</p>
+<p>"Two regions, one key." Then the store has to be one store, or the key has to route to one region. Two regional record stores means each region can run the request, which is the same double charge with a longer incident report. Route by key hash, and accept the cross-region latency on writes.</p>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why not just check whether a charge for this customer and amount already exists?</p>
+  <p class="a">Because two identical charges can be legitimate: two coffees, two seats, two months of rent. The server cannot tell a retry from a genuine repeat, and the difference is intent, which only the client has. That is why the key is generated by the client per logical attempt and not derived from the request: it is the client's statement that this is the same attempt as before.</p>
+</div>
+<div class="qa">
+  <p class="q">What stops a client from reusing a key for a different order and getting the first order's response back?</p>
+  <p class="a">The fingerprint. The record stores a hash of the body, and a key that arrives with a different body is refused rather than replayed, because replaying it would return a response for an order the client never placed. It is a 422 rather than a 409: the request is not retryable as sent, it is malformed. The one thing I would not do is silently treat it as a new request, because that makes the key meaningless and the bug invisible.</p>
+</div>
+<div class="qa">
+  <p class="q">How do you test this?</p>
+  <p class="a">Three tests that are worth more than any amount of coverage: fire the same key twice concurrently and assert one charge and one 409; fire the same key twice sequentially and assert one charge and the same response body; and kill the process between the effect and the record, then retry, and assert the charge count is still one. That third test is the one that fails on the naive implementation, so it is the one that tells you whether the design is finished.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A client-generated key, a record with three states, and one atomic compare-and-set to claim the key. Absent means run; in progress means 409 with a retry hint; done means replay the stored response, status code included. The lease stops a dead request from bricking the key, and the fingerprint stops a key being reused for a different body. The window between the effect and the record cannot be closed by the middleware, so either the effect is unique on the key or the record and the effect commit together.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="55" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="c-lru.html"><span>Previous</span>54. An LRU cache in two structures</a><a class="next" href="c-outbox.html"><span>Next</span>56. The transactional outbox</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
