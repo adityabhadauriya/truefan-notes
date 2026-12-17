@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The failure checklist</title>
+<link rel="stylesheet" href="assets/style.css?v=8d841dd1">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>27 lessons &middot; 382 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="4"><span class="num">4</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="5"><span class="num">5</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="6"><span class="num">6</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="7"><span class="num">7</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="8"><span class="num">8</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="9"><span class="num">9</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="10"><span class="num">10</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="11"><span class="num">11</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="12"><span class="num">12</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="13"><span class="num">13</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="14"><span class="num">14</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">7</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="15"><span class="num">15</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="16"><span class="num">16</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="17"><span class="num">17</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="18"><span class="num">18</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="19"><span class="num">19</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="20"><span class="num">20</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="21"><span class="num">21</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="22"><span class="num">22</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="failures.html" aria-current="page" data-lesson="23"><span class="num">23</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="24"><span class="num">24</span> The question bank</a></li><li><a href="cards.html" data-lesson="25"><span class="num">25</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="26"><span class="num">26</span> The demo script</a></li><li><a href="room.html" data-lesson="27"><span class="num">27</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 8 &middot; Before the interview &middot; Lesson 23 of 27 &middot; 16 min</p><p class="cando"><strong>You should be able to</strong> name a failure, its prevention and its detection without pausing.</p></div>
+<h1>The failure checklist</h1>
+<p class="lede">Every failure this site names, with the same three beats: what breaks, what prevents it, and what catches it when prevention fails. Short enough to recite. Where this repo implements the prevention or the detection, it says where; where it does not, it says that too.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Naming a failure is the easy half. The half that gets you hired is saying what stops it happening, and what tells you it happened anyway.</p>
+  <p>Read each row as three sentences: the thing that breaks, the design choice that prevents it, the metric or check that detects it. If you cannot name a detection, say so and say what you would add.</p>
+</div>
+
+<h2>Retrieval and answering</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td>The question is ambiguous, so the search finds the wrong section.</td>
+    <td>Rewrite the query against the corpus vocabulary before searching.</td>
+    <td>Abstention rate and thumbs-down tagged "wrong section". <span class="gap">Not built here; a query rewrite step is the next thing I would add.</span></td>
+  </tr>
+  <tr>
+    <td>The question shares no words with the right passage.</td>
+    <td>A dense embedder, not just keywords; measure it rather than assume it.</td>
+    <td>recall@1 on a labelled set, per embedder config: <code>eval/run_eval.py</code> sweeps both.</td>
+  </tr>
+  <tr>
+    <td>A fact is split across a chunk boundary.</td>
+    <td>Heading-aware chunks with 40 tokens of overlap, so both sides are retrievable.</td>
+    <td>Per-question misses in the eval report; <code>ingest/chunkers.py</code>.</td>
+  </tr>
+  <tr>
+    <td>The reranker prefers fluent wording over the right answer.</td>
+    <td>Retrieve wide (8 from each retriever) and rerank narrow (top 4), so the cheap stage cannot lose the passage.</td>
+    <td>recall@1 before and after the reranker: 0.889 to 0.926 in this repo. If it is flat, delete the reranker.</td>
+  </tr>
+  <tr>
+    <td>The middle of a long context is ignored.</td>
+    <td>Four relevant chunks, not forty; retrieval instead of a giant prompt.</td>
+    <td>Faithfulness and fact recall as context grows. <span class="gap">No context-length ablation in this repo yet.</span></td>
+  </tr>
+  <tr>
+    <td>The answer states something the source does not support.</td>
+    <td>Retrieval supplies the claims; the writer may only use retrieved text.</td>
+    <td>Claim-by-claim citation check in <code>rag/citations.py</code>; unsupported claims are printed and counted.</td>
+  </tr>
+  <tr>
+    <td>The citation points at a chunk that does not contain the sentence.</td>
+    <td>Cite by chunk id, and verify the sentence against that chunk, not against the whole corpus.</td>
+    <td>Citation precision column in the eval; a failing row names the question.</td>
+  </tr>
+</table>
+
+<h2>The pipeline, stage by stage</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td>The product page is too thin to fill the slot.</td>
+    <td>Escalate instead of padding: the item leaves the queue with a reason.</td>
+    <td><code>duration_short</code> in the escalation reasons; 12 of the 17-item run.</td>
+  </tr>
+  <tr>
+    <td>The script claims something the brand may not claim.</td>
+    <td>Claims come from retrieved policy; the writer cannot invent one.</td>
+    <td>Whitelist check against cited chunks in <code>pipeline/qc.py</code>; a blocker, not a warning.</td>
+  </tr>
+  <tr>
+    <td>A synthesised voice ships without a disclosure line.</td>
+    <td>Disclosure is a rule keyed on the brief, applied by the writer.</td>
+    <td><code>missing_disclosure</code> blocker; the repair appends the line, which is what happened on sku-1012.</td>
+  </tr>
+  <tr>
+    <td>Nobody on the roster speaks the language.</td>
+    <td>Check availability before spending anything on the item.</td>
+    <td>Escalation with reason "no avatar available for language kn"; zero cost.</td>
+  </tr>
+  <tr>
+    <td>The item's ceiling is below its first real cost.</td>
+    <td>Charge each stage to a ledger before it runs.</td>
+    <td><code>BudgetExceeded</code> raised before the render; the item escalates at 0.00 spent.</td>
+  </tr>
+  <tr>
+    <td>The render fails or times out.</td>
+    <td>Renderer behind an interface, so a failure is one item and a retry is possible.</td>
+    <td>Attempt count per item in the record. <span class="gap">No per-provider timeout metric yet.</span></td>
+  </tr>
+  <tr>
+    <td>A retry re-renders work that only needed a subtitle fix.</td>
+    <td>Each stage caches on its inputs, so a retry pays only for what changed.</td>
+    <td>Cost per attempt in the report; a retry that costs the same as a first pass is a cache miss.</td>
+  </tr>
+</table>
+
+<h2>QC and the repair loop</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td>The checker is too strict and nothing ever ships.</td>
+    <td>Severity: blocker, major, minor. Only blockers stop an item.</td>
+    <td>First-pass rate and escalation reasons ranked by frequency.</td>
+  </tr>
+  <tr>
+    <td>The checker is too loose and bad items ship.</td>
+    <td>Every criterion is code with a named repair, not a model's opinion.</td>
+    <td>Sampled human review with an overturn rate. <span class="gap">Sampling is manual here; a review queue is what I would add.</span></td>
+  </tr>
+  <tr>
+    <td>The repair loop does not converge and burns money.</td>
+    <td>Three attempts, then escalate with the reason attached.</td>
+    <td>Attempts per item (1.62 measured) and the count of items that hit the cap.</td>
+  </tr>
+</table>
+
+<h2>Batch execution</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td>A retry duplicates work and double-charges.</td>
+    <td>Idempotency key of run id plus item id; one item, one job.</td>
+    <td>Item count in the record versus jobs submitted. <span class="gap">No dedupe counter in the report yet.</span></td>
+  </tr>
+  <tr>
+    <td>One poisoned item stops the batch.</td>
+    <td>Failures are per item, escalated, and never raised to the run.</td>
+    <td>Escalation list in the report; the batch completes with 6 of 17 escalated.</td>
+  </tr>
+  <tr>
+    <td>A crash loses everything.</td>
+    <td>Each item writes its record as it finishes; a rerun skips what is done.</td>
+    <td>Resume from the record. <span class="gap">Tested by hand, not in the suite.</span></td>
+  </tr>
+  <tr>
+    <td>The queue backs up and the campaign date is missed.</td>
+    <td>Pre-render the common variants; add workers; degrade to a shorter cut.</td>
+    <td>Queue depth and time-to-drain. <span class="gap">Not instrumented here; the queue is a thread pool.</span></td>
+  </tr>
+</table>
+
+<h2>Agents and LangGraph</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td>The loop never terminates.</td>
+    <td>Step cap enforced in the router, not asked for in the prompt.</td>
+    <td>Share of runs that hit the cap: <code>agent/guardrails.py</code>.</td>
+  </tr>
+  <tr>
+    <td>A tool raises and the run dies.</td>
+    <td>Tools never raise; an error is returned as an observation the planner can use.</td>
+    <td>Tool-error rate per tool. <span class="gap">Logged, not charted.</span></td>
+  </tr>
+  <tr>
+    <td>The agent mutates something it should not.</td>
+    <td>Tool allowlist, and an interrupt for human approval before any mutation.</td>
+    <td>Approval events in the trace; a denied approval is recorded.</td>
+  </tr>
+  <tr>
+    <td>Context grows until the call fails or the bill jumps.</td>
+    <td>Cap steps, cap output tokens, and summarise observations between steps.</td>
+    <td>Tokens per run in the usage record: <code>llm/usage.py</code>.</td>
+  </tr>
+  <tr>
+    <td>State is resumed with stale fields after a pause.</td>
+    <td>Typed state and a checkpointer; the interrupt carries the payload, not a summary.</td>
+    <td>A missing field surfaces as a node error rather than a wrong answer.</td>
+  </tr>
+</table>
+
+<h2>Evaluation and cost</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td>The eval set leaks and the score is fiction.</td>
+    <td>Split by document or time, and hold out a slice nobody tunes against.</td>
+    <td>Per-question rows printed so a human can audit the misses.</td>
+  </tr>
+  <tr>
+    <td>A metric is gamed.</td>
+    <td>Several metrics that move for different reasons: recall, faithfulness, abstention.</td>
+    <td>Compare a change against the current default, never against nothing.</td>
+  </tr>
+  <tr>
+    <td>The judge drifts when the model changes.</td>
+    <td>Deterministic checks gate; the judge is a second opinion on a sample.</td>
+    <td>Judge agreement against human labels. <span class="gap">The judge is not in the default run.</span></td>
+  </tr>
+  <tr>
+    <td>Spend runs away on a bug.</td>
+    <td>A run budget and a per-stage token cap, checked before the call.</td>
+    <td>A budget raise is counted; <code>tests/test_llm_stack.py</code> asserts it raises before the network.</td>
+  </tr>
+  <tr>
+    <td>The index is stale after a policy edit.</td>
+    <td>Rebuild the index on corpus change; version it.</td>
+    <td>Corpus version stamped into answers. <span class="gap">Version is in the index metadata, not yet in every answer.</span></td>
+  </tr>
+</table>
+
+<div class="sixty">
+  <p class="eyebrow">How to use this in the room</p>
+  <p>When they ask "what could go wrong", pick three rows from the area they asked about and give all three beats. The third beat is the one most candidates skip, and it is the one that shows you have run the thing.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="23" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="scale.html"><span>Previous</span>22. Scalability and efficiency</a><a class="next" href="questions.html"><span>Next</span>24. The question bank</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

@@ -211,6 +211,14 @@ footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem;
   .js .decisions tr { opacity: 1; transform: none; transition: none; }
 }
 
+
+/* The failure checklist: three short lines per row, and a visible marker for
+   the places this project does not detect the failure yet. */
+.checklist td { vertical-align: top; font-size: .93rem; }
+.checklist td:first-child { color: var(--ink); }
+.checklist .gap { display: block; margin-top: .25rem; color: var(--warn); font-size: .85rem; }
+.checklist .gap::before { content: "not yet: "; font-weight: 650; }
+
 @media print {
   header.top { position: static; }
   .arch-token { display: none; }
