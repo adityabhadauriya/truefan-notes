@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a URL shortener</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>35 lessons &middot; 502 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" aria-current="page" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-payments.html" data-lesson="21"><span class="num">21</span> Design an idempotent payment flow</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="22"><span class="num">22</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="23"><span class="num">23</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="24"><span class="num">24</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="25"><span class="num">25</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="26"><span class="num">26</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="27"><span class="num">27</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="28"><span class="num">28</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="29"><span class="num">29</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="30"><span class="num">30</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="31"><span class="num">31</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="32"><span class="num">32</span> The question bank</a></li><li><a href="cards.html" data-lesson="33"><span class="num">33</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="34"><span class="num">34</span> The demo script</a></li><li><a href="room.html" data-lesson="35"><span class="num">35</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 18 of 35 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> size the key space and defend a 301 over a 302.</p></div>
+<h1>Design a URL shortener</h1>
+<p class="lede">The smallest system that still has every interesting decision in it: key generation, collision handling, a read path that must be faster than the write path, and a redirect status code that quietly decides whether a link can ever be changed.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>You take a long URL, give it a short name, and later look that name up to send the visitor to the long one. The write happens once per link; the read happens millions of times.</p>
+  <p>So the design is a very small table and a very large cache. The interesting parts are how you make a short name that is unique without asking anyone, and whether the redirect is permanent, because a permanent redirect is cached by every browser and can never be corrected.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 388" role="img" aria-label="A shortener: one write path, one read path, and the redirect decision" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Write: long URL</text><text class="dg-s" x="119.0" y="53.5">one row, one key</text><text class="dg-n" x="244.0" y="31.0">Two writes of the same URL</text><text class="dg-n" x="244.0" y="43.0">must not create two keys</text><text class="dg-n" x="244.0" y="55.0">unless you want them</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Key generation</text><text class="dg-s" x="119.0" y="129.5">counter, or random, or hash</text><text class="dg-n" x="244.0" y="107.0">Random needs a collision</text><text class="dg-n" x="244.0" y="119.0">check; a counter needs a</text><text class="dg-n" x="244.0" y="131.0">coordinator</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Store</text><text class="dg-s" x="119.0" y="205.5">key to URL, plus owner and expiry</text><text class="dg-n" x="244.0" y="183.0">The store is the source of</text><text class="dg-n" x="244.0" y="195.0">truth; the cache is a copy of</text><text class="dg-n" x="244.0" y="207.0">it</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">Read: GET /abc</text><text class="dg-s" x="119.0" y="281.5">cache hit, then store</text><text class="dg-n" x="244.0" y="259.0">A read that misses the cache</text><text class="dg-n" x="244.0" y="271.0">must not become a write path</text></g><path class="dg-edge" d="M119.0,296.0 Q111.1,309.2 117.4,319.0"/><path class="dg-edge dg-head" d="M117.4,319.0 L117.2,310.5 M117.4,319.0 L111.0,313.5"/><g class="dg-node"><path class="dg-box" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="344.5">Redirect</text><text class="dg-s" x="119.0" y="357.5">301 or 302</text><text class="dg-n" x="244.0" y="335.0">301 is cached by browsers</text><text class="dg-n" x="244.0" y="347.0">forever, so the link cannot</text><text class="dg-n" x="244.0" y="359.0">be re-pointed</text></g></svg><figcaption>One write path and one read path. The redirect choice at the bottom is the decision that outlives the system: a 301 lives in browsers and CDNs forever.</figcaption></figure>
+
+<h2>1. Requirements and scale</h2>
+<ul>
+  <li><strong>Write rate.</strong> Small: say 100 new links per second, which is 8.6M a day.</li>
+  <li><strong>Read rate.</strong> Large: 100 to 1,000 times the writes, so 10,000 to 100,000 redirects per second. The read path is the system.</li>
+  <li><strong>Key space.</strong> Seven base-62 characters is 62<sup>7</sup> ≈ 3.5 trillion, so collisions are an implementation detail rather than a limit.</li>
+  <li><strong>Latency.</strong> A redirect is in the hot path of a page load, so p99 under 10 ms, which means a cache hit must be the common case.</li>
+  <li><strong>Retention.</strong> Links usually live forever, or until an expiry the creator sets. Deleting is rare and should be soft.</li>
+</ul>
+
+<h2>2. The design</h2>
+<ol>
+  <li><strong>Write.</strong> Validate the URL, generate a key, insert <code>(key, url, owner, created_at, expires_at)</code>. The key has a unique index, and a collision is retried rather than hoped away.</li>
+  <li><strong>Key generation, three ways.</strong> A counter encoded in base 62 gives no collisions and reveals volume, and needs a coordinator. A random key gives no coordination and needs a collision check. A hash of the URL gives idempotent writes, so the same URL always maps to the same key, which is sometimes wanted and sometimes not.</li>
+  <li><strong>Read.</strong> Look up the key in a cache, then the store, then redirect. A cache miss must not be able to write, because a read path that writes is a read path that can be poisoned.</li>
+  <li><strong>Redirect.</strong> 302 by default, because it is not cached and the target can be changed. 301 only when the link is immutable and the traffic saving is worth the permanence.</li>
+  <li><strong>Abuse.</strong> A shortener is a phishing tool if you let it be. Check the target against a blocklist at write time, rate limit per account, and keep an audit trail of who created what.</li>
+  <li><strong>Analytics, asynchronously.</strong> The click is the interesting event, so emit it to a queue and never let analytics work sit in the redirect path.</li>
+</ol>
+
+<h2>3. Trade-offs worth saying out loud</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>Counter-based keys</td><td>No collisions, shortest keys, trivial generation</td><td>A coordinator, and volume is guessable from the key</td><td>You cannot afford the coordinator, or enumeration is a security concern</td></tr>
+  <tr><td>Random keys with a collision check</td><td>No coordination, keys do not leak volume</td><td>One read per write, and a retry path that must exist</td><td>Key space gets tight enough that retries become common</td></tr>
+  <tr><td>301 permanent</td><td>Browser and CDN caching: almost no traffic reaches you</td><td>The link can never be re-pointed, and analytics go blind</td><td>Anyone ever needs to edit or expire a link</td></tr>
+  <tr><td>302 temporary</td><td>Every click reaches you, so it is countable and changeable</td><td>You pay for every redirect</td><td>Traffic cost dominates and links are immutable</td></tr>
+  <tr><td>Cache in front of the store</td><td>The read path becomes a memory lookup</td><td>Staleness, and a cache stampede when a hot key expires</td><td>Deletes or edits must be visible immediately</td></tr>
+</table>
+
+<h2>4. What breaks</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td data-label="What breaks">Two writers generate the same key and one silently overwrites the other's link.</td>
+    <td data-label="Prevent">A unique index on the key, and insert-with-retry rather than insert-or-replace.</td>
+    <td data-label="Detect">A collision counter, and a test that forces a duplicate insert and asserts a retry rather than an overwrite.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">A hot link expires from the cache and thousands of requests hit the store at once.</td>
+    <td data-label="Prevent">Serve stale while revalidating, and add jitter to TTLs.</td>
+    <td data-label="Detect">Store read rate per key, with an alert on a spike for a single key.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">A 301 is issued and the link is later found to point at malware, and you cannot recall it.</td>
+    <td data-label="Prevent">302 by default, plus a blocklist check at write time and a takedown path.</td>
+    <td data-label="Detect">Report rate per key, and a review queue for links that get flagged.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">Keys are enumerable and someone scrapes the whole table of links.</td>
+    <td data-label="Prevent">Random keys, or a rate limit per IP on the read path, plus no listing endpoint.</td>
+    <td data-label="Detect">Sequential-key hit rate: a pattern of consecutive misses is a scraper.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">Analytics writes slow the redirect and the p99 climbs.</td>
+    <td data-label="Prevent">Emit the click to a queue and never await it in the redirect path.</td>
+    <td data-label="Detect">Redirect p99 separated from analytics lag; the two must not correlate.</td>
+  </tr>
+</table>
+
+<h2>5. Numbers to quote</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Key space at 7 characters</td><td>3.5 trillion</td><td>62<sup>7</sup>: enough that a random key rarely collides</td></tr>
+  <tr><td>Read to write ratio</td><td>100:1 to 1,000:1</td><td>Why the cache and not the database is the design</td></tr>
+  <tr><td>Cache hit rate target</td><td>Above 95%</td><td>Below that, the store becomes the bottleneck</td></tr>
+  <tr><td>Redirect p99</td><td>Under 10 ms</td><td>It sits inside a page load</td></tr>
+  <tr><td>Storage</td><td>About 500 bytes per link</td><td>100M links is 50 GB: a small table with a big read rate</td></tr>
+</table>
+
+<h2>6. What changes at 10x, and what breaks first</h2>
+<ul>
+  <li><strong>First to break: the cache layer's hot keys.</strong> Ten times the traffic concentrates on the same popular links, so one key's traffic can saturate one cache node. The fix is key-aware sharding, or a local cache in front of the shared one.</li>
+  <li><strong>Then key generation.</strong> A single counter becomes a write bottleneck and a single point of failure. The fix is a range allocator: each node takes a block of a million keys and hands them out locally.</li>
+  <li><strong>Then analytics.</strong> At ten times the clicks, the click stream is the biggest data flow in the system, and it needs sampling or pre-aggregation.</li>
+  <li><strong>What does not change:</strong> the table. It stays small, because the growth is in reads, not in links.</li>
+</ul>
+
+<h2>7. What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">How do you generate keys without a central coordinator?</p>
+  <p class="a">A range allocator: each instance leases a block of keys from a counter and hands them out locally, so coordination happens once per million keys instead of once per key. Random keys also work if you accept a collision check on write.</p>
+</div>
+<div class="qa">
+  <p class="q">301 or 302?</p>
+  <p class="a">302 by default. A 301 is cached by browsers and CDNs, so the link can never be re-pointed, expired or taken down, and you stop seeing the traffic that analytics depends on. I would only use 301 for links that are genuinely immutable and where the traffic saving is worth that.</p>
+</div>
+<div class="qa">
+  <p class="q">Why not store the click count on the row?</p>
+  <p class="a">Because then every redirect is a write, and the read path inherits write contention and lock waits. The click goes to a queue, gets aggregated, and lands in the row asynchronously, which keeps the redirect path read-only.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A shortener is a small table with a huge read rate: 100 writes a second against tens of thousands of redirects, so the design is a cache in front of a key-value table. Keys are seven base-62 characters, generated either by a leased counter block or randomly with a unique index and a retry. The redirect is a 302 unless the link is immutable, because a 301 is cached forever and cannot be recalled. Clicks go to a queue, never to the redirect path. At ten times the traffic the hot keys and the counter are what break, so I would shard the cache and use a range allocator.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="18" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-queue.html"><span>Previous</span>17. Design a job queue with retries</a><a class="next" href="d-feed.html"><span>Next</span>19. Design a news feed</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

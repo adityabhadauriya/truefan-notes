@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a news feed</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>35 lessons &middot; 502 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" aria-current="page" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-payments.html" data-lesson="21"><span class="num">21</span> Design an idempotent payment flow</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="22"><span class="num">22</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="23"><span class="num">23</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="24"><span class="num">24</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="25"><span class="num">25</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="26"><span class="num">26</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="27"><span class="num">27</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="28"><span class="num">28</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="29"><span class="num">29</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="30"><span class="num">30</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="31"><span class="num">31</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="32"><span class="num">32</span> The question bank</a></li><li><a href="cards.html" data-lesson="33"><span class="num">33</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="34"><span class="num">34</span> The demo script</a></li><li><a href="room.html" data-lesson="35"><span class="num">35</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 19 of 35 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> choose a fan-out strategy and say what breaks for the celebrity account.</p></div>
+<h1>Design a news feed</h1>
+<p class="lede">A feed is a fan-out problem wearing a product costume. One post has to reach many readers, and the whole design is a choice about when you pay for that: at write time, at read time, or some of each.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Someone posts. Hundreds of people open the app and expect to see it. You can either copy the post into everyone's list when it is written, or look up everyone's friends when they open the app.</p>
+  <p>The first is fast to read and expensive to write, which is fine until one account has millions of followers. The second is cheap to write and slow to read, which is fine until someone with 5,000 friends opens the app. Real systems do both, and the interview is about where you draw that line.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 238" role="img" aria-label="Fan-out on write against fan-out on read, and the celebrity account" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M23.8,20.0 Q62.2,20.7 100.6,20.0 Q109.6,20.0 109.6,29.0 Q109.0,41.5 109.6,54.1 Q109.6,63.1 100.6,63.1 Q62.2,63.1 23.8,63.1 Q14.8,63.1 14.8,54.1 Q14.7,41.5 14.8,29.0 Q14.8,20.0 23.8,20.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="62" y="40">a post</text><text class="dg-s" x="62" y="55">from one user</text><path class="dg-edge" d="M110.0,42.0 Q125.7,44.2 137.1,42.4"/><path class="dg-edge dg-head" d="M137.1,42.4 L129.0,39.9 M137.1,42.4 L129.8,46.8"/><path class="dg-box" d="M150.7,16.9 Q200.0,17.9 249.2,16.9 Q258.2,16.9 258.2,25.9 Q257.3,42.8 258.2,59.6 Q258.2,68.6 249.2,68.6 Q200.0,69.6 150.7,68.6 Q141.7,68.6 141.7,59.6 Q142.7,42.8 141.7,25.9 Q141.7,16.9 150.7,16.9 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="200" y="36">fan-out</text><text class="dg-s" x="200" y="52">write, or read</text><path class="dg-edge" d="M258.0,42.0 Q272.8,45.7 285.0,42.7"/><path class="dg-edge dg-head" d="M285.0,42.7 L276.7,40.8 M285.0,42.7 L278.0,47.6"/><path class="dg-box" d="M298.2,15.7 Q347.3,16.0 396.4,15.7 Q405.4,15.7 405.4,24.7 Q406.3,41.8 405.4,58.8 Q405.4,67.8 396.4,67.8 Q347.3,67.5 298.2,67.8 Q289.2,67.8 289.2,58.8 Q288.3,41.8 289.2,24.7 Q289.2,15.7 298.2,15.7 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-t" x="348" y="36">timelines</text><text class="dg-s" x="348" y="52">one list per reader</text><path class="dg-box" d="M20.7,96.0 Q103.9,95.5 187.0,96.0 Q193.0,96.0 193.0,102.0 Q193.0,124.6 193.0,147.2 Q193.0,153.2 187.0,153.2 Q103.9,152.4 20.7,153.2 Q14.7,153.2 14.7,147.2 Q14.3,124.6 14.7,102.0 Q14.7,96.0 20.7,96.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="104" y="116">fan-out on write</text><text class="dg-s" x="104" y="132">the post is copied into 200 feeds</text><text class="dg-s" x="104" y="146">fast read, expensive write</text><path class="dg-box" d="M214.2,96.5 Q307.5,96.3 400.7,96.5 Q406.7,96.5 406.7,102.5 Q407.2,125.1 406.7,147.7 Q406.7,153.7 400.7,153.7 Q307.5,152.6 214.2,153.7 Q208.2,153.7 208.2,147.7 Q207.9,125.1 208.2,102.5 Q208.2,96.5 214.2,96.5 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-t" x="307" y="116">fan-out on read</text><text class="dg-s" x="307" y="132">the feed is assembled at request time</text><text class="dg-s" x="307" y="146">cheap write, slow read</text><path class="dg-box" d="M20.0,167.2 Q209.6,167.7 399.1,167.2 Q405.1,167.2 405.1,173.2 Q406.0,190.0 405.1,206.7 Q405.1,212.7 399.1,212.7 Q209.6,212.7 20.0,212.7 Q14.0,212.7 14.0,206.7 Q13.2,190.0 14.0,173.2 Q14.0,167.2 20.0,167.2 Z" fill="#fff" stroke="#5b616e"/><text class="dg-s" x="210" y="186">the celebrity: 40M followers, so writing to every feed is a fan-out of 40M</text><text class="dg-s" x="210" y="202">the usual answer is hybrid: write for most users, read for the few huge accounts</text><text class="dg-n" x="14" y="228" style="text-anchor:start">the number that decides it is the ratio of reads to writes, and the tail of account sizes</text></svg><figcaption>The two strategies, and the celebrity case that forces a hybrid. The number that decides it is the read-to-write ratio plus the tail of account sizes: a few accounts with enormous audiences.</figcaption></figure>
+
+<h2>1. Requirements and scale</h2>
+<ul>
+  <li><strong>Reads per user per day.</strong> 20 to 50 opens, so the read rate is the dominant load by an order of magnitude.</li>
+  <li><strong>Followers.</strong> Median 200, but the tail reaches millions. The tail is the whole problem.</li>
+  <li><strong>Freshness.</strong> Seconds is fine. A feed that is 30 seconds behind is not a bug.</li>
+  <li><strong>Ranking.</strong> Reverse chronological is the baseline; ranked is a separate service, and you should say which one you are designing.</li>
+  <li><strong>Pagination.</strong> Cursor-based, never offset, because the feed changes under an offset and pages repeat or skip.</li>
+</ul>
+
+<h2>2. The design</h2>
+<ol>
+  <li><strong>Post.</strong> Write the post to a store, then publish an event. The post exists before anything fan-outs, so a failure in fan-out cannot lose it.</li>
+  <li><strong>Fan-out on write.</strong> On the event, append the post id to the timelines of followers: one write per follower, into a per-user list with a cap. This is the default for ordinary accounts.</li>
+  <li><strong>Fan-out on read.</strong> For accounts above a follower threshold, skip the copy and merge those authors' recent posts at read time.</li>
+  <li><strong>Read.</strong> Take the user's timeline, merge the few celebrity posts, filter blocked and muted, hydrate the post bodies, and return a cursor.</li>
+  <li><strong>Cap and trim.</strong> A timeline keeps the last N entries. Beyond that, the older part comes from the author's own list on read.</li>
+  <li><strong>Counts, separately.</strong> Likes, comments and views are counters, not timeline entries. They are eventually consistent and they must never block the read.</li>
+</ol>
+
+<h2>3. Trade-offs worth saying out loud</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>Fan-out on write</td><td>Reads are one lookup: the fastest possible feed</td><td>Write amplification equal to follower count; a 10k-follower post is 10k writes</td><td>A single account's post saturates the write path</td></tr>
+  <tr><td>Fan-out on read</td><td>Writes are one row; no amplification</td><td>Reads merge many lists, so latency grows with how many accounts you follow</td><td>Read latency crosses the budget for heavy followers</td></tr>
+  <tr><td>Hybrid with a follower threshold</td><td>Each account is handled the cheap way for its shape</td><td>Two code paths, and a merge at read time</td><td>Never: this is what production systems converge on</td></tr>
+  <tr><td>Ranked feed</td><td>Engagement per session</td><td>A candidate generation and scoring path, and a feedback loop to police</td><td>Ranking costs more than it earns, or the loop degrades quality</td></tr>
+  <tr><td>Timeline cache in memory</td><td>Sub-10 ms reads</td><td>Rebuilds after a restart, and memory proportional to active users</td><td>The active set outgrows memory</td></tr>
+</table>
+
+<h2>4. What breaks</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td data-label="What breaks">A celebrity posts and the fan-out writes saturate the store for everyone else.</td>
+    <td data-label="Prevent">A follower threshold above which the post is not copied, plus a queue for fan-out so it cannot block writes.</td>
+    <td data-label="Detect">Fan-out queue depth and write latency for non-fan-out traffic, alerted separately.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">A post is deleted but stays in thousands of timelines, so it keeps appearing.</td>
+    <td data-label="Prevent">Soft delete plus a read-time filter against a deleted set, and a background sweep of timelines.</td>
+    <td data-label="Detect">A test that deletes a post and asserts it disappears for a follower; a sampled audit of served post ids.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">Offset pagination repeats and skips posts as new ones arrive.</td>
+    <td data-label="Prevent">Cursor pagination keyed on the sort position, not an index.</td>
+    <td data-label="Detect">Duplicate-id rate in a paged read, measured in a test that inserts during pagination.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">Fan-out fails halfway and some followers never see the post.</td>
+    <td data-label="Prevent">Fan-out as an idempotent queued job, plus a reconciliation that compares the post's follower set with delivered timelines.</td>
+    <td data-label="Detect">Per-post fan-out completion, alerted when it stalls below the follower count.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">One user follows 20,000 accounts and every read merges 20,000 lists.</td>
+    <td data-label="Prevent">Fan-out on write for the accounts they follow, and a cap on merge width at read time.</td>
+    <td data-label="Detect">Read p99 by follower count, which separates the tail from the median.</td>
+  </tr>
+</table>
+
+<h2>5. Numbers to quote</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Read to write ratio</td><td>About 100:1</td><td>Why the read path gets the cache and the write path gets the queue</td></tr>
+  <tr><td>Timeline cap</td><td>Last 1,000 to 5,000 entries</td><td>Bounded memory per user, and older content comes from the author</td></tr>
+  <tr><td>Celebrity threshold</td><td>Around 10k to 100k followers</td><td>Above it, write amplification costs more than the read-time merge</td></tr>
+  <tr><td>Fan-out latency target</td><td>Under 30 seconds to 95% of followers</td><td>Freshness is seconds, so the queue can absorb the spike</td></tr>
+  <tr><td>Read latency target</td><td>Under 100 ms for the first page</td><td>The feed is the first screen</td></tr>
+</table>
+
+<h2>6. What changes at 10x, and what breaks first</h2>
+<ul>
+  <li><strong>First to break: fan-out write amplification.</strong> Ten times the posts is ten times the copies, and the store's write capacity becomes the ceiling. The fix is a lower celebrity threshold and more batching per follower.</li>
+  <li><strong>Then the timeline store's memory.</strong> Ten times the active users means ten times the in-memory timelines, so eviction policy becomes a product decision: whose feed stays hot.</li>
+  <li><strong>Then ranking.</strong> Candidate generation over a bigger pool costs more, so ranking needs a cheap first pass and a bounded second one.</li>
+  <li><strong>What does not change:</strong> the merge at read time. It scales with followers per user, not with the total user count.</li>
+</ul>
+
+<h2>7. What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why not fan out on read for everyone?</p>
+  <p class="a">Because the read path then merges every account the user follows, and a heavy follower with 20,000 follows has a slow feed forever. Fan-out on write turns that cost into a one-time write per follower, which is the right trade for the median account and the wrong one for a celebrity.</p>
+</div>
+<div class="qa">
+  <p class="q">How do you handle deletes and edits?</p>
+  <p class="a">Soft delete in the source of truth, and a filter at read time so a deleted post cannot be served even if a stale copy is in a timeline. Then a background sweep removes it from timelines. The filter is what makes correctness independent of how fast the sweep is.</p>
+</div>
+<div class="qa">
+  <p class="q">What is the celebrity problem, precisely?</p>
+  <p class="a">A single post with 40 million followers turns into 40 million writes, which is both slow and pointless because most of those readers will not open the app. So the post is not copied: it is merged at read time from the author's own recent list, and the threshold for doing that is chosen from measured write amplification.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A feed is a fan-out decision. Fan-out on write copies a post into every follower's timeline, so reads are one lookup and writes are amplified by follower count. Fan-out on read merges at request time, so writes are cheap and reads grow with how many accounts you follow. Production uses both: copy for ordinary accounts, merge at read time above a follower threshold, which is the celebrity fix. Timelines are capped, pagination is cursor-based, deletes are filtered at read time, and fan-out runs as an idempotent queued job with a completion check. At ten times the volume the write amplification breaks first.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="19" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-shortener.html"><span>Previous</span>18. Design a URL shortener</a><a class="next" href="d-uploads.html"><span>Next</span>20. Design a file upload and processing pipeline</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
