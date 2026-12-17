@@ -6,6 +6,98 @@
 <title>Design a job queue with retries</title>
 <link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
+<style id="flow-css">
+/* ---- Numbered flow diagrams ------------------------------------------------
+   A service is a rounded box. A table is a cylinder, a queue is a box with
+   partition marks, a cache is a dashed box, an object store is a dog-eared
+   page, a third party is a slanted box. Read it as a numbered diagram: with
+   scripts off, with reduced motion, and in print every node and arrow is at
+   full strength and nothing moves. */
+figure.flow { padding: .55rem .4rem .15rem; }
+figure.flow svg.dg { max-width: 26rem; min-width: 0; }
+figure.flow .fl-node rect, figure.flow .fl-node path { stroke-width: 1.5; }
+figure.flow .dg-t { font-size: 12.5px; font-weight: 650; fill: var(--ink); text-anchor: middle; }
+figure.flow .dg-s { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+figure.flow .dg-el { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.flow .dg-fb { font-size: 10.5px; fill: #8f2f28; text-anchor: start; }
+figure.flow .dg-wb { font-size: 10.5px; fill: #6d3a0c; text-anchor: start; }
+figure.flow .dg-badge { font-size: 10.5px; font-weight: 700; fill: #fff; text-anchor: middle; }
+figure.flow .dg-legend { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.flow .dg-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+figure.flow .dg-dash { stroke-dasharray: 5 4; }
+/* The travelling dot only exists while the figure is moving. Static, printed
+   and reduced-motion readers get the arrows and the numbers, no bullets. */
+figure.flow .fl-dot, figure.flow .fl-fdot { display: none; fill: var(--accent); }
+figure.flow .fl-fdot { fill: #b3423a; }
+.js figure.flow svg.is-lit .fl-dot, .js figure.flow svg.is-lit .fl-fdot { display: inline; }
+figure.flow .fl-node { opacity: 1; }
+
+/* The list under the figure carries the same numbers as the badges. */
+.fl-list { list-style: none; padding-left: 0; margin: .9rem 0 1.3rem; }
+.fl-list li { display: grid; grid-template-columns: 2.1rem 1fr; gap: 0 .55rem;
+  margin: .6rem 0; align-items: start; }
+.fl-k { font: 700 .8rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent); }
+.fl-k.is-fail { color: #b3423a; }
+.fl-k.is-warn { color: var(--warn); }
+
+/* Code keeps its exact shape: Python indentation is the code. On a phone the
+   block scrolls sideways, so the type drops a little to leave less to scroll. */
+@media (max-width: 640px) {
+  figure.code.code-run pre { font-size: .76rem; }
+  /* A fade at the right edge says the block continues, instead of looking cut. */
+  figure.code.code-run { position: relative; }
+  figure.code.code-run::after {
+    content: ""; position: absolute; right: 1px; top: 1.75rem; bottom: 1px;
+    width: 1.6rem; pointer-events: none; border-radius: 0 0 8px 0;
+    background: linear-gradient(to right, rgba(244,246,248,0), rgba(244,246,248,.96));
+  }
+}
+
+.walk { border-left: 3px solid #cfe2da; padding: .1rem 0 .1rem .9rem; margin: 1rem 0; }
+
+@media (max-width: 640px) {
+  figure.flow { overflow: visible; }
+  figure.flow svg.dg { min-width: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  figure.flow .fl-node { opacity: 1 !important; }
+  .js figure.flow svg.is-lit .fl-dot, .js figure.flow svg.is-lit .fl-fdot { display: none; }
+}
+@media print {
+  figure.flow .fl-dot, figure.flow .fl-fdot { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+.js figure.flow svg.is-lit .fn1{animation:fn1 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fn2{animation:fn2 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fn3{animation:fn3 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fn4{animation:fn4 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fn5{animation:fn5 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fe2{animation:fe2 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fe3{animation:fe3 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fe4{animation:fe4 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fe5{animation:fe5 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fx1{animation:fx1 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fb1{animation:fb1 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fr1{animation:fr1 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fx2{animation:fx2 9.3s linear infinite both}
+.js figure.flow svg.is-lit .fb2{animation:fb2 9.3s linear infinite both}
+}
+@keyframes fn1{0%{opacity:.34}1.61%{opacity:.34}3.6100000000000003%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn2{0%{opacity:.34}12.9%{opacity:.34}14.9%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn3{0%{opacity:.34}24.19%{opacity:.34}26.19%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn4{0%{opacity:.34}35.48%{opacity:.34}37.48%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn5{0%{opacity:.34}46.77%{opacity:.34}48.77%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fe2{0%{opacity:0;offset-distance:0%}6.99%{opacity:0;offset-distance:0%}8.49%{opacity:1;offset-distance:8%}12.26%{opacity:1;offset-distance:100%}13.76%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe3{0%{opacity:0;offset-distance:0%}18.28%{opacity:0;offset-distance:0%}19.78%{opacity:1;offset-distance:8%}23.55%{opacity:1;offset-distance:100%}25.05%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe4{0%{opacity:0;offset-distance:0%}29.57%{opacity:0;offset-distance:0%}31.07%{opacity:1;offset-distance:8%}34.84%{opacity:1;offset-distance:100%}36.34%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe5{0%{opacity:0;offset-distance:0%}40.86%{opacity:0;offset-distance:0%}42.36%{opacity:1;offset-distance:8%}46.13%{opacity:1;offset-distance:100%}47.63%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fx1{0%{opacity:0;offset-distance:0%}60.75%{opacity:0;offset-distance:0%}61.95%{opacity:1;offset-distance:6%}66.13%{opacity:1;offset-distance:100%}67.33%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fb1{0%{opacity:.45}64.52%{opacity:.45}66.52%{opacity:1}97%{opacity:1}100%{opacity:.45}}
+@keyframes fr1{0%{opacity:0;offset-distance:0%}66.67%{opacity:0;offset-distance:0%}67.87%{opacity:1;offset-distance:8%}73.12%{opacity:1;offset-distance:100%}74.32000000000001%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fx2{0%{opacity:0;offset-distance:0%}74.19%{opacity:0;offset-distance:0%}75.39%{opacity:1;offset-distance:6%}79.57%{opacity:1;offset-distance:100%}80.77%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fb2{0%{opacity:.45}77.96%{opacity:.45}79.96%{opacity:1}97%{opacity:1}100%{opacity:.45}}
+</style>
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
@@ -16,7 +108,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1132 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1146 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,7 +128,7 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 17 of 83 &middot; 22 min</p><p class="cando"><strong>You should be able to</strong> design a queue that cannot lose or duplicate work silently.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 17 of 83 &middot; 25 min</p><p class="cando"><strong>You should be able to</strong> design a queue that cannot lose or duplicate work silently.</p></div>
 <h1>Design a job queue with retries</h1>
 <p class="lede">A queue looks solved until you ask what happens to the job in flight when the worker dies. Then three things decide the design: the delivery guarantee you are willing to state, the retry shape that does not amplify an outage, and the fact that exactly-once delivery does not exist, so the handler has to make the effect exactly-once instead.</p>
 
@@ -102,83 +194,47 @@ POST /v1/jobs/{job_id}/replay       (operator)        -> 202</code></pre></figur
 <p>Two details worth saying out loud. <code>nack</code> returns <em>when</em> the job becomes visible again, computed by the broker from the attempt number, so the backoff schedule is a property of the queue rather than of every handler. And <code>ack</code> is idempotent: acking a lease that has already expired is a no-op that returns 204, because the alternative is a worker that crashes on a normal race.</p>
 
 <h2>5. The high-level design, in order</h2>
-<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 482" role="img" aria-label="A job queue with retries, a lease, and a dead letter" xmlns="http://www.w3.org/2000/svg">
-<g class="dg-node">
-<path class="dg-box" d="M22.7,9.7 Q154.8,9.4 286.6,9.9 Q296.3,10.2 296.2,18.7 Q296,38.6 295.7,58.6 Q295.8,68.3 287.3,68.3 Q155.5,67.4 22.8,68.1 Q14.2,68.2 14.3,58.6 Q14.1,39.3 14,18.7 Q14,9.8 23.4,10.3 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="155" y="34.5">producer</text>
-<text class="dg-s" x="155" y="54.5">enqueue with a job id</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M23,109.8 Q155.7,110.1 287.4,110.3 Q296,109.9 296.1,118.9 Q295.7,147.6 296.3,176.5 Q295.6,186.1 286.8,186 Q154.9,185.7 23.5,185.7 Q13.9,185.8 14.1,176.8 Q13.9,148.4 13.9,119.1 Q14.3,109.8 22.6,109.8 Z" fill="#eef5f2" stroke="#1f5f4f"/>
-<text class="dg-t" x="155" y="143.5">queue, partitioned</text>
-<text class="dg-s" x="155" y="163.5">50 partitions, 1KB a job</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M23.3,224.1 Q154.5,223.7 286.7,224 Q295.6,224.1 296.3,233.5 Q296.2,256.8 295.6,278.8 Q296.4,288.2 286.9,288.4 Q155.2,288.6 22.8,287.7 Q14,287.8 13.9,279.5 Q13.9,255.1 13.6,232.7 Q14.2,223.9 22.8,223.7 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="155" y="251.5">1,500 workers</text>
-<text class="dg-s" x="155" y="271.5">lease 12s, heartbeat 3s</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M401.5,223.9 Q469.5,223.2 538.6,223.7 Q548.1,223.8 547.6,233 Q547.8,262.9 547.7,291 Q548.2,299.9 539.5,300 Q469.5,299.8 400.5,299.9 Q391.8,300.2 392.3,291 Q391.6,261.6 391.8,232.7 Q391.8,224.2 400.6,223.6 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="470" y="257.5">effects store</text>
-<text class="dg-s" x="470" y="277.5">unique on job id</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M401.4,110.1 Q470.9,109.8 539.4,110.1 Q548.2,110.1 548,118.6 Q547.8,148.7 548.3,177.4 Q547.9,186.1 539.3,186.1 Q470.6,186.1 401.2,186.2 Q391.8,186.3 392.4,176.6 Q392.4,148.8 392.1,118.5 Q392.3,109.8 401.5,110.1 Z" fill="#fdf3e7" stroke="#8a4b12"/>
-<text class="dg-t" x="470" y="143.5">retry schedule</text>
-<text class="dg-s" x="470" y="163.5">1s 2s 4s 8s 16s</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M400.6,329.7 Q470.2,330.1 539.2,330.3 Q547.8,329.7 548.3,338.5 Q548.3,361.3 548.2,385.3 Q548.3,394 539.4,393.7 Q470.3,393.7 401.4,394.3 Q392,394 391.6,384.5 Q392.1,362 392.3,339.1 Q391.7,329.9 401.3,330 Z" fill="#fdf3e7" stroke="#8a4b12"/>
-<text class="dg-t" x="470" y="357.5">dead letter</text>
-<text class="dg-s" x="470" y="377.5">owner, alert</text>
-</g>
-<path class="dg-edge" d="M155,68 Q154.4,89.4 155.3,109.7"/>
-<path class="dg-edge dg-head" d="M155,110 L150.9,101.4"/>
-<path class="dg-edge dg-head" d="M155,110 L158.6,101.2"/>
-<path class="dg-edge" d="M155,186 Q155.1,204.9 155.2,223.8"/>
-<path class="dg-edge dg-head" d="M155,224 L151.1,215.3"/>
-<path class="dg-edge dg-head" d="M155,224 L158.9,215.3"/>
-<path class="dg-edge" d="M296,256 Q343.7,259 392.4,261.7"/>
-<path class="dg-edge dg-head" d="M392,262 L383.1,265.3"/>
-<path class="dg-edge dg-head" d="M392,262 L383.6,257.6"/>
-<path class="dg-edge" d="M296,246 Q315.5,246.1 336.3,246 Q335.9,207.4 336.2,167.7 Q364.5,167.6 391.8,168.3"/>
-<path class="dg-edge dg-head" d="M392,168 L383.3,171.8"/>
-<path class="dg-edge dg-head" d="M392,168 L383.4,164"/>
-<path class="dg-edge" d="M392,130 Q343.9,130.4 295.7,130.3"/>
-<path class="dg-edge dg-head" d="M296,130 L304.7,126.2"/>
-<path class="dg-edge dg-head" d="M296,130 L304.6,133.9"/>
-<path class="dg-edge dg-fail dg-dash" d="M296,268 Q319.6,267.6 344,267.9 Q344.1,315.5 344.2,361.6 Q367.8,362.1 392,362.2"/>
-<path class="dg-edge dg-fail dg-dash dg-head" d="M392,362 L383.3,365.9"/>
-<path class="dg-edge dg-fail dg-dash dg-head" d="M392,362 L383.3,358.1"/>
-<circle cx="16" cy="12" r="11" fill="#1f5f4f"/><text x="16" y="16.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">1</text>
-<circle cx="16" cy="112" r="11" fill="#1f5f4f"/><text x="16" y="116.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">2</text>
-<circle cx="16" cy="226" r="11" fill="#1f5f4f"/><text x="16" y="230.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">3</text>
-<circle cx="394" cy="226" r="11" fill="#1f5f4f"/><text x="394" y="230.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">4</text>
-<circle cx="394" cy="112" r="11" fill="#1f5f4f"/><text x="394" y="116.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">5</text>
-<circle cx="394" cy="332" r="11" fill="#1f5f4f"/><text x="394" y="336.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">6</text>
-<rect x="163" y="83" width="181.4" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="167" y="94" style="text-anchor:start">one write, then publish</text>
-<rect x="163" y="197" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="167" y="208" style="text-anchor:start">claim a lease</text>
-<rect x="313.6" y="225" width="60.8" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="344" y="236">one txn</text>
-<rect x="310.9" y="195" width="38.2" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="330" y="206">nack</text>
-<rect x="302.3" y="111" width="83.4" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="344" y="122">re-enqueue</text>
-<rect x="283" y="307" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-fail-label" x="336" y="318">attempts used</text>
-<path class="dg-edge dg-ok" d="M14,410 L40,410"/>
-<text class="dg-label" x="46" y="414" style="text-anchor:start">work flows</text>
-<path class="dg-edge dg-fail dg-dash" d="M146,410 L172,410"/>
-<text class="dg-label" x="178" y="414" style="text-anchor:start">failure path</text>
-<text class="dg-cap" x="14" y="438" style="text-anchor:start">The retry is orange because it is the normal case, not the</text>
-<text class="dg-cap" x="14" y="459" style="text-anchor:start">exception: 3% of 25,000 jobs a second is 750 retries a second.</text>
-</svg><figcaption>The happy path is one column. The design is the two side exits: a retry that waits longer each time, and a dead letter that a person owns. Every number here is derived in the text.</figcaption></figure>
-<ol class="steps">
-  <li><strong>Enqueue.</strong> The producer writes the job with its own id, a partition key, a payload and an idempotency key. The write is durable before the API returns 201, so an accepted job cannot be lost by a broker restart.</li>
-  <li><strong>Partition and order.</strong> Jobs are placed on a partition by <code>partition_key</code>, and one consumer owns a partition at a time. That is the whole of the ordering guarantee: ordered within a key, parallel across keys.</li>
-  <li><strong>Claim a lease.</strong> A worker asks for up to 10 jobs and gets them with a 12-second lease. The broker increments the attempt counter at delivery, not when the handler finishes, because a handler that dies never gets to report anything.</li>
-  <li><strong>Execute, and extend if slow.</strong> The handler heartbeats every 3 s to push the lease out. If the process dies, the heartbeats stop and the lease expires on its own.</li>
-  <li><strong>Ack, or nack.</strong> Ack deletes the job. Nack records the error class and sets <code>next_visible_at</code> from the backoff schedule, which is how a retry becomes invisible for a while instead of hot-looping.</li>
-  <li><strong>Dead letter.</strong> After the last attempt the job moves to a dead-letter table with its attempt history, an error class, and an owner. It is replayable, and the replay path is a documented call rather than a script someone wrote at 3 a.m.</li>
-  <li><strong>Observe.</strong> Depth, oldest age, retry rate by type, dead-letter rate by error class, and lease-expiry rate. The last one is the only way to see duplicate work happening.</li>
+<figure class="diagram flow" id="flow-queue">
+<svg class="dg" viewBox="0 0 340 556.5" role="img" aria-label="A job queue: producer, partitioned queue, a worker holding a lease, the effects store and the broker that acks or nacks, with the retry returning to the queue and the dead letter branching off the broker" xmlns="http://www.w3.org/2000/svg">
+<g class="fl-node fn1"><rect x="4" y="10" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="12" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="15.6">1</text><text class="dg-t" x="98" y="36">producer</text><text class="dg-s" x="98" y="54">writes the job with its own id</text></g>
+<g class="fl-node fn2"><rect x="4" y="108" width="188" height="58" rx="4" fill="#f4f7f6" stroke="#1f5f4f"/><path d="M15,121 L15,153" stroke="#1f5f4f" stroke-width="1.6" opacity=".55"/><path d="M21,121 L21,153" stroke="#1f5f4f" stroke-width="1.6" opacity=".55"/><circle cx="17" cy="110" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="113.6">2</text><text class="dg-t" x="98" y="134">queue</text><text class="dg-s" x="98" y="152">partitioned, ordered per key</text></g>
+<g class="fl-node fn3"><rect x="4" y="206" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="208" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="211.6">3</text><text class="dg-t" x="98" y="232">worker</text><text class="dg-s" x="98" y="250">lease 12 s, heartbeat 3 s</text></g>
+<g class="fl-node fn4"><path d="M4,312 A94,8 0 0 1 192,312 L192,354 A94,8 0 0 1 4,354 Z" fill="#eef5f2" stroke="#1f5f4f"/><path d="M4,312 A94,8 0 0 0 192,312" fill="none" stroke="#1f5f4f"/><circle cx="17" cy="306" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="309.6">4</text><text class="dg-t" x="98" y="330">effects store</text><text class="dg-s" x="98" y="348">unique on the job id</text></g>
+<g class="fl-node fn5"><rect x="4" y="402" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="404" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="407.6">5</text><text class="dg-t" x="98" y="428">broker</text><text class="dg-s" x="98" y="446">ack deletes, nack delays</text></g>
+<path class="dg-edge" d="M98,68 L98,107"/><path class="dg-edge dg-head" d="M98,108 L93.6,99.4 M98,108 L102.4,99.4"/>
+<text class="dg-el" x="105" y="91.5">publish</text>
+<circle class="fl-dot fe2" r="4" cx="0" cy="0" style="offset-path:path('M98,68 L98,108');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,166 L98,205"/><path class="dg-edge dg-head" d="M98,206 L93.6,197.4 M98,206 L102.4,197.4"/>
+<text class="dg-el" x="105" y="189.5">claim</text>
+<circle class="fl-dot fe3" r="4" cx="0" cy="0" style="offset-path:path('M98,166 L98,206');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,264 L98,303"/><path class="dg-edge dg-head" d="M98,304 L93.6,295.4 M98,304 L102.4,295.4"/>
+<text class="dg-el" x="105" y="287.5">one INSERT</text>
+<circle class="fl-dot fe4" r="4" cx="0" cy="0" style="offset-path:path('M98,264 L98,304');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,362 L98,401"/><path class="dg-edge dg-head" d="M98,402 L93.6,393.4 M98,402 L102.4,393.4"/>
+<text class="dg-el" x="105" y="385.5">ack</text>
+<circle class="fl-dot fe5" r="4" cx="0" cy="0" style="offset-path:path('M98,362 L98,402');offset-rotate:0deg"/>
+<path class="dg-edge dg-dash" stroke="#8a4b12" d="M192,431 L207,431"/><path d="M208,431 L199.4,426.6 M208,431 L199.4,435.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<circle class="fl-fdot fx1" r="4" cx="0" cy="0" style="offset-path:path('M192,431 L207,431');offset-rotate:0deg"/>
+<g class="fl-node fb1"><rect x="208" y="401.5" width="128" height="59" rx="6" fill="#fdf3e7" stroke="#8a4b12"/><circle cx="223" cy="401.5" r="9.5" fill="#8a4b12"/><text class="dg-badge" x="223" y="405.1">5a</text><text class="dg-wb" x="216" y="427.5">backoff 2 s 4 s 8 s</text><text class="dg-wb" x="216" y="442.5">next_visible_at set</text><text class="dg-wb" x="216" y="457.5">attempt already counted</text></g>
+<path class="dg-edge" stroke="#8a4b12" stroke-dasharray="4 4" d="M208,431 L200,431 L200,137 L193,137"/><path d="M192,137 L200.6,132.6 M192,137 L200.6,141.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<circle class="fl-fdot fr1" r="3.5" cx="0" cy="0" style="offset-path:path('M208,431 L200,431 L200,137 L193,137');offset-rotate:0deg"/>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M192,431 L207,496.5"/><path d="M208,496.5 L199.4,492.1 M208,496.5 L199.4,500.9" fill="none" stroke="#b3423a" stroke-width="1.6"/>
+<circle class="fl-fdot fx2" r="4" cx="0" cy="0" style="offset-path:path('M192,431 L207,496.5');offset-rotate:0deg"/>
+<g class="fl-node fb2"><rect x="208" y="474.5" width="128" height="44" rx="6" fill="#fdf1f0" stroke="#b3423a"/><circle cx="223" cy="474.5" r="9.5" fill="#b3423a"/><text class="dg-badge" x="223" y="478.1">5b</text><text class="dg-fb" x="216" y="500.5">attempts used up</text><text class="dg-fb" x="216" y="515.5">dead letter, one owner</text></g>
+<path class="dg-edge" d="M6,544.5 L26,544.5"/><text class="dg-legend" x="32" y="548.5">the flow, in order</text>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M134,544.5 L154,544.5"/><text class="dg-legend" x="160" y="548.5">where it fails</text>
+</svg>
+<figcaption>The happy path is one column: publish, claim, write the effect, ack. The two branches on the right are the normal retry, which comes back to the queue, and the dead letter, which does not.</figcaption></figure>
+<ol class="steps fl-list">
+  <li><span class="fl-k">1</span><span><strong>The producer picks the id.</strong> A producer retry then cannot create a second job, and the write is durable before the API returns 201.</span></li>
+  <li><span class="fl-k">2</span><span><strong>Ordered within a key, parallel across keys.</strong> One consumer owns a partition at a time, so jobs for the same video stay in order and jobs for different videos never wait on each other.</span></li>
+  <li><span class="fl-k">3</span><span><strong>A claim is a lease, not a lock.</strong> The attempt counter goes up at delivery, because a worker that dies never gets to report anything.</span></li>
+  <li><span class="fl-k">4</span><span><strong>The effect is guarded by the job id.</strong> That unique key is what turns at-least-once delivery into an effect that happens once.</span></li>
+  <li><span class="fl-k">5</span><span><strong>Ack deletes, nack reschedules.</strong> Nack returns when the job becomes visible again, computed from the attempt number, so the backoff belongs to the queue and not to every handler.</span></li>
+  <li><span class="fl-k is-warn">5a</span><span><strong>Retry.</strong> The job goes invisible for a growing delay with jitter and comes back to the same partition, the same job with one more attempt on it rather than a copy.</span></li>
+  <li><span class="fl-k is-fail">5b</span><span><strong>Dead letter.</strong> After the last attempt the job leaves the queue with its attempt history and an error class, and one person owns the group of them.</span></li>
 </ol>
+
 
 <h2>6. Deep dive one: making the effect exactly-once</h2>
 <p>The queue cannot be exactly-once, so the handler has to be. The pattern has three parts and the order matters.</p>
@@ -427,6 +483,105 @@ what sleeping inside the handler would cost
   <p class="eyebrow">60 seconds</p>
   <p>At-least-once delivery, because a worker can die between doing the work and acking it, so the handler makes the effect exactly-once with a key that is the job id, chosen by the producer. Little's law sizes the fleet: 25,000 jobs a second at 3 seconds each is 75,000 in flight, which is 1,500 workers at 50 concurrent. A lease of three times the p99, a heartbeat at a quarter of the lease, and a fencing token so a resumed worker cannot overwrite a newer result. Retries are bounded, exponential with full jitter, and the delay lives in the queue rather than in the handler, because sleeping retries would hold a third of the fleet at a 3% failure rate. Then a dead letter with an owner, an alert and a replay command. The numbers I watch are oldest age per partition, retry rate by type, and lease-expiry rate, because that last one is the only visible sign of duplicate work.</p>
 </div>
+
+<h2>14. The code: a worker that leases, retries and fences</h2>
+<p>The interesting part of a queue is not the queue. It is the job in flight when the worker dies, and what that worker does when it wakes up again. This is the smallest broker that gets both right.</p>
+<figure class="code code-run"><figcaption>queue_worker.py &middot; python3, standard library only</figcaption><pre><code>"""A queue with leases, backoff and a dead letter. Run: python3 queue_worker.py"""
+import random
+
+
+class Broker:
+    def __init__(self, max_attempts=3, lease_s=12.0, base_backoff_s=2.0,
+                 jitter=random.Random(7)):
+        self.max_attempts, self.lease_s, self.base_backoff_s = (
+            max_attempts, lease_s, base_backoff_s)
+        self.jitter = jitter
+        self.jobs, self.effects, self.dead, self.clock = {}, set(), [], 0.0
+
+    def publish(self, job_id):
+        # The producer picks the id, so a producer retry is the same job.
+        self.jobs.setdefault(job_id, {"id": job_id, "attempts": 0,
+                                      "visible_at": 0.0, "lease": None})
+
+    def claim(self, worker):
+        for job in self.jobs.values():
+            if job["visible_at"] &gt; self.clock:
+                continue
+            if job["lease"] and job["lease"]["expires_at"] &gt; self.clock:
+                continue                  # someone alive still holds it
+            # The attempt is counted at delivery, not at failure: a worker that
+            # dies reports nothing, so the counter cannot live with the worker.
+            job["attempts"] += 1
+            lease = {"id": f'{job["id"]}:{job["attempts"]}', "worker": worker,
+                     "expires_at": self.clock + self.lease_s}
+            job["lease"] = lease
+            return job, lease["id"]
+        return None, None
+    def ack(self, job_id, lease_id):
+        job = self.jobs.get(job_id)
+        if not job or not job["lease"]:
+            return "gone"             # ack is idempotent, never an error
+        if job["lease"]["id"] != lease_id:
+            # A zombie whose lease already went to someone else. Its write must
+            # not land, and the lease id is what tells the two apart.
+            return "stale-lease"
+        if job["lease"]["expires_at"] &lt;= self.clock:
+            return "expired"                  # it may already have been redelivered
+        del self.jobs[job_id]
+        return "acked"
+    def nack(self, job_id, lease_id):
+        job = self.jobs.get(job_id)
+        if not job or job["lease"]["id"] != lease_id:
+            return "stale-lease"
+        job["lease"] = None
+        if job["attempts"] &gt;= self.max_attempts:
+            self.dead.append({"id": job_id, "attempts": job["attempts"]})
+            del self.jobs[job_id]
+            return "dead-letter"
+        # Backoff belongs to the queue: the job is invisible while it waits.
+        delay = self.base_backoff_s * 2 ** (job["attempts"] - 1)
+        delay += self.jitter.uniform(0, delay * 0.3)
+        job["visible_at"] = self.clock + delay
+        return f"retry in {delay:.1f}s"
+    def apply(self, job_id):
+        first = job_id not in self.effects
+        self.effects.add(job_id)
+        return "applied" if first else "already applied"
+
+
+def run():
+    b = Broker()
+    for jid in ("j_1", "j_2"):
+        b.publish(jid)
+    print(f"t={b.clock:4.1f}  published {sorted(b.jobs)}")
+    job, lease = b.claim("w-1")
+    print(f"t={b.clock:4.1f}  w-1 {job['id']} attempt {job['attempts']} -&gt; "
+          f"{b.apply(job['id'])}")
+    b.clock = 13.0                            # w-1 dies: no ack, no heartbeat
+    print(f"t={b.clock:4.1f}  w-1 gone; its lease expired on its own")
+    job, lease2 = b.claim("w-2")
+    print(f"t={b.clock:4.1f}  w-2 {job['id']} attempt {job['attempts']} -&gt; "
+          f"{b.apply(job['id'])}")
+    print(f"t={b.clock:4.1f}  w-1 acks late: {b.ack(job['id'], lease)}")
+    print(f"t={b.clock:4.1f}  w-2 acks: {b.ack(job['id'], lease2)}")
+    while b.jobs:                            # j_2 fails until out of attempts
+        job, lease = b.claim("w-2")
+        if not job:                           # nothing visible yet: wait for it
+            b.clock = min(j["visible_at"] for j in b.jobs.values())
+            continue
+        print(f"t={b.clock:4.1f}  {job['id']} attempt {job['attempts']} -&gt; "
+              f"{b.nack(job['id'], lease)}")
+    print(f"dead letters: {b.dead}")
+
+
+if __name__ == "__main__":
+    run()</code></pre></figure>
+<p class="walk"><code>claim</code> hands out a job only if it is visible and nobody alive holds a lease, and it increments the attempt at delivery rather than at failure, because a worker that dies reports nothing. <code>ack</code> compares the lease id it was handed against the current one, so a zombie whose lease already went to another worker is told <code>stale-lease</code> instead of deleting work that is no longer its own; that comparison is the fencing token. <code>nack</code> puts the job back with an exponential delay plus jitter, and once the attempts are gone it moves the job to the dead letter. The effect store is a set keyed by job id, which is what makes the second attempt harmless: the demo shows the redelivered job reporting <code>already applied</code>, the late ack being refused, and a second job walking 2 s, 4 s, then the dead letter.</p>
+<p><strong>Complexity.</strong> O(1) per claim, ack and nack, with an O(jobs) scan inside <code>claim</code> that a real broker replaces with a per-partition index. Space is O(jobs) plus O(effects), and the effects set is the one that has to be durable and trimmed by age.</p>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="17" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-ratelimit.html"><span>Previous</span>16. Design a rate limiter</a><a class="next" href="d-shortener.html"><span>Next</span>18. Design a URL shortener</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

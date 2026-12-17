@@ -6,6 +6,110 @@
 <title>Design a news feed</title>
 <link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
+<style id="flow-css">
+/* ---- Numbered flow diagrams ------------------------------------------------
+   A service is a rounded box. A table is a cylinder, a queue is a box with
+   partition marks, a cache is a dashed box, an object store is a dog-eared
+   page, a third party is a slanted box. Read it as a numbered diagram: with
+   scripts off, with reduced motion, and in print every node and arrow is at
+   full strength and nothing moves. */
+figure.flow { padding: .55rem .4rem .15rem; }
+figure.flow svg.dg { max-width: 26rem; min-width: 0; }
+figure.flow .fl-node rect, figure.flow .fl-node path { stroke-width: 1.5; }
+figure.flow .dg-t { font-size: 12.5px; font-weight: 650; fill: var(--ink); text-anchor: middle; }
+figure.flow .dg-s { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+figure.flow .dg-el { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.flow .dg-fb { font-size: 10.5px; fill: #8f2f28; text-anchor: start; }
+figure.flow .dg-wb { font-size: 10.5px; fill: #6d3a0c; text-anchor: start; }
+figure.flow .dg-badge { font-size: 10.5px; font-weight: 700; fill: #fff; text-anchor: middle; }
+figure.flow .dg-legend { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.flow .dg-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+figure.flow .dg-dash { stroke-dasharray: 5 4; }
+/* The travelling dot only exists while the figure is moving. Static, printed
+   and reduced-motion readers get the arrows and the numbers, no bullets. */
+figure.flow .fl-dot, figure.flow .fl-fdot { display: none; fill: var(--accent); }
+figure.flow .fl-fdot { fill: #b3423a; }
+.js figure.flow svg.is-lit .fl-dot, .js figure.flow svg.is-lit .fl-fdot { display: inline; }
+figure.flow .fl-node { opacity: 1; }
+
+/* The list under the figure carries the same numbers as the badges. */
+.fl-list { list-style: none; padding-left: 0; margin: .9rem 0 1.3rem; }
+.fl-list li { display: grid; grid-template-columns: 2.1rem 1fr; gap: 0 .55rem;
+  margin: .6rem 0; align-items: start; }
+.fl-k { font: 700 .8rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent); }
+.fl-k.is-fail { color: #b3423a; }
+.fl-k.is-warn { color: var(--warn); }
+
+/* Code keeps its exact shape: Python indentation is the code. On a phone the
+   block scrolls sideways, so the type drops a little to leave less to scroll. */
+@media (max-width: 640px) {
+  figure.code.code-run pre { font-size: .76rem; }
+  /* A fade at the right edge says the block continues, instead of looking cut. */
+  figure.code.code-run { position: relative; }
+  figure.code.code-run::after {
+    content: ""; position: absolute; right: 1px; top: 1.75rem; bottom: 1px;
+    width: 1.6rem; pointer-events: none; border-radius: 0 0 8px 0;
+    background: linear-gradient(to right, rgba(244,246,248,0), rgba(244,246,248,.96));
+  }
+}
+
+.walk { border-left: 3px solid #cfe2da; padding: .1rem 0 .1rem .9rem; margin: 1rem 0; }
+
+@media (max-width: 640px) {
+  figure.flow { overflow: visible; }
+  figure.flow svg.dg { min-width: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  figure.flow .fl-node { opacity: 1 !important; }
+  .js figure.flow svg.is-lit .fl-dot, .js figure.flow svg.is-lit .fl-fdot { display: none; }
+}
+@media print {
+  figure.flow .fl-dot, figure.flow .fl-fdot { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+.js figure.flow svg.is-lit .fn1{animation:fn1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn2{animation:fn2 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn3{animation:fn3 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn4{animation:fn4 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn5{animation:fn5 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn6{animation:fn6 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn7{animation:fn7 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn8{animation:fn8 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe2{animation:fe2 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe3{animation:fe3 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe4{animation:fe4 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe5{animation:fe5 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe6{animation:fe6 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe7{animation:fe7 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe8{animation:fe8 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fx1{animation:fx1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fb1{animation:fb1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fr1{animation:fr1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fx2{animation:fx2 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fb2{animation:fb2 12.5s linear infinite both}
+}
+@keyframes fn1{0%{opacity:.34}1.2%{opacity:.34}3.2%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn2{0%{opacity:.34}9.64%{opacity:.34}11.64%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn3{0%{opacity:.34}18.07%{opacity:.34}20.07%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn4{0%{opacity:.34}26.51%{opacity:.34}28.51%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn5{0%{opacity:.34}34.94%{opacity:.34}36.94%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn6{0%{opacity:.34}43.37%{opacity:.34}45.37%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn7{0%{opacity:.34}51.81%{opacity:.34}53.81%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn8{0%{opacity:.34}60.24%{opacity:.34}62.24%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fe2{0%{opacity:0;offset-distance:0%}5.22%{opacity:0;offset-distance:0%}6.72%{opacity:1;offset-distance:8%}9.16%{opacity:1;offset-distance:100%}10.66%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe3{0%{opacity:0;offset-distance:0%}13.65%{opacity:0;offset-distance:0%}15.15%{opacity:1;offset-distance:8%}17.59%{opacity:1;offset-distance:100%}19.09%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe4{0%{opacity:0;offset-distance:0%}22.09%{opacity:0;offset-distance:0%}23.59%{opacity:1;offset-distance:8%}26.02%{opacity:1;offset-distance:100%}27.52%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe5{0%{opacity:0;offset-distance:0%}30.52%{opacity:0;offset-distance:0%}32.019999999999996%{opacity:1;offset-distance:8%}34.46%{opacity:1;offset-distance:100%}35.96%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe6{0%{opacity:0;offset-distance:0%}38.96%{opacity:0;offset-distance:0%}40.46%{opacity:1;offset-distance:8%}42.89%{opacity:1;offset-distance:100%}44.39%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe7{0%{opacity:0;offset-distance:0%}47.39%{opacity:0;offset-distance:0%}48.89%{opacity:1;offset-distance:8%}51.33%{opacity:1;offset-distance:100%}52.83%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe8{0%{opacity:0;offset-distance:0%}55.82%{opacity:0;offset-distance:0%}57.32%{opacity:1;offset-distance:8%}59.76%{opacity:1;offset-distance:100%}61.26%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fx1{0%{opacity:0;offset-distance:0%}70.68%{opacity:0;offset-distance:0%}71.88000000000001%{opacity:1;offset-distance:6%}74.7%{opacity:1;offset-distance:100%}75.9%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fb1{0%{opacity:.45}73.49%{opacity:.45}75.49%{opacity:1}97%{opacity:1}100%{opacity:.45}}
+@keyframes fr1{0%{opacity:0;offset-distance:0%}75.1%{opacity:0;offset-distance:0%}76.3%{opacity:1;offset-distance:8%}79.92%{opacity:1;offset-distance:100%}81.12%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fx2{0%{opacity:0;offset-distance:0%}80.72%{opacity:0;offset-distance:0%}81.92%{opacity:1;offset-distance:6%}84.74%{opacity:1;offset-distance:100%}85.94%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fb2{0%{opacity:.45}83.53%{opacity:.45}85.53%{opacity:1}97%{opacity:1}100%{opacity:.45}}
+</style>
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
@@ -16,7 +120,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1132 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1146 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,7 +140,7 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 19 of 83 &middot; 20 min</p><p class="cando"><strong>You should be able to</strong> choose a fan-out strategy and say what breaks for the celebrity account.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 19 of 83 &middot; 23 min</p><p class="cando"><strong>You should be able to</strong> choose a fan-out strategy and say what breaks for the celebrity account.</p></div>
 <h1>Design a news feed</h1>
 <p class="lede">A feed is a fan-out problem wearing a product costume. One post has to reach many readers, and the whole design is a choice about when you pay for that: at write time, at read time, or some of each. The interview is about where you draw that line, and whether the line came from arithmetic or from memory.</p>
 
@@ -96,71 +200,62 @@ GET /v1/feed?pull=1     -> 200    # explicit refresh, used by pull-to-refresh</c
 <p>The cursor is the interesting part. It encodes <code>(created_at, post_id)</code> of the last item returned, not an offset, so a page boundary stays put when twenty new posts arrive while the reader is scrolling. Offset pagination over a list that prepends is the bug that makes users see the same post twice.</p>
 
 <h2>5. The high-level design, in order</h2>
-<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 512" role="img" aria-label="Fan-out on write, with the celebrity branch" xmlns="http://www.w3.org/2000/svg">
-<g class="dg-node">
-<path class="dg-box" d="M23.1,10.2 Q280.5,10.8 537.2,10.3 Q545.6,10 546.4,19.1 Q546.3,35.3 546,52.7 Q546,62 536.5,61.7 Q279.6,62.7 23.3,61.7 Q14.2,61.8 14.1,52.6 Q13.6,36.7 13.8,18.7 Q14.4,10.2 22.8,10.4 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="280" y="31.5">author posts</text>
-<text class="dg-s" x="280" y="51.5">10 million posts a day, 350/s at peak</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M23,92.1 Q138.5,92.8 255.2,92.4 Q264.3,91.9 263.9,100.7 Q263.7,124.2 263.8,149.1 Q263.6,158.1 254.8,157.8 Q139.6,158 22.8,158 Q14.2,157.7 14.4,148.5 Q14.2,125.6 13.6,101.3 Q13.9,92 22.5,91.6 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="139" y="120.5">post store</text>
-<text class="dg-s" x="139" y="140.5">durable before fan-out</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M304.7,92.4 Q420.5,92.5 537.4,92.4 Q545.9,91.9 546,101.3 Q545.7,125.4 546.2,149.4 Q545.6,158.3 536.6,157.8 Q421.2,158.8 304.8,158.4 Q296,157.9 295.9,148.7 Q295.7,124.4 296.2,101.5 Q295.7,91.7 305.5,92 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="421" y="120.5">follower list</text>
-<text class="dg-s" x="421" y="140.5">150 average, 50M at the tail</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M22.9,195.8 Q280.2,196.6 537,195.9 Q545.6,196.2 545.6,205 Q546.3,226.3 546.2,249.4 Q546.1,258.2 536.6,257.9 Q279.4,258.6 22.8,258 Q14.4,258.2 14.4,249 Q14,227.4 14,204.8 Q13.9,195.8 22.9,196.4 Z" fill="#eef5f2" stroke="#1f5f4f"/>
-<text class="dg-t" x="280" y="222.5">fan-out queue</text>
-<text class="dg-s" x="280" y="242.5">52,500 appends/s at peak</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M305.5,290.1 Q421,289.7 536.6,289.8 Q546.2,290.2 545.9,299.3 Q546.2,323.4 546.1,347.3 Q545.9,356.1 536.8,356 Q421.5,356.3 304.8,356.4 Q296.1,356 295.6,347 Q295.8,323.3 296,299.3 Q296.1,290.2 304.8,290.1 Z" fill="#fdf3e7" stroke="#8a4b12"/>
-<text class="dg-t" x="421" y="318.5">celebrity index</text>
-<text class="dg-s" x="421" y="338.5">above 1M: no copy</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M23.2,382.3 Q279.7,382.6 537.4,382.2 Q546.4,382.3 546,391 Q545.7,413.6 546.3,435 Q546.2,444.1 537.2,443.7 Q280.5,444.1 23.2,443.9 Q14.1,444.2 14.1,435.2 Q13.6,412.4 14,391.2 Q13.8,382.1 23.1,381.6 Z" fill="#eef5f2" stroke="#1f5f4f"/>
-<text class="dg-t" x="280" y="408.5">timeline store</text>
-<text class="dg-s" x="280" y="428.5">500 post ids a user, 4 KB packed</text>
-</g>
-<path class="dg-edge" d="M280,62 Q209.5,76.7 138.6,91.7"/>
-<path class="dg-edge dg-head" d="M139,92 L146.7,86.4"/>
-<path class="dg-edge dg-head" d="M139,92 L148.3,93.9"/>
-<path class="dg-edge" d="M280,62 Q350.3,76.6 420.8,91.6"/>
-<path class="dg-edge dg-head" d="M421,92 L411.7,93.9"/>
-<path class="dg-edge dg-head" d="M421,92 L413.3,86.4"/>
-<path class="dg-edge" d="M139,158 Q209.5,176.9 280.1,196.1"/>
-<path class="dg-edge dg-head" d="M280,196 L270.6,197.5"/>
-<path class="dg-edge dg-head" d="M280,196 L272.6,190"/>
-<path class="dg-edge" d="M421,158 Q350.2,177.5 279.6,195.9"/>
-<path class="dg-edge dg-head" d="M280,196 L287.4,190"/>
-<path class="dg-edge dg-head" d="M280,196 L289.4,197.5"/>
-<path class="dg-edge" d="M280,258 Q279.7,319.9 279.7,382.3"/>
-<path class="dg-edge dg-head" d="M280,382 L276.1,373.3"/>
-<path class="dg-edge dg-head" d="M280,382 L283.8,373.3"/>
-<path class="dg-edge dg-fail dg-dash" d="M421,258 Q420.8,273.4 421.1,289.7"/>
-<path class="dg-edge dg-fail dg-dash dg-head" d="M421,290 L417,281.4"/>
-<path class="dg-edge dg-fail dg-dash dg-head" d="M421,290 L424.8,281.3"/>
-<rect x="146" y="171" width="75.9" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="150" y="182" style="text-anchor:start">one event</text>
-<rect x="428" y="171" width="90.9" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="432" y="182" style="text-anchor:start">pages of 1k</text>
-<rect x="146" y="319" width="121.1" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="150" y="330" style="text-anchor:start">one append each</text>
-<rect x="330.6" y="267" width="83.4" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-fail-label" x="410" y="278" style="text-anchor:end">if over 1M</text>
-<text class="dg-cap" x="14" y="468" style="text-anchor:start">A post is durable before a single timeline is touched, so a</text>
-<text class="dg-cap" x="14" y="489" style="text-anchor:start">fan-out failure delays delivery and never loses the post.</text>
-</svg><figcaption>The write path. One post becomes one timeline entry per follower, which is cheap for an ordinary account and impossible for an account with fifty million.</figcaption></figure>
-<ol class="steps">
-  <li><strong>Write the post first.</strong> The post row is durable before any fan-out happens, so a failure in fan-out delays delivery and never loses the post. The post id is the thing every later step refers to.</li>
-  <li><strong>Publish a fan-out event.</strong> The event carries the post id and the author id, not the follower list, because the follower list is large and changes.</li>
-  <li><strong>Decide by follower count.</strong> Below the threshold, a fan-out job pages through the follower list and appends the post id to each timeline. Above it, the post goes into the celebrity index and nobody's timeline is touched.</li>
-  <li><strong>Append idempotently.</strong> The timeline append is a set-like operation, so a retried job appends the same id twice and the reader never sees a duplicate, because the merge de-duplicates by post id.</li>
-  <li><strong>Cap the timeline.</strong> Each timeline keeps the last 500 ids. Beyond that, the entry is dropped and the older content comes from the author's own list at read time, which is what keeps memory bounded.</li>
-  <li><strong>Read: fetch, merge, filter.</strong> Take 500 ids from the timeline, merge the recent posts of the accounts above the threshold that this user follows, and drop anything muted, blocked or deleted.</li>
-  <li><strong>Read: hydrate, rank, paginate.</strong> One multiget for the candidate posts, rank or sort them, cut to a page, and return a cursor built from the last item's position.</li>
+<figure class="diagram flow" id="flow-feed">
+<svg class="dg" viewBox="0 0 340 792" role="img" aria-label="A news feed: the author publishes, the post service writes to the posts table, the fan-out worker reads the social graph and writes one timeline row per follower, with the celebrity branch skipping the push and rejoining at read time" xmlns="http://www.w3.org/2000/svg">
+<g class="fl-node fn1"><rect x="4" y="10" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="12" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="15.6">1</text><text class="dg-t" x="98" y="36">author</text><text class="dg-s" x="98" y="54">publishes one post</text></g>
+<g class="fl-node fn2"><rect x="4" y="108" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="110" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="113.6">2</text><text class="dg-t" x="98" y="134">post service</text><text class="dg-s" x="98" y="152">validate, store, emit</text></g>
+<g class="fl-node fn3"><path d="M4,214 A94,8 0 0 1 192,214 L192,256 A94,8 0 0 1 4,256 Z" fill="#eef5f2" stroke="#1f5f4f"/><path d="M4,214 A94,8 0 0 0 192,214" fill="none" stroke="#1f5f4f"/><circle cx="17" cy="208" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="211.6">3</text><text class="dg-t" x="98" y="232">posts</text><text class="dg-s" x="98" y="250">the source of truth</text></g>
+<g class="fl-node fn4"><rect x="4" y="304" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="306" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="309.6">4</text><text class="dg-t" x="98" y="330">fan-out worker</text><text class="dg-s" x="98" y="348">reads the follower list</text></g>
+<g class="fl-node fn5"><path d="M4,410 A94,8 0 0 1 192,410 L192,452 A94,8 0 0 1 4,452 Z" fill="#eef5f2" stroke="#1f5f4f"/><path d="M4,410 A94,8 0 0 0 192,410" fill="none" stroke="#1f5f4f"/><circle cx="17" cy="404" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="407.6">5</text><text class="dg-t" x="98" y="428">social graph</text><text class="dg-s" x="98" y="446">followers, paged</text></g>
+<g class="fl-node fn6"><path d="M4,508 A94,8 0 0 1 192,508 L192,550 A94,8 0 0 1 4,550 Z" fill="#eef5f2" stroke="#1f5f4f"/><path d="M4,508 A94,8 0 0 0 192,508" fill="none" stroke="#1f5f4f"/><circle cx="17" cy="502" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="505.6">6</text><text class="dg-t" x="98" y="526">timeline store</text><text class="dg-s" x="98" y="544">one row per follower</text></g>
+<g class="fl-node fn7"><rect x="4" y="598" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="600" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="603.6">7</text><text class="dg-t" x="98" y="624">feed read</text><text class="dg-s" x="98" y="642">merge, rank, page</text></g>
+<g class="fl-node fn8"><rect x="4" y="696" width="188" height="58" rx="7" fill="#f7fbf9" stroke="#1f5f4f" stroke-dasharray="6 4"/><circle cx="17" cy="698" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="701.6">8</text><text class="dg-t" x="98" y="722">timeline cache</text><text class="dg-s" x="98" y="740">ids only, 60 s</text></g>
+<path class="dg-edge" d="M98,68 L98,107"/><path class="dg-edge dg-head" d="M98,108 L93.6,99.4 M98,108 L102.4,99.4"/>
+<text class="dg-el" x="105" y="91.5">POST</text>
+<circle class="fl-dot fe2" r="4" cx="0" cy="0" style="offset-path:path('M98,68 L98,108');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,166 L98,205"/><path class="dg-edge dg-head" d="M98,206 L93.6,197.4 M98,206 L102.4,197.4"/>
+<text class="dg-el" x="105" y="189.5">one row</text>
+<circle class="fl-dot fe3" r="4" cx="0" cy="0" style="offset-path:path('M98,166 L98,206');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,264 L98,303"/><path class="dg-edge dg-head" d="M98,304 L93.6,295.4 M98,304 L102.4,295.4"/>
+<text class="dg-el" x="105" y="287.5">event</text>
+<circle class="fl-dot fe4" r="4" cx="0" cy="0" style="offset-path:path('M98,264 L98,304');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,362 L98,401"/><path class="dg-edge dg-head" d="M98,402 L93.6,393.4 M98,402 L102.4,393.4"/>
+<text class="dg-el" x="105" y="385.5">read</text>
+<circle class="fl-dot fe5" r="4" cx="0" cy="0" style="offset-path:path('M98,362 L98,402');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,460 L98,499"/><path class="dg-edge dg-head" d="M98,500 L93.6,491.4 M98,500 L102.4,491.4"/>
+<text class="dg-el" x="105" y="483.5">fan-out</text>
+<circle class="fl-dot fe6" r="4" cx="0" cy="0" style="offset-path:path('M98,460 L98,500');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,558 L98,597"/><path class="dg-edge dg-head" d="M98,598 L93.6,589.4 M98,598 L102.4,589.4"/>
+<text class="dg-el" x="105" y="581.5">opens the app</text>
+<circle class="fl-dot fe7" r="4" cx="0" cy="0" style="offset-path:path('M98,558 L98,598');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,656 L98,695"/><path class="dg-edge dg-head" d="M98,696 L93.6,687.4 M98,696 L102.4,687.4"/>
+<text class="dg-el" x="105" y="679.5">one page</text>
+<circle class="fl-dot fe8" r="4" cx="0" cy="0" style="offset-path:path('M98,656 L98,696');offset-rotate:0deg"/>
+<path class="dg-edge dg-dash" stroke="#8a4b12" d="M192,431 L207,431"/><path d="M208,431 L199.4,426.6 M208,431 L199.4,435.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<circle class="fl-fdot fx1" r="4" cx="0" cy="0" style="offset-path:path('M192,431 L207,431');offset-rotate:0deg"/>
+<g class="fl-node fb1"><rect x="208" y="409" width="128" height="44" rx="6" fill="#fdf3e7" stroke="#8a4b12"/><circle cx="223" cy="409" r="9.5" fill="#8a4b12"/><text class="dg-badge" x="223" y="412.6">5a</text><text class="dg-wb" x="216" y="435">skip the push</text><text class="dg-wb" x="216" y="450">merge at read time</text></g>
+<path class="dg-edge" stroke="#8a4b12" stroke-dasharray="4 4" d="M208,431 L200,431 L200,627 L193,627"/><path d="M192,627 L200.6,622.6 M192,627 L200.6,631.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<circle class="fl-fdot fr1" r="3.5" cx="0" cy="0" style="offset-path:path('M208,431 L200,431 L200,627 L193,627');offset-rotate:0deg"/>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M192,529 L207,529"/><path d="M208,529 L199.4,524.6 M208,529 L199.4,533.4" fill="none" stroke="#b3423a" stroke-width="1.6"/>
+<circle class="fl-fdot fx2" r="4" cx="0" cy="0" style="offset-path:path('M192,529 L207,529');offset-rotate:0deg"/>
+<g class="fl-node fb2"><rect x="208" y="507" width="128" height="44" rx="6" fill="#fdf1f0" stroke="#b3423a"/><circle cx="223" cy="507" r="9.5" fill="#b3423a"/><text class="dg-badge" x="223" y="510.6">6a</text><text class="dg-fb" x="216" y="533">missing for some readers</text><text class="dg-fb" x="216" y="548">repair replays posts</text></g>
+<path class="dg-edge" d="M6,780 L26,780"/><text class="dg-legend" x="32" y="784">the flow, in order</text>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M134,780 L154,780"/><text class="dg-legend" x="160" y="784">where it fails</text>
+</svg>
+<figcaption>Fan-out on write for almost everyone, pull for the few accounts whose follower count makes the push unaffordable. The amber branch leaves the fan-out and rejoins at the read, and that rejoin is the cost the reader pays instead of the writer.</figcaption></figure>
+<ol class="steps fl-list">
+  <li><span class="fl-k">1</span><span><strong>One post by one person.</strong> The cost of getting it to readers is decided by the author's follower count, not by the post.</span></li>
+  <li><span class="fl-k">2</span><span><strong>The post is stored before it is fanned out.</strong> The row is the source of truth. Every timeline is a copy that can be rebuilt from it.</span></li>
+  <li><span class="fl-k">3</span><span><strong>One row per post.</strong> Cheap to write, and the thing a repair job replays when a timeline turns out to be missing something.</span></li>
+  <li><span class="fl-k">4</span><span><strong>Fan-out reads the graph once.</strong> The worker pages the follower list and writes a row per follower, which is the cost the threshold exists to bound.</span></li>
+  <li><span class="fl-k">5</span><span><strong>The graph decides the strategy.</strong> Under the threshold, push. Over it, the same post would mean a million writes for one publish.</span></li>
+  <li><span class="fl-k is-warn">5a</span><span><strong>The celebrity branch.</strong> The post is stored once and flagged. The reader merges it in, which costs a little on every read and saves a million writes on the publish.</span></li>
+  <li><span class="fl-k">6</span><span><strong>The timeline is precomputed.</strong> A read is then one range scan of ids, not a join across everyone the reader follows.</span></li>
+  <li><span class="fl-k is-fail">6a</span><span><strong>A failed fan-out is silent.</strong> Nobody gets an error, the post is simply absent for some readers, so a repair job replays from the posts table and the alert sits on the fan-out lag.</span></li>
+  <li><span class="fl-k">7</span><span><strong>The read merges two sources.</strong> The precomputed timeline plus the flagged authors, deduplicated and ranked, because an edit can leave two copies of the same post.</span></li>
+  <li><span class="fl-k">8</span><span><strong>Ids are cached, not documents.</strong> A page of ids is small, survives an edit to a post body, and costs one fetch per document that is actually rendered.</span></li>
 </ol>
+
 
 <h2>6. Deep dive one: the fan-out decision, derived</h2>
 <figure class="diagram wide"><svg class="dg" viewBox="0 0 560 576" role="img" aria-label="Three ways to get a post to a reader" xmlns="http://www.w3.org/2000/svg">
@@ -447,6 +542,87 @@ delete sweep, and why it cannot be the mechanism
   <p class="eyebrow">60 seconds</p>
   <p>A feed is a fan-out decision. Fan-out on write copies a post id into every follower's timeline, so reads are one lookup and writes are amplified by follower count: 350 posts a second at 150 followers each is 52,500 appends a second, which is comfortable. The tail breaks it, because one post to 50 million followers takes 14 minutes at 60,000 appends a second against a 30 second freshness target, so above a million followers the post is not copied and readers merge it from a celebrity index. The threshold comes from that arithmetic, not from a blog post. Timelines are packed lists of ids, not sorted sets, because deletes are filtered at read time and packing costs an eighth of the memory. Deletes are a read-time filter against a deleted set, because a sweep of 100 billion entries takes eleven days. Pagination is a cursor on position, and every timeline holds ids and never content.</p>
 </div>
+
+<h2>14. The code: fan-out with the celebrity branch</h2>
+<p>One publish, two strategies, chosen by a number. Under the threshold the post is copied into every follower's timeline; over it the post is stored once and merged in when the reader opens the app.</p>
+<figure class="code code-run"><figcaption>feed.py &middot; python3, standard library only</figcaption><pre><code>"""Fan-out on write, and the celebrity branch that skips it."""
+from collections import defaultdict
+
+PUSH_LIMIT = 1000
+
+
+class Feed:
+    def __init__(self, push_limit=PUSH_LIMIT):
+        self.push_limit = push_limit
+        self.followers = defaultdict(set)   # author -&gt; followers
+        self.following = defaultdict(set)   # user -&gt; authors they follow
+        self.timelines = defaultdict(list)  # user -&gt; [(ts, post)] pushed at write
+        self.celeb_posts = defaultdict(list)  # author -&gt; [(ts, post)] pulled at read
+        self.timeline_writes = 0
+
+    def follow(self, user, author):
+        self.followers[author].add(user)
+        self.following[user].add(author)
+
+    def publish(self, author, post_id, ts):
+        fans = self.followers[author]
+        if len(fans) &gt; self.push_limit:
+            # Above the threshold the write cost is unbounded, so the post is
+            # stored once and merged into every reader's feed at read time.
+            self.celeb_posts[author].append((ts, post_id))
+            return "pull", 0
+        for user in fans:
+            self.timelines[user].append((ts, post_id))
+            self.timeline_writes += 1
+        return "push", len(fans)
+
+    def read(self, user, limit=20):
+        # The merge is the price of the pull branch: one list per celebrity
+        # the reader follows, never a scan of every post ever made.
+        candidates = list(self.timelines[user])
+        for author in self.following[user]:
+            candidates.extend(self.celeb_posts[author])
+        seen, out = set(), []
+        for ts, post_id in sorted(candidates, reverse=True):
+            if post_id in seen:          # an edit can leave two copies
+                continue
+            seen.add(post_id)
+            out.append(post_id)
+            if len(out) == limit:
+                break
+        return out
+
+
+def demo():
+    feed = Feed(push_limit=100)
+    for user in ("u1", "u2", "u3"):
+        feed.follow(user, "alice")
+    for n in range(5000):
+        feed.follow(f"c{n}", "celeb")
+
+    mode, writes = feed.publish("alice", "p_alice", ts=10)
+    print(f"alice (3 followers): {mode}, {writes} timeline writes")
+    mode, writes = feed.publish("celeb", "p_celeb", ts=11)
+    print(f"celeb (5,000 followers): {mode}, {writes} timeline writes")
+
+    print(f"\nu1 follows alice and celeb:")
+    feed.follow("u1", "celeb")
+    print(f"  feed: {feed.read('u1')}")
+    print(f"  rows in u1's stored timeline: {len(feed.timelines['u1'])}")
+    print(f"  total timeline writes: {feed.timeline_writes} "
+          f"(pushing to 5,000 would be 5,000)")
+    print(f"\nu2 follows alice only: {feed.read('u2')}")
+    print(f"new reader with an empty timeline: {feed.read('u9')}")
+
+
+if __name__ == "__main__":
+    demo()</code></pre></figure>
+<p class="walk"><code>publish</code> compares the follower count to the push limit. Below it, one append per follower and the write cost is the follower count; above it, one append to the author's own list and the read cost becomes the number of flagged authors the reader follows. <code>read</code> merges the stored timeline with those flagged lists, sorts by time and drops duplicates, because an edit that lands twice would otherwise render twice. The demo publishes for a three-follower account and for a five-thousand-follower account and prints what each publish cost: three writes against zero. The reader who follows both gets both posts from one merge, the reader who follows only the normal account gets one, and the reader who follows nobody gets an empty feed rather than an error.</p>
+<p><strong>Complexity.</strong> Publish is O(followers) under the threshold and O(1) over it. Read is O(k log k) for k candidates, where k is the page size plus the flagged posts of everyone the reader follows, which is why the number of celebrities one reader follows has to stay small.</p>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="19" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-shortener.html"><span>Previous</span>18. Design a URL shortener</a><a class="next" href="d-uploads.html"><span>Next</span>20. Design a file upload and processing pipeline</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

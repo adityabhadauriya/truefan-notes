@@ -6,6 +6,110 @@
 <title>Design a URL shortener</title>
 <link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
+<style id="flow-css">
+/* ---- Numbered flow diagrams ------------------------------------------------
+   A service is a rounded box. A table is a cylinder, a queue is a box with
+   partition marks, a cache is a dashed box, an object store is a dog-eared
+   page, a third party is a slanted box. Read it as a numbered diagram: with
+   scripts off, with reduced motion, and in print every node and arrow is at
+   full strength and nothing moves. */
+figure.flow { padding: .55rem .4rem .15rem; }
+figure.flow svg.dg { max-width: 26rem; min-width: 0; }
+figure.flow .fl-node rect, figure.flow .fl-node path { stroke-width: 1.5; }
+figure.flow .dg-t { font-size: 12.5px; font-weight: 650; fill: var(--ink); text-anchor: middle; }
+figure.flow .dg-s { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+figure.flow .dg-el { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.flow .dg-fb { font-size: 10.5px; fill: #8f2f28; text-anchor: start; }
+figure.flow .dg-wb { font-size: 10.5px; fill: #6d3a0c; text-anchor: start; }
+figure.flow .dg-badge { font-size: 10.5px; font-weight: 700; fill: #fff; text-anchor: middle; }
+figure.flow .dg-legend { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.flow .dg-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+figure.flow .dg-dash { stroke-dasharray: 5 4; }
+/* The travelling dot only exists while the figure is moving. Static, printed
+   and reduced-motion readers get the arrows and the numbers, no bullets. */
+figure.flow .fl-dot, figure.flow .fl-fdot { display: none; fill: var(--accent); }
+figure.flow .fl-fdot { fill: #b3423a; }
+.js figure.flow svg.is-lit .fl-dot, .js figure.flow svg.is-lit .fl-fdot { display: inline; }
+figure.flow .fl-node { opacity: 1; }
+
+/* The list under the figure carries the same numbers as the badges. */
+.fl-list { list-style: none; padding-left: 0; margin: .9rem 0 1.3rem; }
+.fl-list li { display: grid; grid-template-columns: 2.1rem 1fr; gap: 0 .55rem;
+  margin: .6rem 0; align-items: start; }
+.fl-k { font: 700 .8rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent); }
+.fl-k.is-fail { color: #b3423a; }
+.fl-k.is-warn { color: var(--warn); }
+
+/* Code keeps its exact shape: Python indentation is the code. On a phone the
+   block scrolls sideways, so the type drops a little to leave less to scroll. */
+@media (max-width: 640px) {
+  figure.code.code-run pre { font-size: .76rem; }
+  /* A fade at the right edge says the block continues, instead of looking cut. */
+  figure.code.code-run { position: relative; }
+  figure.code.code-run::after {
+    content: ""; position: absolute; right: 1px; top: 1.75rem; bottom: 1px;
+    width: 1.6rem; pointer-events: none; border-radius: 0 0 8px 0;
+    background: linear-gradient(to right, rgba(244,246,248,0), rgba(244,246,248,.96));
+  }
+}
+
+.walk { border-left: 3px solid #cfe2da; padding: .1rem 0 .1rem .9rem; margin: 1rem 0; }
+
+@media (max-width: 640px) {
+  figure.flow { overflow: visible; }
+  figure.flow svg.dg { min-width: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  figure.flow .fl-node { opacity: 1 !important; }
+  .js figure.flow svg.is-lit .fl-dot, .js figure.flow svg.is-lit .fl-fdot { display: none; }
+}
+@media print {
+  figure.flow .fl-dot, figure.flow .fl-fdot { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+.js figure.flow svg.is-lit .fn1{animation:fn1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn2{animation:fn2 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn3{animation:fn3 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn4{animation:fn4 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn5{animation:fn5 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn6{animation:fn6 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn7{animation:fn7 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fn8{animation:fn8 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe2{animation:fe2 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe3{animation:fe3 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe4{animation:fe4 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe5{animation:fe5 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe6{animation:fe6 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe7{animation:fe7 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fe8{animation:fe8 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fx1{animation:fx1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fb1{animation:fb1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fr1{animation:fr1 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fx2{animation:fx2 12.5s linear infinite both}
+.js figure.flow svg.is-lit .fb2{animation:fb2 12.5s linear infinite both}
+}
+@keyframes fn1{0%{opacity:.34}1.2%{opacity:.34}3.2%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn2{0%{opacity:.34}9.64%{opacity:.34}11.64%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn3{0%{opacity:.34}18.07%{opacity:.34}20.07%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn4{0%{opacity:.34}26.51%{opacity:.34}28.51%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn5{0%{opacity:.34}34.94%{opacity:.34}36.94%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn6{0%{opacity:.34}43.37%{opacity:.34}45.37%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn7{0%{opacity:.34}51.81%{opacity:.34}53.81%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fn8{0%{opacity:.34}60.24%{opacity:.34}62.24%{opacity:1}97%{opacity:1}100%{opacity:.34}}
+@keyframes fe2{0%{opacity:0;offset-distance:0%}5.22%{opacity:0;offset-distance:0%}6.72%{opacity:1;offset-distance:8%}9.16%{opacity:1;offset-distance:100%}10.66%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe3{0%{opacity:0;offset-distance:0%}13.65%{opacity:0;offset-distance:0%}15.15%{opacity:1;offset-distance:8%}17.59%{opacity:1;offset-distance:100%}19.09%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe4{0%{opacity:0;offset-distance:0%}22.09%{opacity:0;offset-distance:0%}23.59%{opacity:1;offset-distance:8%}26.02%{opacity:1;offset-distance:100%}27.52%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe5{0%{opacity:0;offset-distance:0%}30.52%{opacity:0;offset-distance:0%}32.019999999999996%{opacity:1;offset-distance:8%}34.46%{opacity:1;offset-distance:100%}35.96%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe6{0%{opacity:0;offset-distance:0%}38.96%{opacity:0;offset-distance:0%}40.46%{opacity:1;offset-distance:8%}42.89%{opacity:1;offset-distance:100%}44.39%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe7{0%{opacity:0;offset-distance:0%}47.39%{opacity:0;offset-distance:0%}48.89%{opacity:1;offset-distance:8%}51.33%{opacity:1;offset-distance:100%}52.83%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fe8{0%{opacity:0;offset-distance:0%}55.82%{opacity:0;offset-distance:0%}57.32%{opacity:1;offset-distance:8%}59.76%{opacity:1;offset-distance:100%}61.26%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fx1{0%{opacity:0;offset-distance:0%}70.68%{opacity:0;offset-distance:0%}71.88000000000001%{opacity:1;offset-distance:6%}74.7%{opacity:1;offset-distance:100%}75.9%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fb1{0%{opacity:.45}73.49%{opacity:.45}75.49%{opacity:1}97%{opacity:1}100%{opacity:.45}}
+@keyframes fr1{0%{opacity:0;offset-distance:0%}75.1%{opacity:0;offset-distance:0%}76.3%{opacity:1;offset-distance:8%}79.92%{opacity:1;offset-distance:100%}81.12%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fx2{0%{opacity:0;offset-distance:0%}80.72%{opacity:0;offset-distance:0%}81.92%{opacity:1;offset-distance:6%}84.74%{opacity:1;offset-distance:100%}85.94%{opacity:0;offset-distance:100%}100%{opacity:0;offset-distance:100%}}
+@keyframes fb2{0%{opacity:.45}83.53%{opacity:.45}85.53%{opacity:1}97%{opacity:1}100%{opacity:.45}}
+</style>
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
@@ -16,7 +120,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1132 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1146 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,7 +140,7 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 18 of 83 &middot; 22 min</p><p class="cando"><strong>You should be able to</strong> size the key space and defend a 301 over a 302.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 18 of 83 &middot; 25 min</p><p class="cando"><strong>You should be able to</strong> size the key space and defend a 301 over a 302.</p></div>
 <h1>Design a URL shortener</h1>
 <p class="lede">The smallest system that still contains every interesting decision: key generation without a coordinator, a read path that must never write, a redirect status code that quietly decides whether a link can ever be corrected, and an abuse surface that turns a utility into a phishing service.</p>
 
@@ -100,79 +204,62 @@ GET  /v1/links/15FTGg/stats?from=…&amp;to=…</code></pre></figure>
 <p>Two deliberate choices in that block. The redirect is a <strong>302</strong> with <code>no-store</code>, so every click reaches the edge where it can be counted and where the target can still be changed. And <code>DELETE</code> is soft: the key is never reused, because a reused key means someone else's printed QR code now points at your link.</p>
 
 <h2>5. The high-level design, in order</h2>
-<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 510" role="img" aria-label="Write path and read path of a URL shortener" xmlns="http://www.w3.org/2000/svg">
-<g class="dg-node">
-<path class="dg-box" d="M23.3,10.3 Q139,9.6 254.5,10.1 Q264,10.2 263.9,19.3 Q263.8,39.5 264.2,58.9 Q264,68.1 254.7,68.1 Q139.5,67.6 23.3,68.2 Q14.3,67.9 13.7,59.3 Q14.2,38.9 13.7,18.7 Q14.1,9.9 23.5,10.1 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="139" y="34.5">create a link</text>
-<text class="dg-s" x="139" y="54.5">100/s at peak</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M304.7,10.1 Q420.7,10.8 537.4,10 Q546.1,10.1 546.2,19.5 Q545.6,38.8 546.1,58.8 Q546.1,67.8 537.4,68 Q420.3,68.3 304.8,67.7 Q296,67.8 295.8,59.4 Q296.2,38.1 296.2,18.5 Q295.9,10.2 305.1,9.8 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="421" y="34.5">follow a link</text>
-<text class="dg-s" x="421" y="54.5">20,000/s at peak</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M22.9,105.9 Q138.3,106.9 254.6,105.9 Q264.2,105.9 264.4,114.7 Q264.4,139.7 264.1,163.4 Q264,172.2 255.3,172 Q138.9,172.4 22.9,171.6 Q14.2,171.9 14,163.3 Q13.7,138.1 13.7,115.1 Q13.9,105.9 23,106.3 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="139" y="134.5">write API</text>
-<text class="dg-s" x="139" y="154.5">validate, blocklist</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M304.8,105.9 Q421.7,106.2 536.8,106 Q546,105.8 545.9,114.8 Q546.2,138.7 546.1,163.5 Q546.3,171.9 537.1,171.8 Q420.8,172 305.3,172.4 Q295.8,171.7 296,162.6 Q295.6,139.5 295.7,115.2 Q295.9,106.3 305.4,105.6 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="421" y="134.5">edge</text>
-<text class="dg-s" x="421" y="154.5">302, analytics async</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M22.7,210.4 Q139.2,209.9 255.3,210.3 Q264,210 263.7,218.9 Q263.7,243.2 264.1,266.6 Q264.1,275.8 254.6,276.1 Q138.9,276.7 23.1,276.2 Q13.7,276.2 13.7,267.1 Q14.3,243.7 14.3,219 Q14.2,210.2 22.6,210.4 Z" fill="#eef5f2" stroke="#1f5f4f"/>
-<text class="dg-t" x="139" y="238.5">key allocator</text>
-<text class="dg-s" x="139" y="258.5">blocks of 100k keys</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M305.4,210 Q421.5,209.9 536.8,210.2 Q545.7,210.2 546.4,218.8 Q546.4,242.3 546.3,266.8 Q546.4,276 537.4,275.5 Q420.3,276.6 305.1,276 Q295.6,275.8 295.9,266.6 Q296.4,243.5 296.4,219.2 Q295.9,209.7 305.2,209.7 Z" fill="#eef5f2" stroke="#1f5f4f"/>
-<text class="dg-t" x="421" y="238.5">cache</text>
-<text class="dg-s" x="421" y="258.5">95% hit, 15 GB hot</text>
-</g>
-<g class="dg-node">
-<path class="dg-box" d="M129,330 Q280,329.2 430.6,330 Q439.6,330 439.7,338.8 Q439.7,363.1 439.9,386.7 Q439.8,396 431.4,395.9 Q279.4,395.7 128.7,396.1 Q120.2,396 119.8,386.8 Q119.9,362.9 119.9,339.5 Q120,330.1 129.2,330.1 Z" fill="#fff" stroke="#5b616e"/>
-<text class="dg-t" x="280" y="358.5">link store</text>
-<text class="dg-s" x="280" y="378.5">one row per key, 500 bytes</text>
-</g>
-<path class="dg-edge" d="M139,68 Q139.4,86.8 139.1,106.4"/>
-<path class="dg-edge dg-head" d="M139,106 L135.3,97.3"/>
-<path class="dg-edge dg-head" d="M139,106 L143,97.4"/>
-<path class="dg-edge" d="M421,68 Q420.6,87.2 420.9,105.6"/>
-<path class="dg-edge dg-head" d="M421,106 L416.9,97.4"/>
-<path class="dg-edge dg-head" d="M421,106 L424.7,97.2"/>
-<path class="dg-edge" d="M139,172 Q138.4,191.3 138.7,210.2"/>
-<path class="dg-edge dg-head" d="M139,210 L134.9,201.4"/>
-<path class="dg-edge dg-head" d="M139,210 L142.6,201.2"/>
-<path class="dg-edge" d="M421,172 Q420.5,190.8 420.6,210"/>
-<path class="dg-edge dg-head" d="M421,210 L416.9,201.4"/>
-<path class="dg-edge dg-head" d="M421,210 L424.7,201.2"/>
-<path class="dg-edge" d="M139,276 Q209.8,302.7 280.1,330.3"/>
-<path class="dg-edge dg-head" d="M280,330 L270.5,330.5"/>
-<path class="dg-edge dg-head" d="M280,330 L273.3,323.2"/>
-<path class="dg-edge" d="M421,276 Q350.3,303 280.2,330.3"/>
-<path class="dg-edge dg-head" d="M280,330 L286.7,323.3"/>
-<path class="dg-edge dg-head" d="M280,330 L289.5,330.5"/>
-<rect x="399.6" y="301" width="60.8" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="430" y="312">miss 5%</text>
-<rect x="135" y="79" width="75.9" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="139" y="90" style="text-anchor:start">a new key</text>
-<rect x="417" y="79" width="98.5" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="421" y="90" style="text-anchor:start">a key lookup</text>
-<rect x="135" y="183" width="53.2" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="139" y="194" style="text-anchor:start">insert</text>
-<rect x="417" y="183" width="113.6" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="421" y="194" style="text-anchor:start">one round trip</text>
-<text class="dg-cap" x="14" y="424" style="text-anchor:start">The write path is allowed to be slow and coordinated. The read</text>
-<text class="dg-cap" x="14" y="445" style="text-anchor:start">path is not allowed to write anything, not even a click count,</text>
-<text class="dg-cap" x="14" y="466" style="text-anchor:start">because a read path that writes is a read path that can be</text>
-<text class="dg-cap" x="14" y="487" style="text-anchor:start">poisoned.</text>
-</svg><figcaption>Two paths, two entirely different systems. The write path is 100 a second and can afford coordination; the read path is 20,000 a second and can afford nothing.</figcaption></figure>
-<ol class="steps">
-  <li><strong>Write: validate.</strong> Length under 2048 characters, scheme http or https only (a <code>javascript:</code> URL is an XSS payload with your brand on it), and a blocklist check against the domain and the full URL hash.</li>
-  <li><strong>Write: get a key.</strong> Mint from a locally leased block, or generate randomly and let the unique index arbitrate. Either way the key is opaque, short, and not derivable from the URL unless you want idempotent writes.</li>
-  <li><strong>Write: insert.</strong> One row with a unique index on the key. A collision is a retry with a new key, never an overwrite, because an overwrite silently re-points somebody else's link.</li>
-  <li><strong>Read: look up the key in cache.</strong> One round trip, 0.5 ms. On a miss, read the store, then populate the cache. The read path writes only to the cache, never to the link row.</li>
-  <li><strong>Read: check status, then redirect.</strong> A blocked or expired link answers 410 or 451 instead of redirecting, and that answer is cached negatively for 60 s so a blocked link cannot be hammered.</li>
-  <li><strong>Read: emit the click to a queue.</strong> Fire and forget, with a bounded buffer. If the queue is down, drop the event and count the drop; never make the redirect wait for analytics.</li>
-  <li><strong>Aggregate offline.</strong> The queue drains into hourly per-key counters, and the stats page reads the aggregates, never the raw stream.</li>
+<figure class="diagram flow" id="flow-shortener">
+<svg class="dg" viewBox="0 0 340 792" role="img" aria-label="A URL shortener: the write path from the API through the key generator and the unique index into the cache, then the redirect path with its cache lookup, the table read and the 404" xmlns="http://www.w3.org/2000/svg">
+<g class="fl-node fn1"><rect x="4" y="10" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="12" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="15.6">1</text><text class="dg-t" x="98" y="36">client</text><text class="dg-s" x="98" y="54">POST /v1/links</text></g>
+<g class="fl-node fn2"><rect x="4" y="108" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="110" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="113.6">2</text><text class="dg-t" x="98" y="134">link API</text><text class="dg-s" x="98" y="152">check, normalise, rate limit</text></g>
+<g class="fl-node fn3"><rect x="4" y="206" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="208" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="211.6">3</text><text class="dg-t" x="98" y="232">key generator</text><text class="dg-s" x="98" y="250">base62 of a counter block</text></g>
+<g class="fl-node fn4"><path d="M4,312 A94,8 0 0 1 192,312 L192,354 A94,8 0 0 1 4,354 Z" fill="#eef5f2" stroke="#1f5f4f"/><path d="M4,312 A94,8 0 0 0 192,312" fill="none" stroke="#1f5f4f"/><circle cx="17" cy="306" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="309.6">4</text><text class="dg-t" x="98" y="330">links table</text><text class="dg-s" x="98" y="348">unique index on code</text></g>
+<g class="fl-node fn5"><rect x="4" y="402" width="188" height="58" rx="7" fill="#f7fbf9" stroke="#1f5f4f" stroke-dasharray="6 4"/><circle cx="17" cy="404" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="407.6">5</text><text class="dg-t" x="98" y="428">cache</text><text class="dg-s" x="98" y="446">code to url, warmed on write</text></g>
+<g class="fl-node fn6"><rect x="4" y="500" width="188" height="58" rx="7" fill="#fff" stroke="#5b616e"/><circle cx="17" cy="502" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="505.6">6</text><text class="dg-t" x="98" y="526">redirect</text><text class="dg-s" x="98" y="544">GET /{code}</text></g>
+<g class="fl-node fn7"><rect x="4" y="598" width="188" height="58" rx="7" fill="#f7fbf9" stroke="#1f5f4f" stroke-dasharray="6 4"/><circle cx="17" cy="600" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="603.6">7</text><text class="dg-t" x="98" y="624">cache (read)</text><text class="dg-s" x="98" y="642">one lookup per hit</text></g>
+<g class="fl-node fn8"><path d="M4,704 A94,8 0 0 1 192,704 L192,746 A94,8 0 0 1 4,746 Z" fill="#eef5f2" stroke="#1f5f4f"/><path d="M4,704 A94,8 0 0 0 192,704" fill="none" stroke="#1f5f4f"/><circle cx="17" cy="698" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="701.6">8</text><text class="dg-t" x="98" y="722">links table (read)</text><text class="dg-s" x="98" y="740">row, then a 307</text></g>
+<path class="dg-edge" d="M98,68 L98,107"/><path class="dg-edge dg-head" d="M98,108 L93.6,99.4 M98,108 L102.4,99.4"/>
+<text class="dg-el" x="105" y="91.5">request</text>
+<circle class="fl-dot fe2" r="4" cx="0" cy="0" style="offset-path:path('M98,68 L98,108');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,166 L98,205"/><path class="dg-edge dg-head" d="M98,206 L93.6,197.4 M98,206 L102.4,197.4"/>
+<text class="dg-el" x="105" y="189.5">url</text>
+<circle class="fl-dot fe3" r="4" cx="0" cy="0" style="offset-path:path('M98,166 L98,206');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,264 L98,303"/><path class="dg-edge dg-head" d="M98,304 L93.6,295.4 M98,304 L102.4,295.4"/>
+<text class="dg-el" x="105" y="287.5">one INSERT</text>
+<circle class="fl-dot fe4" r="4" cx="0" cy="0" style="offset-path:path('M98,264 L98,304');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,362 L98,401"/><path class="dg-edge dg-head" d="M98,402 L93.6,393.4 M98,402 L102.4,393.4"/>
+<text class="dg-el" x="105" y="385.5">warm</text>
+<circle class="fl-dot fe5" r="4" cx="0" cy="0" style="offset-path:path('M98,362 L98,402');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,460 L98,499"/><path class="dg-edge dg-head" d="M98,500 L93.6,491.4 M98,500 L102.4,491.4"/>
+<text class="dg-el" x="105" y="483.5">reader arrives</text>
+<circle class="fl-dot fe6" r="4" cx="0" cy="0" style="offset-path:path('M98,460 L98,500');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,558 L98,597"/><path class="dg-edge dg-head" d="M98,598 L93.6,589.4 M98,598 L102.4,589.4"/>
+<text class="dg-el" x="105" y="581.5">lookup</text>
+<circle class="fl-dot fe7" r="4" cx="0" cy="0" style="offset-path:path('M98,558 L98,598');offset-rotate:0deg"/>
+<path class="dg-edge" d="M98,656 L98,695"/><path class="dg-edge dg-head" d="M98,696 L93.6,687.4 M98,696 L102.4,687.4"/>
+<text class="dg-el" x="105" y="679.5">on a miss</text>
+<circle class="fl-dot fe8" r="4" cx="0" cy="0" style="offset-path:path('M98,656 L98,696');offset-rotate:0deg"/>
+<path class="dg-edge dg-dash" stroke="#8a4b12" d="M192,333 L207,333"/><path d="M208,333 L199.4,328.6 M208,333 L199.4,337.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<circle class="fl-fdot fx1" r="4" cx="0" cy="0" style="offset-path:path('M192,333 L207,333');offset-rotate:0deg"/>
+<g class="fl-node fb1"><rect x="208" y="311" width="128" height="44" rx="6" fill="#fdf3e7" stroke="#8a4b12"/><circle cx="223" cy="311" r="9.5" fill="#8a4b12"/><text class="dg-badge" x="223" y="314.6">4a</text><text class="dg-wb" x="216" y="337">take the next key</text><text class="dg-wb" x="216" y="352">never overwrite</text></g>
+<path class="dg-edge" stroke="#8a4b12" stroke-dasharray="4 4" d="M208,333 L200,333 L200,235 L193,235"/><path d="M192,235 L200.6,230.6 M192,235 L200.6,239.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<circle class="fl-fdot fr1" r="3.5" cx="0" cy="0" style="offset-path:path('M208,333 L200,333 L200,235 L193,235');offset-rotate:0deg"/>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M192,725 L207,725"/><path d="M208,725 L199.4,720.6 M208,725 L199.4,729.4" fill="none" stroke="#b3423a" stroke-width="1.6"/>
+<circle class="fl-fdot fx2" r="4" cx="0" cy="0" style="offset-path:path('M192,725 L207,725');offset-rotate:0deg"/>
+<g class="fl-node fb2"><rect x="208" y="703" width="128" height="44" rx="6" fill="#fdf1f0" stroke="#b3423a"/><circle cx="223" cy="703" r="9.5" fill="#b3423a"/><text class="dg-badge" x="223" y="706.6">8a</text><text class="dg-fb" x="216" y="729">404, not a guess</text><text class="dg-fb" x="216" y="744">no redirect anywhere</text></g>
+<path class="dg-edge" d="M6,780 L26,780"/><text class="dg-legend" x="32" y="784">the flow, in order</text>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M134,780 L154,780"/><text class="dg-legend" x="160" y="784">where it fails</text>
+</svg>
+<figcaption>Two paths in one drawing. The cache and the table each appear twice: once on the write, once on the redirect. Amber is a collision, which is routine. Red is a code that does not exist.</figcaption></figure>
+<ol class="steps fl-list">
+  <li><span class="fl-k">1</span><span><strong>One call to make a link.</strong> The client sends a URL and gets a code back. Nothing about the code is guessable from the URL, and nothing about the URL leaks into the code.</span></li>
+  <li><span class="fl-k">2</span><span><strong>The API normalises before it stores.</strong> Trailing slashes and tracking parameters come off first, so the same destination does not become three rows.</span></li>
+  <li><span class="fl-k">3</span><span><strong>The key comes from a counter, not from a lookup.</strong> A block of ids is taken from one sequence and encoded to base62, so seven characters hold 3.5 trillion codes and the hot path never asks the database for a free one.</span></li>
+  <li><span class="fl-k">4</span><span><strong>The index is the arbiter.</strong> The insert either owns the code or fails on the unique index. The application never checks first and writes second.</span></li>
+  <li><span class="fl-k is-warn">4a</span><span><strong>Collision.</strong> The write is rejected and the next key is taken. Overwriting would hand one person's link to another, so a collision is a retry and never a replace.</span></li>
+  <li><span class="fl-k">5</span><span><strong>The write warms the read.</strong> The mapping goes into the cache as it is created, so the first redirect is a hit and not a cold miss.</span></li>
+  <li><span class="fl-k">6</span><span><strong>The redirect is the system.</strong> Reads outnumber writes by orders of magnitude, so the read path gets the cache and the write path gets the index.</span></li>
+  <li><span class="fl-k">7</span><span><strong>A hit never touches the table.</strong> Most redirects end here, which is what keeps a 100 to 1 read ratio affordable.</span></li>
+  <li><span class="fl-k">8</span><span><strong>A miss reads one row and refills.</strong> One index lookup, and the answer goes back into the cache on the way out.</span></li>
+  <li><span class="fl-k is-fail">8a</span><span><strong>Unknown code.</strong> A 404 and no redirect. The one thing a shortener must never do is send a reader somewhere it guessed.</span></li>
 </ol>
+
 
 <h2>6. Deep dive one: making a key without asking anyone</h2>
 <figure class="diagram wide"><svg class="dg" viewBox="0 0 560 534" role="img" aria-label="Three ways to make a key" xmlns="http://www.w3.org/2000/svg">
@@ -459,6 +546,105 @@ clicks
   <p class="eyebrow">60 seconds</p>
   <p>A shortener is a small table with a huge read rate: 100 writes a second against 20,000 redirects, so the design is a cache in front of a key-value table, and the read path never writes. Keys are seven base-62 characters, which is 3.5 trillion, so a random key collides about once in 3,700 writes and the unique index with a retry is the whole collision story. The redirect is a 302 because a 301 is cached by browsers and can never be corrected or taken down. Clicks go to a queue and get rolled up per key per hour, so the redirect stays read-only. The cache is sized from the hot set, 15 GB against a 473 GB table, and it needs single-flight because one popular key expiring is a denial of service on my own store.</p>
 </div>
+
+<h2>14. The code: base62 and the collision the index catches</h2>
+<p>Two key strategies and one write path. The counter cannot collide and the random key can, and both end at the same unique index, which is the only thing that actually decides who owns a code.</p>
+<figure class="code code-run"><figcaption>shortener.py &middot; python3, standard library only</figcaption><pre><code>"""Short codes: base62 of a counter block, and a collision-checked key."""
+import random
+import string
+
+ALPHABET = string.digits + string.ascii_lowercase + string.ascii_uppercase
+
+
+def base62(n):
+    """Encode an integer in base62. 62**7 is 3.5e12, so 7 chars is plenty."""
+    out = []
+    while n:
+        n, rem = divmod(n, 62)      # divmod keeps both the digit and the carry
+        out.append(ALPHABET[rem])
+    return "".join(reversed(out)) or ALPHABET[0]
+
+
+class Collision(Exception):
+    """The unique index rejected the code: someone already owns it."""
+
+
+class Links:
+    def __init__(self):
+        self.by_code = {}           # the unique index on code
+        self.by_url = {}            # secondary index: one code per URL
+
+    def insert(self, code, url):
+        if code in self.by_code:
+            raise Collision(code)   # what INSERT ... ON CONFLICT reports
+        self.by_code[code] = url
+        self.by_url.setdefault(url, code)
+        return code
+
+    def resolve(self, code):
+        return self.by_code.get(code)
+class Counter:
+    """Blocks of ids from one sequence, so a hot path never asks twice."""
+
+    def __init__(self, start=62 ** 6, block=100):
+        self.next, self.block, self.left = start, block, 0
+
+    def take(self):
+        if self.left == 0:          # one round trip per block, not per link
+            self.next += self.block
+            self.left = self.block
+        self.left -= 1
+        return base62(self.next - self.left)
+class RandomKeys:
+    def __init__(self, rng, length=7):
+        self.rng, self.length = rng, length
+
+    def take(self):
+        return "".join(self.rng.choice(ALPHABET) for _ in range(self.length))
+def create(links, keys, url, max_attempts=4):
+    if url in links.by_url:                 # the same URL gets the same code
+        return links.by_url[url], 0
+    for attempt in range(1, max_attempts + 1):
+        code = keys.take()
+        try:
+            links.insert(code, url)
+            return code, attempt            # attempts &gt; 1 means we collided
+        except Collision:
+            continue                        # take another key, never overwrite
+    raise Collision(f"gave up after {max_attempts} attempts")
+
+
+def demo():
+    print("base62 of a counter block: no lookup, no collision possible")
+    links, counter = Links(), Counter()
+    for url in ("https://example.com/a", "https://example.com/b"):
+        code, _ = create(links, counter, url)
+        print(f"  {url} -&gt; {code}")
+
+    print("\nrandom 7-char keys, unique index, bounded retry")
+    links.insert("aaaaaaa", "https://example.com/old")
+    keys, draws = RandomKeys(random.Random(4)), []
+    real = keys.take
+    def take():                             # the first draw is a known collision
+        draws.append(1)
+        return "aaaaaaa" if len(draws) == 1 else real()
+    keys.take = take
+    code, attempts = create(links, keys, "https://example.com/c")
+    print(f"  {attempts - 1} collision(s), settled on {code}")
+
+    print(f"\nresolve {code}: {links.resolve(code)}")
+    print(f"resolve zzzzzzz: {links.resolve('zzzzzzz')}  (404)")
+    print(f"7 chars of base62: {62 ** 7:,} codes")
+
+
+if __name__ == "__main__":
+    demo()</code></pre></figure>
+<p class="walk"><code>base62</code> turns an integer into seven characters with <code>divmod</code> in a loop, which is the whole encoding. <code>Counter</code> takes ids a block at a time so the write path does not make a round trip per link, and <code>create</code> inserts and catches <code>Collision</code> instead of checking first, because a check-then-write has a gap that two concurrent requests fit through. The random path is the same loop with a different source, bounded at four attempts: a duplicate is a retry, never an overwrite. The demo rigs the first draw to collide so the retry is visible, then resolves a real code and a missing one to show the 307 path and the 404.</p>
+<p><strong>Complexity.</strong> base62 is O(log62 n), which is seven steps for the id space in use. A create is O(1) plus the retry count, and the birthday bound is what keeps that count small: at seven characters and 3.5 trillion codes, four attempts is a rounding error until the table is a large fraction full, which is the number to watch.</p>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="18" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-queue.html"><span>Previous</span>17. Design a job queue with retries</a><a class="next" href="d-feed.html"><span>Next</span>19. Design a news feed</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
