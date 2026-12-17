@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a job queue with retries</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>31 lessons &middot; 445 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" aria-current="page" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="18"><span class="num">18</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="19"><span class="num">19</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="20"><span class="num">20</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="21"><span class="num">21</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="22"><span class="num">22</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="23"><span class="num">23</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="24"><span class="num">24</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="25"><span class="num">25</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="26"><span class="num">26</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="27"><span class="num">27</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="28"><span class="num">28</span> The question bank</a></li><li><a href="cards.html" data-lesson="29"><span class="num">29</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="30"><span class="num">30</span> The demo script</a></li><li><a href="room.html" data-lesson="31"><span class="num">31</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 17 of 31 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> design a queue that cannot lose or duplicate work silently.</p></div>
+<h1>Design a job queue with retries</h1>
+<p class="lede">A queue looks like a solved problem until you ask what happens to the job in flight when the worker dies. The interview is about delivery guarantees, retries that do not amplify, and the fact that exactly-once delivery does not exist, so the handler has to be idempotent instead.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>A queue holds work that has not been done yet. A producer writes a job, a worker takes it, does it, and says it is done. If the worker dies first, the job has to come back, which means the same job can be attempted twice.</p>
+  <p>So the queue can promise "at least once" and nothing stronger. Everything that follows is about living with that: retries that wait longer each time, a place for jobs that keep failing, and handlers that can run twice without doing the thing twice.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 256" role="img" aria-label="A job queue: producer, queue, workers, and the retry and dead-letter exits" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M22.3,39.7 Q59.5,40.7 96.7,39.7 Q105.7,39.7 105.7,48.7 Q104.8,62.3 105.7,75.9 Q105.7,84.9 96.7,84.9 Q59.5,86.0 22.3,84.9 Q13.3,84.9 13.3,75.9 Q12.5,62.3 13.3,48.7 Q13.3,39.7 22.3,39.7 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="60" y="60">producer</text><text class="dg-s" x="60" y="75">enqueue job</text><path class="dg-edge" d="M106.0,63.0 Q120.6,65.9 132.9,63.5"/><path class="dg-edge dg-head" d="M132.9,63.5 L124.7,61.3 M132.9,63.5 L125.8,68.1"/><path class="dg-box" d="M147.8,33.3 Q203.0,33.3 258.2,33.3 Q267.2,33.3 267.2,42.3 Q267.9,62.4 267.2,82.4 Q267.2,91.4 258.2,91.4 Q203.0,91.9 147.8,91.4 Q138.8,91.4 138.8,82.4 Q138.9,62.4 138.8,42.3 Q138.8,33.3 147.8,33.3 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="203" y="54">queue</text><text class="dg-s" x="203" y="69">at-least-once</text><text class="dg-s" x="203" y="83">visibility timeout</text><path class="dg-edge" d="M268.0,63.0 Q283.8,65.8 297.0,63.5"/><path class="dg-edge dg-head" d="M297.0,63.5 L288.8,61.1 M297.0,63.5 L289.8,68.0"/><path class="dg-box" d="M311.4,34.6 Q354.6,34.9 397.9,34.6 Q406.9,34.6 406.9,43.6 Q406.8,63.2 406.9,82.8 Q406.9,91.8 397.9,91.8 Q354.6,90.7 311.4,91.8 Q302.4,91.8 302.4,82.8 Q302.2,63.2 302.4,43.6 Q302.4,34.6 311.4,34.6 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="354" y="54">workers</text><text class="dg-s" x="354" y="69">N in parallel</text><text class="dg-s" x="354" y="83">ack on success</text><path class="dg-edge" d="M354.0,92.0 Q350.7,108.0 353.4,121.0"/><path class="dg-edge dg-head" d="M353.4,121.0 L355.6,112.8 M353.4,121.0 L348.7,113.9"/><path class="dg-box" d="M290.5,124.9 Q354.6,123.9 418.8,124.9 Q424.8,124.9 424.8,130.9 Q424.9,142.9 424.8,154.9 Q424.8,160.9 418.8,160.9 Q354.6,160.7 290.5,160.9 Q284.5,160.9 284.5,154.9 Q284.7,142.9 284.5,130.9 Q284.5,124.9 290.5,124.9 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-s" x="354" y="148">done, and the job is gone</text><path class="dg-edge dg-loop" d="M302.0,63.0 Q270.5,123.1 271.9,186.9"/><path class="dg-edge dg-loop dg-head" d="M271.9,186.9 L275.3,179.1 M271.9,186.9 L268.4,179.2"/><path class="dg-box" d="M156.8,174.8 Q210.2,174.8 263.6,174.8 Q269.6,174.8 269.6,180.8 Q269.2,192.2 269.6,203.6 Q269.6,209.6 263.6,209.6 Q210.2,209.3 156.8,209.6 Q150.8,209.6 150.8,203.6 Q151.4,192.2 150.8,180.8 Q150.8,174.8 156.8,174.8 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-s" x="210" y="198">retry 1s, 2s, 4s, 8s</text><path class="dg-edge" d="M150.0,193.0 Q134.1,190.0 122.8,192.5"/><path class="dg-edge dg-head" d="M122.8,192.5 L131.1,194.6 M122.8,192.5 L129.9,187.7"/><path class="dg-box" d="M19.5,176.3 Q65.7,177.5 111.9,176.3 Q117.9,176.3 117.9,182.3 Q116.9,192.9 117.9,203.4 Q117.9,209.4 111.9,209.4 Q65.7,209.5 19.5,209.4 Q13.5,209.4 13.5,203.4 Q12.6,192.9 13.5,182.3 Q13.5,176.3 19.5,176.3 Z" fill="#fff" stroke="#8a4b12"/><text class="dg-s" x="66" y="198">dead letter</text><text class="dg-n" x="14" y="230" style="text-anchor:start">the queue cannot be exactly-once, so the handler must be: one idempotency key per job</text><text class="dg-label" x="14" y="246" style="text-anchor:start">a dead letter is a decision, not a graveyard: it needs an owner and an alert</text></svg><figcaption>The happy path is one arrow. The design is the two exits: a retry that waits longer each time, and a dead letter that a human owns. The visibility timeout is what makes a dead worker recoverable at all.</figcaption></figure>
+
+<h2>1. Requirements and scale</h2>
+<ul>
+  <li><strong>Guarantee.</strong> At-least-once delivery. Say that out loud, then say that the handler is idempotent, because that is the only honest way to get exactly-once effects.</li>
+  <li><strong>Ordering.</strong> Per key, not global. Two jobs for the same order must not run in parallel; jobs for different orders can. That is a partition key, and it is the single most useful thing in the design.</li>
+  <li><strong>Retries.</strong> Bounded attempts, exponential backoff with jitter, and a dead letter after the last one. Never infinite retries, and never a retry with no wait.</li>
+  <li><strong>Durability.</strong> A job that was accepted must survive a broker restart. If the queue is in memory, say what you accept losing.</li>
+  <li><strong>Throughput and latency.</strong> The unit is jobs per second, and the number that matters is the p99 age of the oldest job, not the average.</li>
+</ul>
+
+<h2>2. The design</h2>
+<ol>
+  <li><strong>Enqueue.</strong> Write the job with a stable id, a type, a payload, a partition key and an idempotency key. The id is chosen by the producer, not the queue, so a producer retry cannot create a duplicate.</li>
+  <li><strong>Deliver.</strong> A worker takes a job and gets a visibility timeout: if it does not ack in time, the job returns to the queue. The timeout must exceed the job's real duration, or you will run the same job twice by design.</li>
+  <li><strong>Execute.</strong> The handler checks the idempotency key, does the work and records the effect in one transaction where possible. "Do the work, then mark it done" is two steps and can fail between them.</li>
+  <li><strong>Ack or fail.</strong> Ack removes the job. Fail records the attempt and schedules the retry with a delay from the backoff table.</li>
+  <li><strong>Dead letter.</strong> After the last attempt the job moves to a dead-letter queue with its error and history. It has an owner, an alert and a documented replay procedure, because a dead letter nobody reads is silent data loss.</li>
+  <li><strong>Observe.</strong> Depth, oldest age, retry rate, dead-letter rate and per-job-type latency. Depth alone hides a poison message; age exposes it.</li>
+</ol>
+
+<h2>3. Trade-offs worth saying out loud</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>At-least-once plus idempotent handlers</td><td>No lost work, and a design that survives any worker failure</td><td>The handler has to be written to run twice, which is real engineering</td><td>Never: this is the correct default</td></tr>
+  <tr><td>Partitioned ordering</td><td>Parallelism across keys with order within a key</td><td>One slow job blocks its partition</td><td>Head-of-line blocking shows up in the p99 age of one key</td></tr>
+  <tr><td>Exponential backoff with jitter</td><td>Retries stop amplifying a struggling dependency</td><td>Recovery is slower for a job that failed once by accident</td><td>The dependency recovers fast and the wait is the cost</td></tr>
+  <tr><td>Immediate retry</td><td>The fastest possible recovery</td><td>Turns a blip into an outage: every worker retries at once</td><td>Only for failures that are provably transient</td></tr>
+  <tr><td>Dead letter with an owner</td><td>Nothing disappears, and the failure is visible</td><td>Someone has to work the queue</td><td>The queue depth grows and nobody notices: then alert instead</td></tr>
+</table>
+
+<h2>4. What breaks</h2>
+<table class="checklist">
+  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr>
+    <td data-label="What breaks">A worker dies mid-job, the job is redelivered, and the effect happens twice.</td>
+    <td data-label="Prevent">Idempotency key per job, checked and recorded inside the same transaction as the effect.</td>
+    <td data-label="Detect">A counter of duplicate-key hits, and a test that runs the handler twice and asserts one effect.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">The visibility timeout is shorter than the job, so the queue runs it twice on purpose.</td>
+    <td data-label="Prevent">Set the timeout above the p99 duration, and make long jobs heartbeat to extend it.</td>
+    <td data-label="Detect">Redelivery rate per job type, and the gap between p99 duration and the configured timeout.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">A poison message fails forever and retries in a tight loop, starving real work.</td>
+    <td data-label="Prevent">Bounded attempts, backoff with jitter, then a dead letter.</td>
+    <td data-label="Detect">Retry rate per job type and the oldest age in the queue, alerted on both.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">A dependency outage triggers every worker to retry at once and the retry storm keeps it down.</td>
+    <td data-label="Prevent">Backoff with full jitter, plus a circuit breaker per dependency.</td>
+    <td data-label="Detect">Request rate to the dependency during the outage: it should fall, not spike.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">Dead letters accumulate and nobody reads them, so the failures are invisible.</td>
+    <td data-label="Prevent">An owner, an alert on first arrival, and a documented replay command.</td>
+    <td data-label="Detect">Dead-letter depth and its age, with the top error reasons grouped.</td>
+  </tr>
+  <tr>
+    <td data-label="What breaks">One slow job blocks its partition and every job behind it waits.</td>
+    <td data-label="Prevent">Cap job duration, split long work into steps, and choose the partition key deliberately.</td>
+    <td data-label="Detect">Oldest job age per partition, not the global average.</td>
+  </tr>
+</table>
+
+<h2>5. Numbers to quote</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Attempts before dead letter</td><td>5 to 8</td><td>Enough for a transient outage, few enough to fail fast</td></tr>
+  <tr><td>Backoff</td><td>1s, 2s, 4s, 8s, capped at 5 min, with full jitter</td><td>Jitter is what stops synchronised retries</td></tr>
+  <tr><td>Visibility timeout</td><td>2 to 3 times the p99 job duration</td><td>Shorter duplicates work, much longer hides a dead worker</td></tr>
+  <tr><td>Worker concurrency</td><td>Set by the dependency's limit, not the CPU</td><td>The queue is rarely the bottleneck; what it calls is</td></tr>
+  <tr><td>Alert threshold</td><td>Oldest age, not depth</td><td>Depth is normal under load; age is the symptom</td></tr>
+</table>
+
+<h2>6. What changes at 10x, and what breaks first</h2>
+<ul>
+  <li><strong>First to break: the dependency, not the queue.</strong> Ten times the jobs means ten times the calls, and the queue's retry policy is what decides whether the dependency recovers or stays down.</li>
+  <li><strong>Then partition hot spots.</strong> At ten times the volume, one very active key saturates one worker while the rest idle. The fix is a finer partition key, or splitting that key's work into sub-keys with an ordering rule.</li>
+  <li><strong>Then the dead-letter queue.</strong> It grows faster than anyone reads it, so it needs sampling, grouping by error and an automatic replay path for known-transient classes.</li>
+  <li><strong>Then broker storage.</strong> Retention and replication multiply; the cost conversation moves from compute to storage and egress.</li>
+</ul>
+
+<h2>7. What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Can a queue give exactly-once delivery?</p>
+  <p class="a">No. The worker can always die after doing the work and before acking, so the queue must redeliver. What you can do is make the effect exactly-once with an idempotency key recorded in the same transaction as the effect, which is a property of the handler rather than the queue.</p>
+</div>
+<div class="qa">
+  <p class="q">Why jitter in the backoff?</p>
+  <p class="a">Because without it every failed job retries at the same instant, so a dependency that just came back gets hit with the whole backlog at once and falls over again. Jitter spreads the retries, which is the difference between a recovering system and a flapping one.</p>
+</div>
+<div class="qa">
+  <p class="q">When does a job go to the dead-letter queue, and what happens then?</p>
+  <p class="a">After the configured attempts, with its error history attached. It gets an owner and an alert on arrival, and a documented replay path, because the alternative is a growing graveyard that looks like success on a dashboard.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A queue gives at-least-once delivery: a worker can die before acking, so the job comes back. That means the handler must be idempotent, with the idempotency key recorded in the same transaction as the effect. Ordering is per partition key, not global, so work parallelises across keys and stays ordered within one. Retries are bounded, exponential with full jitter, then a dead letter with an owner and a replay command. The numbers I watch are retry rate, oldest job age and dead-letter depth, because depth alone looks normal right up until the queue is stuck.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="17" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-ratelimit.html"><span>Previous</span>16. Design a rate limiter</a><a class="next" href="python.html"><span>Next</span>18. Python for this job</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
