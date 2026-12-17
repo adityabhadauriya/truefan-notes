@@ -36,21 +36,26 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 9 &middot; Code &middot; Lesson 52 of 83 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> write a limiter that is atomic, explain what happens at the edge of a window, and say which design you would put in front of an expensive endpoint.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 9 &middot; Code &middot; Lesson 52 of 83 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> write a limiter that is atomic, explain what happens at the edge of a window. And say which design you would put in front of an expensive endpoint.</p></div>
 <h1>Token bucket and sliding window</h1>
-<p class="lede">A rate limiter answers two questions that pull against each other: how many requests per second does this caller get, and how many of them may arrive at once? The second one is the design. A fixed window answers it wrongly, and the wrongness is worth 20 requests in a fifth of a second.</p>
+<p class="lede">A rate limiter answers two questions that pull against each other. How many requests per second does this caller get, and how many of them may arrive at once?</p>
+<p class="lede">The second one is the design. A fixed window answers it wrongly, and the wrongness is worth 20 requests in a fifth of a second.
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>You are counting something per key, usually per API key or per user. The counting is easy. The awkward part is the edge of the counting interval, because a caller who is over budget can get a whole fresh budget by waiting for the clock to tick.</p>
-  <p>Two designs fix it. A <strong>token bucket</strong> fills at a steady rate and every request takes a token: a caller may save up a burst, but never more than the bucket holds, and the long-run rate is the refill rate. A <strong>sliding window log</strong> remembers the timestamps of the last few requests and counts only the ones inside the trailing window. Both are exact about the last second. Both cost something per key, and knowing what they cost is the other half of the answer.</p>
+  <p>You are counting something per key, usually per API key or per user. The counting is easy.</p>
+<p>The awkward part is the edge of the counting interval. A caller who is over budget can get a whole fresh budget by waiting for the clock to tick.
+  <p>Two designs fix it. A <strong>token bucket</strong> fills at a steady rate and every request takes a token. A caller may save up a burst, but never more than the bucket holds.</p>
+<p>The long-run rate is the refill rate. A <strong>sliding window log</strong> remembers the timestamps of the last few requests and counts only the ones inside the trailing window.</p>
+<p>Both are exact about the last second. Both cost something per key, and knowing what they cost is the other half of the answer.
 </div>
 
 <figure class="diagram"><svg class="dg" viewBox="0 0 420 208" role="img" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="6" y="16" width="104" height="48" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="58.0" y="36.0">caller</text><text class="dg-s" x="58.0" y="53.0">key: user:42</text><rect class="dg-box" x="150" y="16" width="118" height="48" rx="7" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="209.0" y="36.0">TokenBucket</text><text class="dg-s" x="209.0" y="53.0">allow(1)</text><rect class="dg-box" x="308" y="16" width="104" height="48" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="360.0" y="36.0">handler</text><text class="dg-s" x="360.0" y="53.0">200 or 429</text><path class="dg-edge" d="M110,40 L146,40"/><path class="dg-edge dg-head" d="M146,40 L138.7,43.3"/><path class="dg-edge dg-head" d="M146,40 L138.7,36.7"/><path class="dg-edge" d="M268,40 L304,40"/><path class="dg-edge dg-head" d="M304,40 L296.7,43.3"/><path class="dg-edge dg-head" d="M304,40 L296.7,36.7"/><text class="dg-label" x="210" y="86" style="text-anchor:middle">one token per request, refilled at a fixed rate</text><rect class="dg-box" x="24" y="118" width="150" height="44" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="99.0" y="136.0">10 requests</text><text class="dg-s" x="99.0" y="153.0">t = 59.9</text><rect class="dg-box" x="246" y="118" width="150" height="44" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="321.0" y="136.0">10 requests</text><text class="dg-s" x="321.0" y="153.0">t = 60.1</text><text class="dg-label" x="210" y="112" style="text-anchor:middle">the window boundary</text><text class="dg-n" x="210" y="190" style="text-anchor:middle">a fixed window admits all 20 in 0.2s</text></svg><figcaption>A token bucket caps the burst at its capacity; a fixed window resets on the clock tick, so the same caller gets a second full budget a tenth of a second later.</figcaption></figure>
 
 <h2>The problem</h2>
 <p>Ten requests per second per key. A caller sends twenty in one burst. Ten should pass and ten should be refused, and no client should ever see more than ten in any one-second window.</p>
-<p>The naive version keeps a counter per key per clock second and resets it on the boundary. It admits twenty: ten at 59.9 seconds and ten at 60.1. The average over a minute is right and the instantaneous rate is double, which matters when the thing behind the limiter is a model call, a payment, or a database that was sized for ten.</p>
+<p>The naive version keeps a counter per key per clock second and resets it on the boundary. It admits twenty: ten at 59.9 seconds and ten at 60.1.</p>
+<p>The average over a minute is right and the instantaneous rate is double. That matters when the thing behind the limiter is a model call, a payment, or a database that was sized for ten.
 <p>So the limiter has to give three things at once:</p>
 <ul>
   <li>An atomic read-modify-write per key, or two threads spend the same token.</li>
@@ -59,7 +64,7 @@
 </ul>
 
 <h2>The code</h2>
-<p>Three limiters behind the same <code>allow()</code> call. The fixed window is in the file to be the wrong answer next to the right ones, and the last block is the concurrency proof.</p>
+<p>Three limiters behind the same <code>allow()</code> call. The fixed window is in the file to be the wrong answer next to the right ones. The last block is the concurrency proof.</p>
 <figure class="code"><figcaption>token_bucket.py - token bucket, sliding log, fixed window</figcaption><pre><code>&quot;&quot;&quot;Three rate limiters, one interface: allow() -&gt; bool.&quot;&quot;&quot;
 import threading
 import time
@@ -182,13 +187,13 @@ threads: 800 attempts, 50 allowed, tokens left 0.0</code></pre></figure>
 
 <h2>Line by line</h2>
 <ul>
-  <li><strong><code>min(capacity, tokens + (now - updated) * rate)</code></strong> is the whole trick: refill on read, not on a timer. A key that has been idle for an hour costs one subtraction when it comes back, and a million idle keys cost nothing at all.</li>
-  <li><strong><code>updated = now</code> after the refill, inside the lock.</strong> If two threads refilled from the same <code>updated</code>, the second would be paid for the same slice of time twice, and the bucket would slowly create tokens.</li>
+  <li><strong><code>min(capacity, tokens + (now - updated) * rate)</code></strong> is the whole trick: refill on read, not on a timer. A key that has been idle for an hour costs one subtraction when it comes back. A million idle keys cost nothing at all.</li>
+  <li><strong><code>updated = now</code> after the refill, inside the lock.</strong> If two threads refilled from the same <code>updated</code>, the second would be paid for the same slice of time twice. The bucket would slowly create tokens.</li>
   <li><strong>The test and the subtraction are in one critical section.</strong> Split them and two threads can each see the last token and each take it. That is the difference between a limit and a suggestion.</li>
-  <li><strong><code>min()</code> is not decoration.</strong> Without the cap, a bucket left idle overnight admits its whole idle accumulation as one burst, which is the failure you were trying to prevent, arriving late.</li>
+  <li><strong><code>min()</code> is not decoration.</strong> Without the cap, a bucket left idle overnight admits its whole idle accumulation as one burst. That is the failure you were trying to prevent, arriving late.</li>
   <li><strong><code>deque</code> and <code>popleft()</code>:</strong> the log expires from the old end, so it has to be a structure where that is O(1). A list would shift every element on each expiry.</li>
   <li><strong><code>hits[0] &lt;= cutoff</code>:</strong> a hit exactly one window old is outside the window. One character decides whether the limit is ten per second or eleven, so pick deliberately and say which you picked.</li>
-  <li><strong><code>time.monotonic</code>, never <code>time.time</code>.</strong> Wall clock steps backwards on an NTP correction, and a backwards step makes <code>now - updated</code> negative, which <em>removes</em> tokens and refuses a caller who did nothing wrong.</li>
+  <li><strong><code>time.monotonic</code>, never <code>time.time</code>.</strong> Wall clock steps backwards on an NTP correction. A backwards step makes <code>now - updated</code> negative, which <em>removes</em> tokens and refuses a caller who did nothing wrong.</li>
   <li><strong><code>slot = int(clock() // window)</code>:</strong> the fixed window is in the file because it is the version everyone writes first. It is also the cheapest, which is why it survives in caches and dashboards where a doubled burst does not hurt.</li>
 </ul>
 
@@ -199,15 +204,19 @@ threads: 800 attempts, 50 allowed, tokens left 0.0</code></pre></figure>
   <tr><td>Sliding window log</td><td>O(1) amortised</td><td>O(limit) timestamps</td><td>Exactly <code>limit</code> in any window</td></tr>
   <tr><td>Fixed window</td><td>O(1)</td><td>O(1)</td><td>Up to 2x <code>limit</code> across a boundary</td></tr>
 </table>
-<p>The log's space is the number that decides it at scale. A hundred thousand keys with a limit of ten holds a million timestamps; at eight bytes each plus deque overhead that is tens of megabytes of hot state, and it has to be replicated. The token bucket holds two floats per key. That is why the bucket is what sits in front of an API and the log is what sits in front of a login attempt.</p>
+<p>The log's space is the number that decides it at scale. A hundred thousand keys with a limit of ten holds a million timestamps. At eight bytes each plus deque overhead that is tens of megabytes of hot state.</p>
+<p>And it has to be replicated. The token bucket holds two floats per key. That is why the bucket is what sits in front of an API and the log is what sits in front of a login attempt.
 
 <h2>The failure it guards against</h2>
-<p>Two failures, and the file demonstrates both. The first is the boundary burst: the fixed window admits 20 in 0.2 seconds where the other two admit 10, and no amount of averaging fixes it because the damage is instantaneous.</p>
-<p>The second is a limiter that is not atomic. The last block points eight threads at a bucket of fifty and asserts that exactly fifty pass. Remove the lock and the same code admits 51, or 90, or 130, differently on every run. That is what it looks like in production too: a graph with spikes nobody can reproduce, and a downstream service that is somehow over its capacity while every dashboard says the rate is fine.</p>
+<p>Two failures, and the file demonstrates both. The first is the boundary burst.</p>
+<p>The fixed window admits 20 in 0.2 seconds where the other two admit 10. No amount of averaging fixes it because the damage is instantaneous.
+<p>The second is a limiter that is not atomic. The last block points eight threads at a bucket of fifty and asserts that exactly fifty pass. Remove the lock and the same code admits 51, or 90, or 130, differently on every run.</p>
+<p>That is what it looks like in production too. A graph with spikes nobody can reproduce, and a downstream service that is somehow over its capacity while every dashboard says the rate is fine.
 
 <h2>The follow-up they ask for</h2>
-<p>"Now do it across ten gateway instances." The structure does not change; the state moves. One shared counter per key, and the read and the write have to be one atomic step on that store, which in practice means a Lua script in Redis rather than <code>GET</code> then <code>SET</code>. The clock becomes the store's clock, because ten machines disagree by milliseconds and the disagreement is enough to double a burst.</p>
-<p>If the exact log is too big to share, the usual answer is a sliding window counter: two adjacent fixed windows, and the previous one counts in proportion to how far into the current one you are.</p>
+<p>"Now do it across ten gateway instances." The structure does not change; the state moves. One shared counter per key, and the read and the write have to be one atomic step on that store.</p>
+<p>In practice that means a Lua script in Redis rather than <code>GET</code> then <code>SET</code>. The clock becomes the store's clock, because ten machines disagree by milliseconds and the disagreement is enough to double a burst.
+<p>If the exact log is too big to share, the usual answer is a sliding window counter. Two adjacent fixed windows, and the previous one counts in proportion to how far into the current one you are.</p>
 <figure class="code"><figcaption>sliding_counter.py - the O(1) approximation</figcaption><pre><code>&quot;&quot;&quot;Sliding window counter: two fixed windows, weighted. O(1) space per key.&quot;&quot;&quot;
 import threading
 import time
@@ -254,27 +263,36 @@ if __name__ == &quot;__main__&quot;:
     clock.t = 90.0                       # half a window later: the old window counts half
     print(&quot;half a window later, 10 tries admit&quot;, sum(1 for _ in range(10) if limiter.allow()))</code></pre></figure>
 
-<p>It is approximate on purpose: it assumes the requests in the previous window were spread evenly, so a caller who sent all ten in the last tenth of the previous window can get a little more than ten through. The error is bounded by one window's worth of requests, which for a limiter is a fine trade for a hundredth of the state. Say the error out loud when you present it; interviewers ask about it precisely because the approximation is invisible in the code.</p>
+<p>It is approximate on purpose. It assumes the requests in the previous window were spread evenly. A caller who sent all ten in the last tenth of the previous window can get a little more than ten through.</p>
+<p>The error is bounded by one window's worth of requests. For a limiter that is a fine trade for a hundredth of the state. Say the error out loud when you present it; interviewers ask about it precisely because the approximation is invisible in the code.
 
 <h2>What an interviewer asks</h2>
 <div class="qa">
   <p class="q">Why not just count per second and reset? It is one line.</p>
-  <p class="a">Because it limits the average and not the instant. A caller can spend a full budget in the last millisecond of one second and another in the first millisecond of the next, and the protected service sees double its capacity for a moment. That is fine for a dashboard query and not fine for a model call or a payment. If I need the cheap version I use a token bucket instead, which is also O(1) and does not have the edge.</p>
+  <p class="a">Because it limits the average and not the instant. A caller can spend a full budget in the last millisecond of one second and another in the first millisecond of the next. The protected service sees double its capacity for a moment.</p>
+<p class="a">That is fine for a dashboard query and not fine for a model call or a payment. If I need the cheap version I use a token bucket instead, which is also O(1) and does not have the edge.
 </div>
 <div class="qa">
   <p class="q">The limiter is on the request path. What happens when it is down or slow?</p>
-  <p class="a">I decide the failure mode before writing it. Failing closed turns a limiter outage into a total outage, so the default is to fail open with a local in-process limiter as a backstop, and to alert on the disagreement between the local and shared counts. The shared check gets a tight timeout, and if it times out the request proceeds on the local budget. That is a deliberate hole in the limit, and it is smaller than the hole where the whole API is down.</p>
+  <p class="a">I decide the failure mode before writing it. Failing closed turns a limiter outage into a total outage. So the default is to fail open with a local in-process limiter as a backstop.</p>
+<p class="a">And to alert on the disagreement between the local and shared counts. The shared check gets a tight timeout, and if it times out the request proceeds on the local budget. That is a deliberate hole in the limit, and it is smaller than the hole where the whole API is down.
 </div>
 <div class="qa">
   <p class="q">How does the client know when to come back?</p>
-  <p class="a">On a refusal I return 429 with <code>Retry-After</code> computed from the deficit: tokens short divided by the refill rate, rounded up. I also return the remaining budget and the reset time as headers, so a well-behaved client backs off instead of retrying into the wall. Without that number clients retry immediately and the limiter turns into a load generator.</p>
+  <p class="a">On a refusal I return 429 with <code>Retry-After</code> computed from the deficit: tokens short divided by the refill rate, rounded up. I also return the remaining budget and the reset time as headers.</p>
+<p class="a">A well-behaved client backs off instead of retrying into the wall. Without that number clients retry immediately and the limiter turns into a load generator.
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>A token bucket is a capacity and a refill rate, refilled lazily on each request under one lock, so it is O(1) time and space and allows a burst up to the capacity. A sliding window log keeps timestamps and evicts the old end, which is exact and costs O(limit) per key. A fixed window is cheapest and admits twice the limit across a boundary. All three need <code>monotonic</code>, and across instances the read and the write have to be one atomic operation on the shared store.</p>
+  <p>A token bucket is a capacity and a refill rate, refilled lazily on each request under one lock. It is O(1) time and space and allows a burst up to the capacity. A sliding window log keeps timestamps and evicts the old end, which is exact and costs O(limit) per key.</p>
+<p>A fixed window is cheapest and admits twice the limit across a boundary. All three need <code>monotonic</code>, and across instances the read and the write have to be one atomic operation on the shared store.
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="52" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lld-ledger.html"><span>Previous</span>51. Design a Splitwise-style ledger</a><a class="next" href="c-ring.html"><span>Next</span>53. Consistent hashing, with virtual nodes</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

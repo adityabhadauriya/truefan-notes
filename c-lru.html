@@ -42,7 +42,8 @@
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>A cache with a size limit has to answer one question on every miss: what do I throw away? LRU says the thing nobody has touched for longest. Doing that in constant time needs two views of the same entries: a dict so a key finds its entry in one step, and a list in recency order so the oldest entry is always at one end. The dict holds the list node, not a copy of the value, so a hit can move that node to the front without searching for it.</p>
+  <p>A cache with a size limit has to answer one question on every miss: what do I throw away? LRU says the thing nobody has touched for longest.</p>
+<p>Doing that in constant time needs two views of the same entries: a dict so a key finds its entry in one step, and a list in recency order so the oldest entry is always at one end. The dict holds the list node, not a copy of the value, so a hit can move that node to the front without searching for it.
   <p>Why not a Python list? Because moving an element to the front of a list is O(n). In a doubly linked list it is four pointer assignments, and it only stays O(1) if you already hold the node, which is exactly what the dict gives you.</p>
 </div>
 
@@ -50,7 +51,8 @@
 
 <h2>The problem</h2>
 <p>Ten thousand entries, capacity three. <code>get(key)</code> and <code>put(key, value)</code> must both be O(1), and when the cache is full the least recently used entry has to go, where "recently" includes reads and not only writes.</p>
-<p>The shortcuts all break one of those. A dict plus a last-used timestamp needs a scan or a heap to find the victim, so eviction becomes O(n) or O(log n) and the heap needs stale entries cleaned out. A dict plus a list of keys is O(n) per hit. A dict plus <code>OrderedDict</code> is correct, and is what I would ship, but the interview is asking whether I can build it, and the same structure is what an eviction policy in a database buffer pool looks like.</p>
+<p>The shortcuts all break one of those. A dict plus a last-used timestamp needs a scan or a heap to find the victim, so eviction becomes O(n) or O(log n) and the heap needs stale entries cleaned out.</p>
+<p>A dict plus a list of keys is O(n) per hit. A dict plus <code>OrderedDict</code> is correct, and is what I would ship, but the interview is asking whether I can build it, and the same structure is what an eviction policy in a database buffer pool looks like.
 <p>The concurrency question belongs here too, before the code, because it decides the shape: a lock has to cover the read, the unlink and the push as one step, or the list gets corrupted rather than merely stale.</p>
 
 <h2>The code</h2>
@@ -247,14 +249,20 @@ if __name__ == &quot;__main__&quot;:
 </div>
 <div class="qa">
   <p class="q">How would you add a TTL without breaking the O(1)?</p>
-  <p class="a">Store an expiry on the node and check it on <code>get</code>: an expired entry is treated as a miss and removed, which is O(1) and lazy. That leaves expired entries occupying capacity until they are touched, so a cache full of keys nobody reads again never frees them. The fix is to also keep the same nodes in expiry order, which means a second linked list ordered by deadline, or a timing wheel, and to sweep the head of it on a timer. Two lists over the same nodes is a normal shape: one ordered by recency, one by deadline.</p>
+  <p class="a">Store an expiry on the node and check it on <code>get</code>: an expired entry is treated as a miss and removed, which is O(1) and lazy. That leaves expired entries occupying capacity until they are touched, so a cache full of keys nobody reads again never frees them.</p>
+<p class="a">The fix is to also keep the same nodes in expiry order, which means a second linked list ordered by deadline, or a timing wheel, and to sweep the head of it on a timer. Two lists over the same nodes is a normal shape: one ordered by recency, one by deadline.
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>A dict from key to node, and a doubly linked list from newest to oldest with sentinels at both ends. A hit unlinks the node and pushes it to the front, four pointer writes, O(1). A miss that overflows capacity unlinks <code>tail.prev</code> and deletes its key from the dict. One lock around the whole operation, because the read and the relink are one step. Under load, shard it and accept approximate recency, and add single-flight so a miss does not turn into a hundred identical computations.</p>
+  <p>A dict from key to node, and a doubly linked list from newest to oldest with sentinels at both ends. A hit unlinks the node and pushes it to the front, four pointer writes, O(1). A miss that overflows capacity unlinks <code>tail.prev</code> and deletes its key from the dict.</p>
+<p>One lock around the whole operation, because the read and the relink are one step. Under load, shard it and accept approximate recency, and add single-flight so a miss does not turn into a hundred identical computations.
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="54" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="c-ring.html"><span>Previous</span>53. Consistent hashing, with virtual nodes</a><a class="next" href="c-idempotency.html"><span>Next</span>55. Idempotency, and the window it cannot close</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

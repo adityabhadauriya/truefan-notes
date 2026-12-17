@@ -43,7 +43,8 @@
 <div class="plain">
   <p class="eyebrow">In plain words</p>
   <p>You have N servers and a key. <code>hash(key) % N</code> is the obvious answer and it is a trap, because changing N changes almost every answer. Add one cache to four and three quarters of the keys now point somewhere else, so three quarters of the cache is cold at once and the database behind it takes the whole load.</p>
-  <p>Consistent hashing puts keys and servers on the same circle. A key belongs to the first server you meet walking clockwise. Adding a server inserts it into the circle and takes over only the arc in front of it, so about one key in five moves instead of four in five. Servers get many positions on the circle rather than one, because a single position each gives wildly uneven shares; those extra positions are the virtual nodes.</p>
+  <p>Consistent hashing puts keys and servers on the same circle. A key belongs to the first server you meet walking clockwise.</p>
+<p>Adding a server inserts it into the circle and takes over only the arc in front of it, so about one key in five moves instead of four in five. Servers get many positions on the circle rather than one, because a single position each gives wildly uneven shares; those extra positions are the virtual nodes.
 </div>
 
 <figure class="diagram"><svg class="dg" viewBox="0 0 420 232" role="img" xmlns="http://www.w3.org/2000/svg"><circle class="dg-edge" cx="196" cy="112" r="82" fill="none"/><rect class="dg-box" x="230" y="34" width="26" height="22" rx="6" fill="#eef5f2" stroke="#5b616e"/><text class="dg-t" x="243" y="50" style="font-size:12px">A</text><rect class="dg-box" x="264" y="115" width="26" height="22" rx="6" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="277" y="131" style="font-size:12px">B</text><rect class="dg-box" x="221" y="173" width="26" height="22" rx="6" fill="#fdf3e7" stroke="#5b616e"/><text class="dg-t" x="234" y="189" style="font-size:12px">C</text><rect class="dg-box" x="145" y="173" width="26" height="22" rx="6" fill="#eef5f2" stroke="#5b616e"/><text class="dg-t" x="158" y="189" style="font-size:12px">A</text><rect class="dg-box" x="102" y="115" width="26" height="22" rx="6" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="115" y="131" style="font-size:12px">B</text><rect class="dg-box" x="116" y="54" width="26" height="22" rx="6" fill="#fdf3e7" stroke="#5b616e"/><text class="dg-t" x="129" y="70" style="font-size:12px">C</text><rect class="dg-box" x="180" y="19" width="26" height="22" rx="6" fill="#eef5f2" stroke="#5b616e"/><text class="dg-t" x="193" y="35" style="font-size:12px">A</text><rect class="dg-box" x="236" y="38" width="26" height="22" rx="6" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="249" y="54" style="font-size:12px">B</text><rect class="dg-box" x="6" y="92" width="74" height="40" rx="7" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="43.0" y="108.0" style="font-size:12px">key</text><text class="dg-s" x="43.0" y="125.0">user:42</text><path class="dg-edge" d="M80,112 L108,112"/><path class="dg-edge dg-head" d="M108,112 L100.7,115.3"/><path class="dg-edge dg-head" d="M108,112 L100.7,108.7"/><text class="dg-label" x="196" y="116" style="text-anchor:middle">clockwise</text><text class="dg-label" x="210" y="222" style="text-anchor:middle">A A B B C C: one node, several positions</text></svg><figcaption>Eight virtual nodes from three machines. The key hashes to a point and belongs to the next node clockwise, so removing C moves only C's arcs.</figcaption></figure>
@@ -150,8 +151,8 @@ removed cache-b : 4260 of 20000 keys moved (21.3%, ideal 20%)</code></pre></figu
   <li><strong><code>blake2b(..., digest_size=8)</code></strong> gives a 64-bit point. The collision question is arithmetic, not vibes: with a few thousand points, 64 bits makes a collision vanishingly unlikely, while a 32-bit truncation makes it plausible and a collision silently hands one node's arc to another.</li>
   <li><strong><code>bisect(points, h) % len(points)</code></strong> is the lookup: the first point at or after the key's hash, wrapping to the start. <code>bisect</code> rather than <code>bisect_left</code> decides which side a key falls on when it hashes exactly onto a node point, so pick one and know which.</li>
   <li><strong><code>points.sort()</code> after adding</strong> is O(V log V) per node added. That is fine for a config change every few minutes and wrong for a per-request add, which is the sign that node membership belongs in a versioned config, not in the request path.</li>
-  <li><strong>The <code>owner</code> dict</strong> maps a point back to a name, so a collision overwrites one entry rather than corrupting the list. It also means the list and the dict can disagree if you edit one without the other, which is why <code>remove</code> rebuilds the list from the dict's keys.</li>
-  <li><strong><code>remove</code> deletes the node's points</strong> and nothing else. The keys that were on those points now walk clockwise to the next surviving node, which is the whole reason the movement is 1/N instead of everything.</li>
+  <li><strong>The <code>owner</code> dict</strong> maps a point back to a name, so a collision overwrites one entry rather than corrupting the list. It also means the list and the dict can disagree if you edit one without the other. That is why <code>remove</code> rebuilds the list from the dict's keys.</li>
+  <li><strong><code>remove</code> deletes the node's points</strong> and nothing else. The keys that were on those points now walk clockwise to the next surviving node. That is the whole reason the movement is 1/N instead of everything.</li>
   <li><strong><code>f"{node}#{i}"</code></strong> is the virtual node's identity. Change the format and every key moves, so it is a compatibility surface, not a formatting detail.</li>
   <li><strong><code>raise LookupError</code> on an empty ring</strong> rather than returning <code>None</code>. A <code>None</code> becomes a silent miss for every key, which is a much harder bug than an exception at startup.</li>
 </ul>
@@ -164,15 +165,21 @@ removed cache-b : 4260 of 20000 keys moved (21.3%, ideal 20%)</code></pre></figu
   <tr><td><code>remove(node)</code></td><td>O(V)</td><td>Filter the point list</td></tr>
   <tr><td>Space</td><td>O(V)</td><td>One int and one dict entry per virtual node</td></tr>
 </table>
-<p>With five nodes at a hundred and twenty replicas, V is 600 and a lookup is about ten comparisons: a few microseconds, done once per request. The numbers that matter more are the movement ones. Adding a fifth node to four moved 19.3% of keys against an ideal 20%; removing one of five moved 21.3%. Modulo hashing would have moved 75% and 80%.</p>
-<p>The first line of the output is the reason virtual nodes exist: with one position per node the shares came out 20, 4, 9 and 68 percent. One point per server is one random draw, and the variance of one draw is enormous. A hundred and twenty draws land at 24, 25, 22 and 29.</p>
+<p>With five nodes at a hundred and twenty replicas, V is 600 and a lookup is about ten comparisons. A few microseconds, done once per request. The numbers that matter more are the movement ones.</p>
+<p>Adding a fifth node to four moved 19.3% of keys against an ideal 20%; removing one of five moved 21.3%. Modulo hashing would have moved 75% and 80%.
+<p>The first line of the output is the reason virtual nodes exist. With one position per node the shares came out 20, 4, 9 and 68 percent.</p>
+<p>One point per server is one random draw, and the variance of one draw is enormous. A hundred and twenty draws land at 24, 25, 22 and 29.
 
 <h2>The failure it guards against</h2>
-<p>The resize stampede. When the mapping changes, every key that changes address is a cache miss, and every miss is a query to the database. With modulo hashing, a scale-out from four to five nodes sends 75% of the traffic to the database in the same second, which is the moment the fleet is least able to absorb it.</p>
-<p>There is a second, quieter failure in the same code: uneven shares. A node at 68% of the keys is at 68% of the memory pressure and 68% of the network, so it evicts early, then misses, then gets slower, then gets more traffic from the clients that time out. That is how a cluster falls over one node at a time.</p>
+<p>The resize stampede. When the mapping changes, every key that changes address is a cache miss, and every miss is a query to the database.</p>
+<p>With modulo hashing, a scale-out from four to five nodes sends 75% of the traffic to the database in the same second. That is the moment the fleet is least able to absorb it.
+<p>There is a second, quieter failure in the same code: uneven shares. A node at 68% of the keys is at 68% of the memory pressure and 68% of the network.</p>
+<p>So it evicts early, then misses, then gets slower, then gets more traffic from the clients that time out. That is how a cluster falls over one node at a time.
 
 <h2>The follow-up they ask for</h2>
-<p>"A node dies. What happens?" Its arc moves to its clockwise neighbour, so the neighbour instantly takes twice the traffic and usually dies too, which is how a single failure becomes a full outage. The fix is that each key lives on the next R nodes clockwise, not one: the ring decides the primary, and the replica list is the next R-1 points. A death then spreads its read load over R nodes instead of dumping it on one. Dynamo and Cassandra are both built this way, and Cassandra calls the replica count the replication factor.</p>
+<p>"A node dies. What happens?" Its arc moves to its clockwise neighbour, so the neighbour instantly takes twice the traffic and usually dies too. That is how a single failure becomes a full outage.</p>
+<p>The fix is that each key lives on the next R nodes clockwise, not one. The ring decides the primary, and the replica list is the next R-1 points.</p>
+<p>A death then spreads its read load over R nodes instead of dumping it on one. Dynamo and Cassandra are both built this way, and Cassandra calls the replica count the replication factor.
 <p>"And if the set of nodes is small?" Then the ring is more machinery than the problem needs. Rendezvous hashing gives the same stability with no extra memory: score every node for the key and take the highest.</p>
 <figure class="code"><figcaption>rendezvous.py - no ring, same stability</figcaption><pre><code>&quot;&quot;&quot;Rendezvous hashing: no ring, O(N) per lookup, same stability.&quot;&quot;&quot;
 import hashlib
@@ -199,27 +206,36 @@ if __name__ == &quot;__main__&quot;:
         counts[after[k]] += 1
     print(&quot;shares:&quot;, {n: f&quot;{100 * c / len(keys):.0f}%&quot; for n, c in counts.items()})
     print(f&quot;added a 5th node: {moved} of {len(keys)} keys moved ({100 * moved / len(keys):.1f}%)&quot;)</code></pre></figure>
-<p>It moves exactly 1/(N+1) of the keys when a node joins, same as the ring, and it needs no sorted structure, so nothing has to be replicated or versioned. The ring wins when N is large, because O(N) per lookup stops being free, or when you want weighted nodes: a bigger machine gets more virtual nodes, which rendezvous hashing cannot express without repeating the node in the list.</p>
+<p>It moves exactly 1/(N+1) of the keys when a node joins, same as the ring. It needs no sorted structure, so nothing has to be replicated or versioned. The ring wins when N is large, because O(N) per lookup stops being free, or when you want weighted nodes.</p>
+<p>A bigger machine gets more virtual nodes. Rendezvous hashing cannot express without repeating the node in the list.
 
 <h2>What an interviewer asks</h2>
 <div class="qa">
   <p class="q">Why virtual nodes? One point per server is simpler.</p>
-  <p class="a">Because one point per server is one uniform draw per server, and one draw is not even. The demo prints it: 68% on one node and 4% on another. Each virtual node is another draw from the same distribution, so the shares converge on even as the count rises, and about a hundred per node gets within a few percent. The cost is memory for the points and a slower sort when membership changes, both of which are nothing next to an unbalanced cluster.</p>
+  <p class="a">Because one point per server is one uniform draw per server, and one draw is not even. The demo prints it: 68% on one node and 4% on another. Each virtual node is another draw from the same distribution, so the shares converge on even as the count rises.</p>
+<p class="a">About a hundred per node gets within a few percent. The cost is memory for the points and a slower sort when membership changes, both of which are nothing next to an unbalanced cluster.
 </div>
 <div class="qa">
   <p class="q">Why not just use Python's <code>hash()</code>?</p>
-  <p class="a">Because it is randomised per process: <code>hash("user:42")</code> gives a different answer in every interpreter unless <code>PYTHONHASHSEED</code> is fixed. Two clients would disagree about which node owns a key, so the same key would be written to two nodes and read from a third. The hash has to be a stable function of the key's bytes, which is why every real implementation uses md5, sha1 or a murmur variant, and why the choice is part of the on-disk format: change it and every key moves.</p>
+  <p class="a">Because it is randomised per process: <code>hash("user:42")</code> gives a different answer in every interpreter unless <code>PYTHONHASHSEED</code> is fixed. Two clients would disagree about which node owns a key, so the same key would be written to two nodes and read from a third. The hash has to be a stable function of the key's bytes.</p>
+<p class="a">That is why every real implementation uses md5, sha1 or a murmur variant, and why the choice is part of the on-disk format. Change it and every key moves.
 </div>
 <div class="qa">
   <p class="q">How do you roll out a change to the ring without a stampede?</p>
-  <p class="a">Two rings and a percentage. Build the new ring next to the old one, and for a fraction of keys that rises from 1% to 100%, look the key up in the new ring and fall back to the old one on a miss, so the cache warms behind the switch instead of in front of it. The ring itself is versioned config pushed to clients, and the clients keep serving the old version until they have the new one, because two clients with different rings means two owners for one key.</p>
+  <p class="a">Two rings and a percentage. Build the new ring next to the old one, and for a fraction of keys that rises from 1% to 100%, look the key up in the new ring and fall back to the old one on a miss. The cache warms behind the switch instead of in front of it.</p>
+<p class="a">The ring itself is versioned config pushed to clients, and the clients keep serving the old version until they have the new one. Two clients with different rings means two owners for one key.
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>Put nodes and keys on one 64-bit circle, give each node a hundred or so virtual positions, and a key belongs to the next point clockwise, found by binary search in O(log V). Adding a node moves about 1/(N+1) of the keys, all of them into the new node's arcs; removing one moves about 1/N. Without virtual nodes the shares are wildly uneven. When a node dies its neighbour takes double load, so keys live on the next R nodes, not one.</p>
+  <p>Put nodes and keys on one 64-bit circle, give each node a hundred or so virtual positions. A key belongs to the next point clockwise, found by binary search in O(log V). Adding a node moves about 1/(N+1) of the keys, all of them into the new node's arcs; removing one moves about 1/N.</p>
+<p>Without virtual nodes the shares are wildly uneven. When a node dies its neighbour takes double load, so keys live on the next R nodes, not one.
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="53" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="c-ratelimit.html"><span>Previous</span>52. Token bucket and sliding window</a><a class="next" href="c-lru.html"><span>Next</span>54. An LRU cache in two structures</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
