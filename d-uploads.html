@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design a file upload and processing pipeline</title>
-<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<p class="sidebar-title">Course <span>75 lessons &middot; 1059 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -31,118 +31,444 @@
 <details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
 <details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
 <details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="74"><span class="num">74</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="75"><span class="num">75</span> Key technologies</a></li></ol></details>
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 20 of 73 &middot; 14 min</p><p class="cando"><strong>You should be able to</strong> design an upload path that survives a dropped connection and a bad file.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 20 of 75 &middot; 22 min</p><p class="cando"><strong>You should be able to</strong> design an upload path that survives a dropped connection and a bad file.</p></div>
 <h1>Design a file upload and processing pipeline</h1>
-<p class="lede">The upload is the easy half. The pipeline behind it is where files get scanned, transformed and published, and where a dropped connection, a malicious file and a duplicated event all have to be survivable.</p>
+<p class="lede">The upload is the easy half. The pipeline behind it is where files get verified, scanned, transformed and published, and where a dropped connection, a malicious file, a duplicated event and a runaway bill all have to be survivable. The interview is about the boundary between storage and your system, and about the difference between a file existing and a file being published.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>Someone uploads a photo or a video. It must not pass through your API servers, because that would tie up a web worker for minutes. So the server gives the client a one-time URL and the client uploads straight into storage.</p>
-  <p>When the file lands, a queue starts work: check it is the type it claims, scan it, make the smaller versions, and only then make it visible. Every one of those steps can fail, so each is a job that can be retried, and none of them decide visibility by accident.</p>
+  <p>Someone uploads a photo or a video. It must not pass through your API servers, because a two-gigabyte upload would hold a web worker for minutes. So the server hands the client a one-time URL and the client uploads straight into storage.</p>
+  <p>When the file lands, a queue starts work: check it is the type it claims, scan it, make the smaller versions, and only then make it visible. Every one of those steps can fail, so each is a job that can be retried, and none of them decides visibility by accident.</p>
 </div>
 
-<figure class="diagram"><svg class="dg" viewBox="0 0 420 464" role="img" aria-label="An upload path that survives a dropped connection and a bad file" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Client asks for a URL</text><text class="dg-s" x="119.0" y="53.5">presigned, short lived</text><text class="dg-n" x="244.0" y="31.0">The file must not pass</text><text class="dg-n" x="244.0" y="43.0">through your API servers</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Client uploads to storage</text><text class="dg-s" x="119.0" y="129.5">direct, resumable</text><text class="dg-n" x="244.0" y="107.0">A dropped connection must</text><text class="dg-n" x="244.0" y="119.0">resume, not restart</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Upload event</text><text class="dg-s" x="119.0" y="205.5">one event per completed object</text><text class="dg-n" x="244.0" y="183.0">Two events for one file is a</text><text class="dg-n" x="244.0" y="195.0">duplicate job waiting to</text><text class="dg-n" x="244.0" y="207.0">happen</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">Scan and inspect</text><text class="dg-s" x="119.0" y="281.5">type, size, virus</text><text class="dg-n" x="244.0" y="259.0">Never trust the extension or</text><text class="dg-n" x="244.0" y="271.0">the content type header</text></g><path class="dg-edge" d="M119.0,296.0 Q111.1,309.2 117.4,319.0"/><path class="dg-edge dg-head" d="M117.4,319.0 L117.2,310.5 M117.4,319.0 L111.0,313.5"/><g class="dg-node"><path class="dg-box" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="344.5">Process</text><text class="dg-s" x="119.0" y="357.5">transcode, thumbnail, index</text><text class="dg-n" x="244.0" y="335.0">This is the expensive part,</text><text class="dg-n" x="244.0" y="347.0">so it is a queue with retries</text></g><path class="dg-edge" d="M119.0,372.0 Q111.3,384.7 117.4,394.9"/><path class="dg-edge dg-head" d="M117.4,394.9 L117.4,386.4 M117.4,394.9 L111.1,389.3"/><g class="dg-node"><path class="dg-box" d="M13.3,397.8 Q119.4,398.3 225.5,397.8 Q234.5,397.8 234.5,406.8 Q234.2,422.4 234.5,438.0 Q234.5,447.0 225.5,447.0 Q119.4,447.2 13.3,447.0 Q4.3,447.0 4.3,438.0 Q3.5,422.4 4.3,406.8 Q4.3,397.8 13.3,397.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.3,397.8 Q119.4,398.3 225.5,397.8 Q234.5,397.8 234.5,406.8 Q234.2,422.4 234.5,438.0 Q234.5,447.0 225.5,447.0 Q119.4,447.2 13.3,447.0 Q4.3,447.0 4.3,438.0 Q3.5,422.4 4.3,406.8 Q4.3,397.8 13.3,397.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="420.5">Publish</text><text class="dg-s" x="119.0" y="433.5">the object becomes visible</text><text class="dg-n" x="244.0" y="411.0">Visibility is a state change,</text><text class="dg-n" x="244.0" y="423.0">not a side effect of upload</text></g></svg><figcaption>The upload never touches your application servers. Everything after the event is a job, and publishing is an explicit state change rather than a side effect of a file existing.</figcaption></figure>
-
-<h2>1. Requirements and scale</h2>
+<h2>1. How the question actually gets asked</h2>
+<p><em>"Design the upload and processing pipeline for a media app: users upload photos and videos, we show thumbnails, we serve them back."</em> The word "upload" hides the interesting half. Five things are being scored:</p>
 <ul>
-  <li><strong>File sizes.</strong> Images at a few MB, video up to a few GB. The large tail is what forces direct-to-storage and resumable uploads.</li>
-  <li><strong>Volume.</strong> Say 1M uploads a day, which is about 12 per second average and 10x that at peak.</li>
-  <li><strong>Latency.</strong> The upload itself is bandwidth-bound; processing can take minutes as long as the user is told it is happening.</li>
-  <li><strong>Security.</strong> Never trust the extension or the content type. Assume some uploads are hostile.</li>
-  <li><strong>Durability.</strong> An upload that returned success must be recoverable, which means replication in the object store, not a local disk.</li>
+  <li><strong>Why the bytes bypass your API.</strong> A candidate who proxies a 600 MB upload through a request handler has designed a system that ties up a worker for minutes and dies at the first retry.</li>
+  <li><strong>How you learn that a file has arrived.</strong> Storage emits an event, and that event is at-least-once, so it arrives twice, and sometimes it does not arrive at all. Both cases need an answer.</li>
+  <li><strong>Whether you trust the bytes.</strong> The extension and the declared content type are attacker-controlled. A file that claims to be a PNG and is an executable is the whole reason the scan step exists.</li>
+  <li><strong>What "published" means.</strong> The single most important line in this design: an object existing in a bucket is not a file being published. Visibility is a state change.</li>
+  <li><strong>What it costs.</strong> Transcoding is priced in vCPU-minutes, so the rendition ladder is a design decision with a bill attached.</li>
 </ul>
+<p>The spine: <em>"Presigned direct-to-storage upload, one completion event per object, idempotent jobs keyed by object and step, publish as a state change, and a lifecycle rule for everything that never finishes."</em></p>
 
-<h2>2. The design</h2>
-<ol>
-  <li><strong>Request an upload.</strong> The API returns a presigned URL, a size limit, allowed types, an expiry and a generated object key. The key is chosen by the server so the client cannot overwrite someone else's object.</li>
-  <li><strong>Upload directly.</strong> The client writes to object storage with a resumable or multipart protocol. A dropped connection resumes rather than restarts.</li>
-  <li><strong>One event per completed object.</strong> The storage layer emits a completion event. Deduplicate on the object key and version, because retries and multipart completion can both emit twice.</li>
-  <li><strong>Inspect before use.</strong> Verify the declared type against the bytes, enforce the size limit, and scan for malware. A rejection is a state, with a reason the user can see.</li>
-  <li><strong>Process as jobs.</strong> Transcode, generate thumbnails, extract text, index. Each step is idempotent, keyed by object key plus step, so a retry overwrites rather than duplicates.</li>
-  <li><strong>Publish.</strong> Flip a state field once the required steps have succeeded. Visibility is a decision, never an accident of the file existing.</li>
-  <li><strong>Clean up.</strong> Unpublished uploads expire, and derived artefacts are garbage collected with their source.</li>
+<h2>2. Requirements and scale</h2>
+<table>
+  <tr><th>Requirement</th><th>Number</th><th>Where it comes from, and what it decides</th></tr>
+  <tr><td>Uploads</td><td>1M/day, 116/s at peak</td><td>11.6/s average with a 10&times; peak. The peak sizes the queue and the API tier, not the storage.</td></tr>
+  <tr><td>File mix</td><td>98% images at 3 MB, 2% video at 300 MB</td><td>20,000 videos a day. The video tail is 2% of the files and 68% of the bytes, which is why the two paths get different treatment.</td></tr>
+  <tr><td>Daily ingest</td><td>8.85 TB</td><td>Images 0.98M &times; 3 MB = 2.85 TB, video 20k &times; 300 MB = 6 TB. This is the storage bill and the egress bill in one number.</td></tr>
+  <tr><td>Peak ingress bandwidth</td><td>690 MB/s, about 5.5 Gbps</td><td>Peak video arrivals &times; file size. This is the number that proves the bytes cannot go through the API tier.</td></tr>
+  <tr><td>Processing budget</td><td>Under 2 minutes for 95% of images, under 10 for video</td><td>The user is waiting, so beyond this the UI has to say it is happening. That is a product decision made from this number.</td></tr>
+  <tr><td>Transcode cost</td><td>50 vCPU-min per video</td><td>Four renditions of a five-minute 1080p source. This is the second-largest line item after storage.</td></tr>
+  <tr><td>Presigned URL lifetime</td><td>15 minutes</td><td>Long enough for a slow mobile upload, short enough that a leaked URL is worthless. It is also the only credential the client ever holds.</td></tr>
+  <tr><td>Unpublished retention</td><td>24 hours, then delete</td><td>About 10% of uploads are abandoned, which is 885 GB a day of nothing. The cheapest storage win in the design.</td></tr>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+  <tr><th>Entity</th><th>Fields that matter</th><th>Notes</th></tr>
+  <tr><td><strong>Upload intent</strong></td><td>upload_id, owner_id, object_key, max_bytes, allowed_types, expires_at</td><td>Created before any bytes exist. The object key is chosen by the server so a client cannot overwrite somebody else's object.</td></tr>
+  <tr><td><strong>Object</strong></td><td>key, version, size, content_type (declared and detected), etag</td><td>What storage holds. The detected type is stored separately from the declared one, because they disagree more often than people expect.</td></tr>
+  <tr><td><strong>Step job</strong></td><td>object_key, version, step, state, attempts, started_at</td><td>The idempotency key of the whole pipeline: <code>(key, version, step)</code>. A duplicate event re-runs a step and overwrites its own output.</td></tr>
+  <tr><td><strong>Derivative</strong></td><td>source_key, kind, spec, output_key, vcpu_min</td><td>Thumbnails, renditions, extracted text. Each is an object with its own lifecycle, tied to its source.</td></tr>
+  <tr><td><strong>Publish state</strong></td><td>upload_id, state, reason, updated_at</td><td>The one field the product reads. Anything not in <code>published</code> is invisible, whatever exists in the bucket.</td></tr>
+</table>
+
+<h2>4. The API</h2>
+<figure class="code"><figcaption>presign, upload, then poll or wait for a webhook</figcaption><pre><code>POST /v1/uploads
+{ "filename": "clip.mp4", "content_type": "video/mp4", "size_bytes": 314572800 }
+201 {
+  "upload_id": "u_01H…",
+  "object_key": "raw/2026/12/u_01H…/source",
+  "upload_url": "https://storage.example/raw/…?X-Sig=…",   # 15 minutes
+  "method": "PUT",
+  "max_bytes": 314572800,
+  "multipart": { "part_size": 8388608, "parts": 38 }
+}
+
+PUT {upload_url}            # the client streams the bytes; the API is not involved
+200 { "etag": "…" }         # multipart: PUT each part, then POST the completion
+
+GET /v1/uploads/u_01H…
+200 { "state": "derived", "progress": 0.8,
+      "preview_url": null, "reject_reason": null }
+200 { "state": "rejected", "reject_reason": "declared video/mp4, detected application/zip" }</code></pre></figure>
+<p>Two contract details that matter. The presigned URL is scoped to one key and one method with a size range, so the worst a leaked URL can do is write one object the attacker already had permission to create. And the status endpoint returns a state, not a boolean, because "processing" and "rejected with a reason" are different products: one needs a spinner, the other needs a sentence.</p>
+
+<h2>5. The high-level design, in order</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 510" role="img" aria-label="Upload path and processing pipeline" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M22.8,9.7 Q280.3,9.2 537,9.9 Q545.6,10 545.6,18.9 Q545.7,35.3 545.9,53.3 Q545.7,61.8 537.1,62.4 Q280.1,61.8 23.5,61.5 Q14.3,61.9 13.7,52.6 Q13.8,36.6 13.7,19.1 Q14.1,9.9 23,9.7 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="31.5">client</text>
+<text class="dg-s" x="280" y="51.5">1 million uploads a day, 116/s at peak</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.6,95.8 Q139.3,95.9 254.8,96.1 Q264,95.9 264.2,105.2 Q263.8,129.1 264,153.4 Q264.2,161.9 255.5,161.6 Q138.9,162.5 22.7,162 Q13.6,162.1 14.2,153.1 Q14.3,128.7 14.2,105.1 Q14.1,96 23.3,96.4 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="139" y="124.5">upload API</text>
+<text class="dg-s" x="139" y="144.5">presign, key, limits</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M305,96.1 Q420.2,96.4 537.1,96.4 Q546.3,95.9 545.9,105.2 Q545.6,128.9 545.7,152.6 Q545.6,162.2 536.6,161.7 Q420.8,162.7 304.6,161.9 Q296,162.2 296.3,153.4 Q295.8,128.8 295.9,105.4 Q296.4,95.8 304.7,95.8 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="421" y="124.5">object storage</text>
+<text class="dg-s" x="421" y="144.5">one write, one key</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M304.7,196 Q421.2,195.6 536.5,195.9 Q545.9,196 546.4,205.2 Q546,227.2 546.1,248.6 Q546.3,258.2 537.4,258.3 Q420.8,257.8 304.6,258.1 Q295.6,257.7 295.8,248.7 Q295.9,226.2 295.6,204.7 Q295.7,195.9 304.5,196.3 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="421" y="222.5">completion event</text>
+<text class="dg-s" x="421" y="242.5">at least once, per object</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.1,195.7 Q138.6,195.7 254.9,195.7 Q264.3,196.3 264,205 Q263.7,226.3 263.9,248.8 Q264.3,257.8 254.5,258.5 Q139.1,257.4 23,257.5 Q14,258.3 14.3,249.2 Q13.8,226.8 13.7,205.3 Q14,196.2 22.8,195.8 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="139" y="222.5">work queue</text>
+<text class="dg-s" x="139" y="242.5">one job per step</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.3,292.4 Q280.6,292.6 537.3,292.2 Q545.8,292 545.9,300.5 Q545.6,322.6 545.8,345.2 Q546.4,354 537.4,354.5 Q280.8,353.8 22.7,353.7 Q13.8,353.8 14.1,345.4 Q14.3,323 14.1,301.3 Q13.7,292.1 23.4,292.2 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="327">workers: verify, scan, transcode, thumbnail, index</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.3,388 Q279.4,388.5 536.8,388.2 Q546.4,387.9 545.9,397.4 Q546.2,416.4 545.7,436.7 Q546.3,446.2 536.6,446.3 Q280.9,446.3 22.9,446 Q13.7,445.7 14.4,437.1 Q14,417.8 13.9,397.4 Q14.3,387.8 22.8,387.8 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="280" y="412.5">publish state machine</text>
+<text class="dg-s" x="280" y="432.5">nothing is visible until every step has passed</text>
+</g>
+<path class="dg-edge" d="M280,62 Q209.2,79.1 138.8,95.9"/>
+<path class="dg-edge dg-head" d="M139,96 L146.5,90.2"/>
+<path class="dg-edge dg-head" d="M139,96 L148.3,97.7"/>
+<path class="dg-edge" d="M421,62 Q420.6,79.5 420.9,96"/>
+<path class="dg-edge dg-head" d="M421,96 L416.9,87.4"/>
+<path class="dg-edge dg-head" d="M421,96 L424.6,87.2"/>
+<path class="dg-edge" d="M421,162 Q421.1,179.5 420.9,196.3"/>
+<path class="dg-edge dg-head" d="M421,196 L417.2,187.3"/>
+<path class="dg-edge dg-head" d="M421,196 L424.9,187.3"/>
+<path class="dg-edge" d="M296,227 Q280,227 264,226.6"/>
+<path class="dg-edge dg-head" d="M264,227 L272.7,223.1"/>
+<path class="dg-edge dg-head" d="M264,227 L272.7,230.9"/>
+<path class="dg-edge" d="M139,258 Q138.9,274.6 138.6,292.2"/>
+<path class="dg-edge dg-head" d="M139,292 L135.1,283.3"/>
+<path class="dg-edge dg-head" d="M139,292 L142.8,283.3"/>
+<path class="dg-edge" d="M280,354 Q279.6,371 280.2,388"/>
+<path class="dg-edge dg-head" d="M280,388 L275.9,379.4"/>
+<path class="dg-edge dg-head" d="M280,388 L283.7,379.2"/>
+<circle cx="16" cy="12" r="11" fill="#1f5f4f"/><text x="16" y="16.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">1</text>
+<circle cx="16" cy="98" r="11" fill="#1f5f4f"/><text x="16" y="102.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">2</text>
+<circle cx="298" cy="98" r="11" fill="#1f5f4f"/><text x="298" y="102.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">3</text>
+<circle cx="298" cy="198" r="11" fill="#1f5f4f"/><text x="298" y="202.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">4</text>
+<circle cx="16" cy="198" r="11" fill="#1f5f4f"/><text x="16" y="202.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">5</text>
+<circle cx="16" cy="294" r="11" fill="#1f5f4f"/><text x="16" y="298.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">6</text>
+<circle cx="16" cy="390" r="11" fill="#1f5f4f"/><text x="16" y="394.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">7</text>
+<rect x="135" y="73" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="139" y="84" style="text-anchor:start">ask for a URL</text>
+<rect x="428" y="73" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="432" y="84" style="text-anchor:start">bytes go here</text>
+<text class="dg-cap" x="14" y="466" style="text-anchor:start">The API issues one scoped write and then forgets the upload.</text>
+<text class="dg-cap" x="14" y="487" style="text-anchor:start">Storage is the only thing that ever sees the bytes.</text>
+</svg><figcaption>The bytes go straight to storage and never touch the API. Everything after the completion event is a job that can be retried, and nothing is visible until the state machine says so.</figcaption></figure>
+<ol class="steps">
+  <li><strong>Ask for a URL.</strong> The API authenticates the user, allocates an object key, and returns a presigned URL with a size range, an allowed content type and a 15-minute expiry. The row it writes is the intent, and it is the only thing the client can refer to afterwards.</li>
+  <li><strong>Upload directly to storage.</strong> The client uses multipart with 8 MB parts, so a dropped connection resumes rather than restarts: a 300 MB file is 38 parts, and a failure at 90% re-sends at most 8 MB.</li>
+  <li><strong>Receive the completion event.</strong> Storage emits one event per completed object. Treat it as at-least-once: it can arrive twice (a retried multipart completion, a redelivered notification) and it can fail to arrive (a broken notification rule, a permission change).</li>
+  <li><strong>Fan out one job per step.</strong> Verify, scan, transcode, thumbnail, index. Each job is keyed by <code>(object_key, version, step)</code>, so running it twice writes the same output to the same place.</li>
+  <li><strong>Verify before anything expensive.</strong> Sniff the bytes for the real type, enforce the size limit against what actually arrived, and check the image dimensions before decoding. A rejected file stops here and costs a few milliseconds, not a transcode.</li>
+  <li><strong>Publish as a state change.</strong> When the required steps have succeeded, flip the state. Until then the file is invisible to every read path, which is what makes a scan a security control instead of a suggestion.</li>
+  <li><strong>Clean up.</strong> Intents that never became objects expire at 24 hours; unpublished objects are deleted; derivatives are deleted with their source. Without this step the bucket is a museum of half-finished work.</li>
 </ol>
 
-<h2>3. Trade-offs worth saying out loud</h2>
-<table>
-  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
-  <tr><td>Direct-to-storage upload</td><td>No file bytes through the API, so web workers stay free</td><td>Storage credentials must be scoped, and the API cannot inspect the file on the way in</td><td>The file must be scanned before it is stored at all (regulated data)</td></tr>
-  <tr><td>Proxy the upload through the API</td><td>Inspection in the request path, one place for limits</td><td>Worker time per byte, and a request that lives for minutes</td><td>Files are small and scanning is mandatory inline</td></tr>
-  <tr><td>Process synchronously</td><td>The user sees the finished result immediately</td><td>A request that can time out mid-transcode, with no retry</td><td>Processing time exceeds a few seconds</td></tr>
-  <tr><td>Publish on upload</td><td>Simplest possible path</td><td>Unscanned and unprocessed files are visible, which is a security bug</td><td>Never: publish is a state change</td></tr>
-  <tr><td>Derived artefacts in the same bucket</td><td>One place, one lifecycle policy</td><td>Cleanup must be careful not to delete sources with their outputs</td><td>Storage cost or access patterns diverge</td></tr>
-</table>
+<h2>6. Deep dive one: the completion event is a rumour, not a fact</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 560" role="img" aria-label="Publish as a state machine" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M22.8,10.1 Q164.3,10.6 304.7,9.8 Q313.7,9.8 314.2,18.6 Q314,38.5 313.8,58.9 Q314.3,68.1 304.5,67.8 Q163.4,68.7 23.3,68.3 Q14.3,68.1 14.4,59.3 Q13.8,39.6 14,19.3 Q14.1,10 22.9,9.9 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="164" y="34.5">intent</text>
+<text class="dg-s" x="164" y="54.5">a key and a 15 minute URL</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.8,99.7 Q164.6,100.5 305.5,100.2 Q314,100.1 313.7,109.2 Q314,128.4 313.8,149 Q313.8,158 305.1,157.9 Q163.3,158 22.7,157.7 Q13.8,157.9 13.7,149.2 Q14.4,128.8 14.2,109.4 Q13.6,99.8 23.3,100.3 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="164" y="124.5">object exists</text>
+<text class="dg-s" x="164" y="144.5">completion event seen</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.1,189.7 Q163.8,190.7 305.4,190.2 Q313.8,190.2 313.9,199.2 Q313.7,219.8 314.1,239.2 Q313.8,248.1 305.1,248.1 Q163.7,248.4 22.8,247.8 Q13.7,248.1 13.7,238.7 Q13.7,219.3 14,199 Q13.6,190 22.8,189.7 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="164" y="214.5">verified</text>
+<text class="dg-s" x="164" y="234.5">bytes match the type</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.5,280.4 Q163.3,279.6 304.8,280.1 Q313.7,280 313.9,289.3 Q313.6,308.7 314,329.5 Q314,338 305.2,337.8 Q163.2,338 23.4,338.2 Q13.8,338.1 14.3,328.8 Q14.1,308.7 13.8,288.8 Q13.8,279.9 22.5,279.9 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="164" y="304.5">scanned</text>
+<text class="dg-s" x="164" y="324.5">no malware, limits held</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.6,370.2 Q164.2,369.1 305.3,369.8 Q314,370 313.9,378.8 Q313.9,398.3 314.3,418.6 Q314.3,427.8 304.8,427.9 Q163.2,427.3 22.9,427.9 Q14.3,428.3 13.6,419 Q13.7,399.5 13.9,379.4 Q14,369.8 22.5,369.8 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="164" y="394.5">derived</text>
+<text class="dg-s" x="164" y="414.5">renditions written</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.4,459.7 Q164,459.8 304.8,460.2 Q313.8,460.1 314.1,469.4 Q314,489.8 314,509.1 Q314.1,518.2 305.4,517.6 Q163.3,518.1 23.3,518 Q13.8,518.3 13.8,508.6 Q13.6,488.2 14.2,468.6 Q14.2,460.2 23.5,460.2 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="164" y="484.5">published</text>
+<text class="dg-s" x="164" y="504.5">now it can be served</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M394.9,100.1 Q466.6,100.4 536.8,100.2 Q545.7,99.9 546.4,109 Q545.8,129.5 546,148.5 Q545.6,157.9 536.8,158.4 Q465.5,158.6 395.4,157.9 Q386.4,158.2 386,148.8 Q386,129.7 386,108.7 Q385.9,100 394.7,100.1 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="466" y="124.5">expired</text>
+<text class="dg-s" x="466" y="144.5">24 h, deleted</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M394.5,190.3 Q465.4,189.3 537.1,189.8 Q546.3,190 546,199.3 Q545.8,225.4 546.1,250.9 Q546.4,259.7 537.4,259.6 Q466.6,259.4 394.6,260 Q386.3,259.9 386,251.1 Q385.8,225.1 385.6,198.9 Q386.2,189.9 394.7,189.6 Z" fill="#fff" stroke="#8a4b12" stroke-dasharray="7 5"/>
+<text class="dg-t" x="466" y="212">rejected</text>
+<text class="dg-s" x="466" y="232">451, with a</text>
+<text class="dg-s" x="466" y="249">reason</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M395.2,369.9 Q466.7,370.4 536.6,370.3 Q546.3,370.2 546.3,379.2 Q546.2,399.3 546.1,418.8 Q545.7,428.1 537.1,427.6 Q466.3,428.2 395,428.3 Q386.3,427.9 386.3,419 Q386.1,398.8 386.3,378.9 Q386.4,369.9 395.2,370.3 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="466" y="394.5">failed</text>
+<text class="dg-s" x="466" y="414.5">retries used up</text>
+</g>
+<path class="dg-edge" d="M164,68 Q164.2,83.9 163.7,100"/>
+<path class="dg-edge dg-head" d="M164,100 L160.2,91.3"/>
+<path class="dg-edge dg-head" d="M164,100 L168,91.4"/>
+<path class="dg-edge" d="M164,158 Q163.9,174.4 164.2,190.4"/>
+<path class="dg-edge dg-head" d="M164,190 L160.1,181.4"/>
+<path class="dg-edge dg-head" d="M164,190 L167.8,181.3"/>
+<path class="dg-edge" d="M164,248 Q163.9,263.9 164.1,280.2"/>
+<path class="dg-edge dg-head" d="M164,280 L160.1,271.3"/>
+<path class="dg-edge dg-head" d="M164,280 L167.8,271.3"/>
+<path class="dg-edge" d="M164,338 Q163.5,353.7 163.7,369.9"/>
+<path class="dg-edge dg-head" d="M164,370 L159.9,361.4"/>
+<path class="dg-edge dg-head" d="M164,370 L167.6,361.2"/>
+<path class="dg-edge" d="M164,428 Q163.8,444.6 163.8,460.3"/>
+<path class="dg-edge dg-head" d="M164,460 L160,451.4"/>
+<path class="dg-edge dg-head" d="M164,460 L167.7,451.3"/>
+<path class="dg-edge dg-fail dg-dash" d="M314,129 Q349.8,128.6 386.4,128.7"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M386,129 L377.3,132.8"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M386,129 L377.4,125"/>
+<path class="dg-edge dg-fail dg-dash" d="M314,219 Q349.5,221.6 385.7,224.9"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M386,225 L377,228"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M386,225 L377.7,220.3"/>
+<path class="dg-edge dg-fail dg-dash" d="M314,399 Q349.7,398.6 385.6,399.2"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M386,399 L377.3,402.8"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M386,399 L377.4,395"/>
+<circle cx="16" cy="12" r="11" fill="#1f5f4f"/><text x="16" y="16.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">1</text>
+<circle cx="16" cy="102" r="11" fill="#1f5f4f"/><text x="16" y="106.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">2</text>
+<circle cx="16" cy="192" r="11" fill="#1f5f4f"/><text x="16" y="196.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">3</text>
+<circle cx="16" cy="282" r="11" fill="#1f5f4f"/><text x="16" y="286.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">4</text>
+<circle cx="16" cy="372" r="11" fill="#1f5f4f"/><text x="16" y="376.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">5</text>
+<circle cx="16" cy="462" r="11" fill="#1f5f4f"/><text x="16" y="466.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">6</text>
+<rect x="315.8" y="112" width="68.3" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-fail-label" x="350" y="123">no event</text>
+<rect x="300.8" y="205" width="98.5" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-fail-label" x="350" y="216">not the type</text>
+<rect x="293.2" y="382" width="113.6" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-fail-label" x="350" y="393">a step gave up</text>
+</svg><figcaption>Six states, three exits, and one rule: an object existing is not a file being published. Each arrow is a job that can fail, be retried, and be seen.</figcaption></figure>
+<p>The whole pipeline hangs off one event, so its failure modes deserve their own section. There are exactly three, and each has a different fix.</p>
+<p><strong>It arrives twice.</strong> This is the normal case, not the exception: a client that retries the multipart completion, a notification that is redelivered after a timeout, a retry from your own consumer. The fix is the step key: <code>(object_key, version, step)</code> is a primary key, so the second run finds the row in <code>done</code> and returns. The second run of a transcode that did not check would double the bill, which is the practical reason idempotency is here rather than in a footnote.</p>
+<p><strong>It never arrives.</strong> This is the one candidates miss. A notification rule that was never deployed to one region, an IAM change that broke the event role, a bucket created by hand. The upload succeeds, the object exists, and nothing ever processes it, so the user sees a spinner forever. The fix is a reconciliation sweep: list objects written in the last hour and compare against intents with no completion. At 116 uploads a second that is 417,000 objects an hour, and listing 417,000 keys is a few seconds of work, so the sweep is cheap enough to run every ten minutes and alert on a non-zero difference.</p>
+<p><strong>It arrives for an object you did not expect.</strong> Anything with write access to the bucket can create an object, including a compromised credential. So the consumer does not trust the event's metadata: it looks up the intent by key, and an object with no intent is quarantined rather than processed. That single check turns the bucket from a trusted input into an untrusted one.</p>
+<p>The state machine in the figure is the same idea in another form. Every arrow is a job, every state is a row, and the exits are first-class: <code>rejected</code> for a file that failed verification, <code>expired</code> for an intent that never got bytes, <code>failed</code> for a step that used its attempts. A design where the only states are "processing" and "done" has no way to tell a user why their file never appeared.</p>
 
-<h2>4. What breaks</h2>
+<h2>7. Deep dive two: the bytes are hostile until proven otherwise</h2>
+<p>Every uploaded byte is attacker-controlled, and the two mistakes that cause real incidents are trusting the declared type and decoding before checking size.</p>
+<p><strong>Type sniffing.</strong> The declared content type comes from the client and the extension comes from the filename, so both are claims. Read the first few hundred bytes and check the magic number: <code>%PDF</code>, the PNG signature, <code>ftyp</code> at offset 4 for MP4. When the declared and detected types disagree, reject: a file that claims <code>image/png</code> and contains a ZIP is either broken or hostile, and neither deserves a transcode. A polyglot file that is valid in two formats at once is why the detected type is stored and why the file is served with a type chosen by you rather than by the client.</p>
+<p><strong>Decompression bombs.</strong> A few kilobytes of PNG can declare enormous dimensions, and decoding allocates by dimension, not by file size. A 100,000 &times; 100,000 image is 10<sup>10</sup> pixels, which is 40 GB at four bytes a pixel, from a file small enough to attach to an email. So the check happens before decode: parse the header, cap total pixels at 100 million (a 10,000 &times; 10,000 image, 400 MB decoded), and reject above it. The same logic applies to video: cap duration and resolution from the container header before handing the file to a decoder, because a three-hour 8K file is a denial of service that arrives as a legitimate upload.</p>
+<p><strong>Never convert on the request path.</strong> Decoding is where the memory bugs live, so it happens in a worker with a memory limit, a wall-clock timeout, and no network access, and the output is a new object rather than a modification of the source. A crash in that worker costs one job, not one web server.</p>
+<p><strong>Serve from a different origin.</strong> User content is served from a separate hostname, with <code>Content-Disposition: attachment</code> for anything not on an allowlist, and a strict content type set by you. If the scanner ever misses something, the browser is the second line of defence rather than the last.</p>
+
+<h2>8. Deep dive three: publish, derive, and the bill</h2>
+<p><strong>Publish is a state, not an event.</strong> The read path checks <code>state = published</code>, which means the scan is a control and not a race: there is no window in which a file is served because a scan had not finished yet. It also means a takedown is a state change rather than a delete, so the object stays for the audit trail while the product stops serving it.</p>
+<p><strong>Derivation is keyed, and its output is disposable.</strong> Every derivative is written to a deterministic key derived from <code>(source_key, version, spec)</code>, so a retried step overwrites its own output and never accumulates a second copy. That is what makes it safe to re-run the whole pipeline after a bug fix: the outputs are replaced in place. Derivatives are also disposable by design, which is what lets you delete and regenerate them when the ladder changes.</p>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 400" role="img" aria-label="What one video costs in vCPU-minutes" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M23.4,10.4 Q280.7,9.3 537.1,9.9 Q546,9.8 545.8,18.9 Q545.8,35.9 545.6,52.6 Q546.2,62 537,62.2 Q279.7,61.2 23.3,62.1 Q14.1,62.1 14.4,52.9 Q14.2,35.8 14.1,19.2 Q13.9,9.8 23,10.2 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="31.5">one 5 minute 1080p video, 300 MB</text>
+<text class="dg-s" x="280" y="51.5">transcoded at 8 vCPU per job</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M135.1,88 Q191.3,87.4 246.7,87.9 Q256.3,87.8 255.7,96.6 Q255.6,108.6 256.1,121.3 Q255.9,129.9 246.8,129.8 Q191.5,130.1 134.8,129.6 Q126.2,130.1 126.3,120.7 Q126,109.8 126.1,97.4 Q125.7,88.3 134.6,87.9 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="191" y="113"></text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M134.5,138.2 Q168.6,138.9 201.8,138.4 Q210.5,138.3 210.7,146.8 Q210.9,158.8 210.3,170.6 Q210.5,179.8 201.9,180.5 Q167.7,179.3 135,179.7 Q126,180.2 125.8,170.9 Q126.3,158.9 125.9,147.4 Q126.3,138.2 135.2,137.9 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="168.2" y="163"></text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M135.2,188.3 Q158.8,187.5 181.8,187.9 Q191.2,188 191,197.3 Q190.7,209.2 190.9,221.1 Q191.3,229.8 182.5,229.6 Q158.6,230.1 134.7,230.1 Q126,230 126.2,220.5 Q125.9,209.5 125.7,197.4 Q125.8,188.1 134.7,188 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="158.5" y="213"></text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M134.9,237.7 Q149.1,238 162.7,238 Q171.5,238 171.3,247.4 Q171.2,259.7 171.8,271 Q171.7,280.1 162.6,279.8 Q148.4,279.7 134.8,280.5 Q125.9,279.9 125.9,271.3 Q126,259.1 125.8,246.8 Q125.7,237.8 134.8,238.3 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="148.8" y="263"></text>
+</g>
+
+<text class="dg-label" x="14" y="115" style="text-anchor:start">1080p, 2x</text>
+<text class="dg-label" x="268" y="115" style="text-anchor:start">20 vCPU-min</text>
+<text class="dg-label" x="14" y="165" style="text-anchor:start">720p, 3x</text>
+<text class="dg-label" x="222.5" y="165" style="text-anchor:start">13 vCPU-min</text>
+<text class="dg-label" x="14" y="215" style="text-anchor:start">480p, 4x</text>
+<text class="dg-label" x="203" y="215" style="text-anchor:start">10 vCPU-min</text>
+<text class="dg-label" x="14" y="265" style="text-anchor:start">360p, 6x</text>
+<text class="dg-label" x="183.5" y="265" style="text-anchor:start">7 vCPU-min</text>
+<text class="dg-cap" x="14" y="306" style="text-anchor:start">50 vCPU-min a video x 0.23 videos a second = 690 vCPU, which is 86</text>
+<text class="dg-cap" x="14" y="327" style="text-anchor:start">eight-vCPU machines running flat out.</text>
+<text class="dg-cap" x="14" y="348" style="text-anchor:start">At a ten times peak that is 860 machines for a few minutes, which</text>
+<text class="dg-cap" x="14" y="369" style="text-anchor:start">is a spot-instance queue and not a fleet you own.</text>
+</svg><figcaption>Four renditions of a five minute video, measured in vCPU-minutes. The ladder is the bill, which is why the cheapest correct ladder is a design decision and not a default.</figcaption></figure>
+<p><strong>The ladder is the bill.</strong> Transcoding is priced in vCPU-minutes, and the arithmetic in section 9 shows that four renditions of a five-minute video cost about 50 vCPU-minutes. At 20,000 videos a day that is 690 vCPU running flat out, or 86 eight-vCPU machines, and at a ten-times peak it is 860 machines for a few minutes. So the design questions are: which renditions does the product actually serve, can the long tail be transcoded on demand instead of eagerly, and does the transcode fleet run on interruptible instances with a queue in front of it. A design that transcodes everything at four qualities because that is what a video platform does is a design with a bill nobody chose.</p>
+<p><strong>Lifecycle is part of the design.</strong> Ten percent of uploads are abandoned, which is 885 GB a day of objects nothing will ever read. A rule that deletes unpublished objects at 24 hours, and derivatives with their source, is one line of configuration and the largest single saving available.</p>
+
+<h2>9. A worked example, with the arithmetic</h2>
+<figure class="code"><figcaption>ingest, multipart, transcode, and the abandoned tail</figcaption><pre><code>ingest, per day
+  images   0.98e6 x 3 MB        = 2.85 TB
+  video    20e3 x 300 MB        = 6.00 TB
+  total                         = 8.85 TB a day, 3.2 PB a year raw
+
+peak ingress
+  116 uploads/s, 2% video       = 2.3 videos/s x 300 MB = 690 MB/s = 5.5 Gbps
+  through the API tier that is ~100 app servers at 60 Mbps of headroom each,
+  and every one of them would be idle while holding a socket open
+
+multipart, one 300 MB video
+  300 MB / 8 MB parts           = 38 parts
+  a drop at 90% re-sends        = at most 8 MB, not 270 MB
+
+transcode, one 5 minute 1080p video at 8 vCPU per job
+  1080p at 2x realtime          = 2.5 min wall = 20 vCPU-min
+  720p  at 3x realtime          = 1.7 min wall = 13 vCPU-min
+  480p  at 4x realtime          = 1.3 min wall = 10 vCPU-min
+  360p  at 6x realtime          = 0.8 min wall =  7 vCPU-min
+  total                         = 50 vCPU-min a video
+
+fleet, from Little's law
+  0.23 videos/s x 375 s of work = 86 concurrent jobs, 8 vCPU each = 690 vCPU
+  at a 10x peak                 = 860 concurrent jobs = 6,900 vCPU for minutes
+
+the abandoned tail
+  10% of 8.85 TB a day          = 885 GB a day deleted at 24 h
+  left alone for a year         = 323 TB of objects nothing will ever read</code></pre></figure>
+<p>The peak ingress number is the argument for direct-to-storage in one line: 5.5 Gbps through a request handler means a hundred idle servers holding sockets. The transcode number is the argument for a spot-instance queue rather than a fixed fleet: 86 machines is affordable, 860 is not, and the difference is a few minutes a day.</p>
+
+<h2>10. Failure behaviour, component by component</h2>
 <table class="checklist">
-  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
+  <tr><th>Component</th><th>If it fails</th><th>What the user sees</th><th>How it is bounded and detected</th></tr>
   <tr>
-    <td data-label="What breaks">The upload connection drops at 90% and the client starts again from zero.</td>
-    <td data-label="Prevent">Multipart or resumable upload with per-part completion, so only the missing parts are re-sent.</td>
-    <td data-label="Detect">Retry rate and bytes re-sent per completed upload, both visible per client.</td>
+    <td data-label="Component">The upload connection</td>
+    <td data-label="If it fails">The transfer stops partway and the object is incomplete.</td>
+    <td data-label="What the user sees">A progress bar that stalls, then a retry that starts from zero if the client is naive.</td>
+    <td data-label="Bounded and detected">Multipart with per-part completion, so only the missing parts are re-sent; bytes re-sent per completed upload as a metric.</td>
   </tr>
   <tr>
-    <td data-label="What breaks">A file claims to be a PNG and is an executable, and something downstream trusts the extension.</td>
-    <td data-label="Prevent">Sniff the bytes, not the header; enforce an allowlist; scan before publishing.</td>
-    <td data-label="Detect">Rejection rate by declared type, and an alert when a declared type mismatches its bytes.</td>
+    <td data-label="Component">The completion event</td>
+    <td data-label="If it fails">The object exists and nothing processes it, or it is processed twice.</td>
+    <td data-label="What the user sees">A file stuck in processing, or a double charge for one transcode.</td>
+    <td data-label="Bounded and detected">Step keys for the duplicate, a reconciliation sweep for the miss, and time-in-state alerts on both.</td>
   </tr>
   <tr>
-    <td data-label="What breaks">The completion event arrives twice and the file is processed and billed twice.</td>
-    <td data-label="Prevent">Idempotency key on object key plus version, and a processed-state check inside the job.</td>
-    <td data-label="Detect">A count of duplicate-event hits, and derived-artefact count per source object.</td>
+    <td data-label="Component">The scanner</td>
+    <td data-label="If it fails">Files queue up unscanned, or a broken scanner passes everything.</td>
+    <td data-label="What the user sees">Long waits, or worse, a file that was never checked being published.</td>
+    <td data-label="Bounded and detected">Fail closed: no scan means no publish, with an alert on scan queue depth and on any publish without a scan result.</td>
   </tr>
   <tr>
-    <td data-label="What breaks">Processing fails for one file and it is stuck invisible forever with no error to the user.</td>
-    <td data-label="Prevent">Bounded retries, then a failed state with a reason, surfaced to the user and to a queue.</td>
-    <td data-label="Detect">Time-in-state: uploads sitting in processing beyond the p99, alerted.</td>
+    <td data-label="Component">A transcode worker</td>
+    <td data-label="If it fails">The job is lost mid-run and the lease expires.</td>
+    <td data-label="What the user sees">Nothing, if the job is retried; a longer wait if it keeps dying on the same file.</td>
+    <td data-label="Bounded and detected">Bounded attempts per step, then a failed state with the reason; alert on per-step retry rate rather than on worker count.</td>
   </tr>
   <tr>
-    <td data-label="What breaks">Unpublished or deleted uploads pile up and the storage bill grows silently.</td>
-    <td data-label="Prevent">A lifecycle rule on the bucket plus a job that deletes derived artefacts with their source.</td>
-    <td data-label="Detect">Orphaned-artefact count and storage cost per day, both trended.</td>
+    <td data-label="Component">Object storage</td>
+    <td data-label="If it fails">Uploads fail and reads of originals fail.</td>
+    <td data-label="What the user sees">An error at upload, and broken images for anything not cached at the edge.</td>
+    <td data-label="Bounded and detected">Presigned URLs fail fast with a retryable status, the edge serves cached derivatives, and an alert on 5xx rate from storage.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Lifecycle cleanup</td>
+    <td data-label="If it fails">Unpublished objects and orphaned derivatives accumulate.</td>
+    <td data-label="What the user sees">Nothing, until the storage bill arrives.</td>
+    <td data-label="Bounded and detected">A lifecycle rule on the bucket rather than a cron job in the app, plus a daily report of bytes by state.</td>
   </tr>
 </table>
 
-<h2>5. Numbers to quote</h2>
-<table>
-  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
-  <tr><td>Presigned URL lifetime</td><td>5 to 15 minutes</td><td>Long enough for a slow upload, short enough that a leaked URL expires</td></tr>
-  <tr><td>Multipart part size</td><td>5 to 25 MB</td><td>Smaller parts mean more requests; larger parts mean more re-sent bytes</td></tr>
-  <tr><td>Uploads per day</td><td>1M, so about 12 per second average</td><td>Peak is what sizes the queue, not the average</td></tr>
-  <tr><td>Processing budget</td><td>Under 2 minutes for 95% of files</td><td>The user is waiting, so beyond that the UI must say so</td></tr>
-  <tr><td>Retention for unpublished</td><td>24 hours, then delete</td><td>Abandoned uploads are the cheapest storage win there is</td></tr>
-</table>
+<h2>11. Trade-offs, with the signal to switch</h2>
+<div class="pair">
+  <h3>Direct-to-storage over proxying the upload</h3>
+  <p>Direct keeps web workers free, scales the bandwidth to storage rather than to your fleet, and gives the client a resumable path. Proxying gives you the bytes in the request for inspection, and costs a worker for the whole transfer.</p>
+  <p class="switch"><strong>Switch signal:</strong> regulation says the file must be inspected before it is stored anywhere. Then you proxy through a dedicated ingest tier, not through the product API, and you accept the cost deliberately.</p>
+  <p class="say">"The client uploads straight to storage with a scoped URL, because 5.5 Gbps through the API tier is a hundred idle servers holding sockets."</p>
+</div>
+<div class="pair">
+  <h3>Publish as a state change over publish on upload</h3>
+  <p>Publishing on upload is one line shorter and makes every unprocessed file visible, which turns the scanner into an advisory service. A state change costs a row and a check, and makes the scanner a control.</p>
+  <p class="switch"><strong>Switch signal:</strong> none. A file that is visible before it is verified is a security bug with a nice user experience.</p>
+  <p class="say">"Nothing is served until the state says published, so the scan is a gate rather than a suggestion."</p>
+</div>
+<div class="pair">
+  <h3>Eager derivations over on-demand</h3>
+  <p>Eager renditions make the first view instant and are the right default for the content people actually watch. On-demand costs a cold start and keeps the bill proportional to what is actually served.</p>
+  <p class="switch"><strong>Switch signal:</strong> the view distribution is heavy-tailed and most uploads are never viewed. Then transcode the top renditions eagerly and the rest on first request, with the same keyed output so the paths converge.</p>
+  <p class="say">"Eager for the two renditions the product always serves, on-demand for the tail, because the ladder is 50 vCPU-minutes a video and most videos are never watched."</p>
+</div>
+<div class="pair">
+  <h3>An event over polling storage</h3>
+  <p>An event is instant and cheap, and it is at-least-once with occasional total silence. Polling a listing is reliable and slow, and at 116 uploads a second it is a lot of listing.</p>
+  <p class="switch"><strong>Switch signal:</strong> the reconciliation sweep keeps finding a non-zero difference, which means the event path is not trustworthy in that environment. Then polling becomes the primary and the event becomes the accelerator.</p>
+  <p class="say">"Events for latency, a reconciliation sweep for correctness, because an event is a rumour until the object and the intent agree."</p>
+</div>
 
-<h2>6. What changes at 10x, and what breaks first</h2>
-<ul>
-  <li><strong>First to break: the processing queue's cost, not its depth.</strong> Ten times the video means ten times the transcode minutes, so the bill scales with the bytes, and the fix is a cheaper rendition ladder rather than more workers.</li>
-  <li><strong>Then the scanner.</strong> Malware scanning is CPU-heavy and often licensed per file; at ten times the volume it becomes a bottleneck and a line item, so it needs its own pool.</li>
-  <li><strong>Then event duplication.</strong> At ten times the events, an at-least-once bus produces duplicate processing regularly, so idempotency stops being defensive and becomes load-bearing.</li>
-  <li><strong>What does not change:</strong> the shape. Request a URL, upload direct, process as jobs, publish as a state change.</li>
-</ul>
+<h2>12. What the interviewer is looking for</h2>
+<div class="grid two">
+  <div>
+    <p><strong>A strong answer sounds like this:</strong></p>
+    <ul>
+      <li>Puts the bytes straight into storage in the first minute, with the bandwidth number as the reason.</li>
+      <li>Says the completion event is at-least-once and names both the duplicate case and the missing case.</li>
+      <li>Keys every step on object, version and step, so a retry is safe.</li>
+      <li>Checks the type from the bytes, not the header, and caps dimensions before decoding.</li>
+      <li>Makes publish a state and explains what that buys for the scanner.</li>
+      <li>Has a lifecycle rule for abandoned uploads.</li>
+      <li>Prices the transcode in vCPU-minutes and questions the ladder.</li>
+    </ul>
+  </div>
+  <div>
+    <p><strong>A weak answer sounds like this:</strong></p>
+    <ul>
+      <li>Uploads through the API and never notices the request duration.</li>
+      <li>Treats the storage event as exactly-once, or as guaranteed to arrive.</li>
+      <li>Trusts the file extension or the declared content type.</li>
+      <li>Makes the object public on upload and scans afterwards.</li>
+      <li>Has no failed or rejected state, so a bad file is invisible with no reason.</li>
+      <li>Ignores cost entirely, then cannot say why the transcode fleet is 800 machines.</li>
+    </ul>
+  </div>
+</div>
 
-<h2>7. What an interviewer asks</h2>
+<h2>13. The follow-ups they will push with</h2>
 <div class="qa">
   <p class="q">Why not upload through your API?</p>
-  <p class="a">Because a web worker would hold a connection for the whole upload, and a 2 GB video would tie it up for minutes. Direct-to-storage keeps the API request short, and the presigned URL scopes exactly one write to one key.</p>
+  <p class="a">Because the request would hold a worker for the whole transfer. At peak that is 5.5 Gbps of ingress, which means about a hundred application servers whose only job is to copy bytes, and any one of them can die mid-upload and force the client to start again. Direct-to-storage keeps the API request to a few milliseconds, scopes exactly one write to one key, and gives the client a resumable path that the API could not offer anyway.</p>
+  <p class="why">They want the bandwidth arithmetic, not the word "scalable".</p>
 </div>
 <div class="qa">
-  <p class="q">How do you stop a malicious file being served?</p>
-  <p class="a">Three things together: sniff the bytes rather than trusting the declared type, scan for malware before anything is published, and make publishing an explicit state change. Nothing is visible until the pipeline says it is.</p>
+  <p class="q">How do you stop a malicious file from being served?</p>
+  <p class="a">Three things together, and none of them is sufficient alone. Sniff the bytes and reject when the declared type disagrees; scan before publishing, with the pipeline failing closed if the scanner is unavailable; and serve from a separate origin with a type you choose and a disposition that forces a download for anything not on an allowlist. The state machine is what ties them together: nothing is visible until every gate has passed.</p>
+  <p class="why">It tests whether security is a gate in the design or a step that happens to run.</p>
 </div>
 <div class="qa">
   <p class="q">The storage event can arrive twice. What do you do?</p>
-  <p class="a">Treat it as normal. Each processing job is keyed on object key plus version plus step, so a second run overwrites the same output instead of creating a second one. That is cheaper and more reliable than trying to make the bus exactly-once.</p>
+  <p class="a">Treat it as normal. Each step's output key is derived from object, version and step, so a second run overwrites the same output instead of creating a second one, and the step row records completion so the work is skipped entirely. That is cheaper and more reliable than trying to make the bus exactly-once, and it also handles the case where a consumer crashes halfway and the event is redelivered.</p>
+  <p class="why">This is the answer that shows you have operated a queue, not just drawn one.</p>
+</div>
+<div class="qa">
+  <p class="q">A user uploads a 4 GB video and their connection drops at 90%. What happens?</p>
+  <p class="a">With multipart, the completed parts are already durable and the client asks storage which parts it has, then sends only the missing ones. With a single PUT the whole thing restarts, which for a mobile user on a train means it never finishes. So the client uses multipart above a few megabytes, part size is chosen so a failure costs at most one part, and the upload intent has a 24-hour expiry so abandoned attempts get cleaned up.</p>
+  <p class="why">Resumability is the difference between a pipeline that works on a phone and one that works on a laptop.</p>
+</div>
+<div class="qa">
+  <p class="q">What would you change at ten times the volume?</p>
+  <p class="a">The bill, not the shape. Ten times the video is ten times the transcode minutes, so the first move is a cheaper ladder and on-demand renditions for the tail, not more workers. Then the scanner, which is CPU-heavy and often licensed per file, becomes both a bottleneck and a line item, so it gets its own pool and its own budget. Then event duplication becomes routine rather than occasional, which is fine because idempotency is already load-bearing. What does not change is the shape: presign, upload direct, process as jobs, publish as a state change.</p>
+  <p class="why">The expected answer is a cost decision, because at this scale the design is already right and the bill is not.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>The client asks the API for a presigned URL, uploads straight to object storage with resumable multipart, and the storage layer emits one completion event. Everything after that is a queued job keyed by object key and version: verify the bytes, scan, transcode, thumbnail, index. Each job is idempotent, so a duplicated event costs one overwrite. Publishing is an explicit state change, so nothing hostile is ever visible. At ten times the volume the transcode minutes and the scanner are what break, not the queue.</p>
+  <p>The client asks the API for a presigned URL, uploads straight to object storage with 8 MB multipart parts so a drop re-sends one part and not 270 MB, and storage emits one completion event per object. That event is at-least-once, so every step is keyed on object, version and step and a duplicate overwrites its own output; and it can go missing, so a reconciliation sweep compares objects against intents. Verification happens before anything expensive: sniff the bytes rather than trusting the type, cap the pixel count before decoding, and scan in a worker with a memory limit and no network. Publishing is a state change, so nothing is visible until every gate has passed, which makes the scan a control. The ladder is priced in vCPU-minutes, 50 a video, which is 86 machines at the average and a spot queue at the peak, and abandoned uploads are deleted at 24 hours.</p>
 </div>
-
 <div class="donebar"><button class="markdone" type="button" data-lesson="20" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-feed.html"><span>Previous</span>19. Design a news feed</a><a class="next" href="d-searchindex.html"><span>Next</span>21. Design a search index with updates and deletes</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

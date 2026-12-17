@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design a scraping fleet with proxies and bans</title>
-<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<p class="sidebar-title">Course <span>75 lessons &middot; 1059 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -31,127 +31,281 @@
 <details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
 <details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
 <details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="74"><span class="num">74</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="75"><span class="num">75</span> Key technologies</a></li></ol></details>
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 24 of 73 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> keep a fleet alive and say what you do when a proxy dies.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 24 of 75 &middot; 22 min</p><p class="cando"><strong>You should be able to</strong> size a fleet from a per identity budget, detect a block you were never told about, and explain why the fleet dies slowly rather than loudly.</p></div>
 <h1>Design a scraping fleet with proxies and bans</h1>
-<p class="lede">This is the one I built. A scraping fleet is not a crawler with a proxy list: it is an account-lifecycle system where the scarce resource is identities, and the failure mode is silent, total and permanent.</p>
-
-<div class="plain">
-  <p class="eyebrow">In plain words</p>
-  <p>You need data from a site that does not want to be read by a machine. So you keep a fleet of real-looking accounts, each with its own login and its own network address, and you give each one a small amount of work a day.</p>
-  <p>The site is looking for patterns: the same address doing too much, an account that appears from two networks, an account that logs in immediately after being created. So each account behaves like a person: one address, a warm-up period, a daily budget. When one is blocked, you park it, and you do not retry, because a retry is how a block becomes a ban.</p>
+<p class="lede">This is the one I built. A scraping fleet is not a crawler with a proxy list: it is an identity lifecycle system where the scarce resource is identities, and the failure mode is silent, slow and permanent.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>The question behind the question</li>
+    <li>Requirements, and the numbers that fall out of them</li>
+    <li>Core entities</li>
+    <li>The internal API</li>
+    <li>The design, in the order you say it out loud</li>
+    <li>Deep dive: the fleet is a leaky bucket</li>
+    <li>Deep dive: detecting a block you were not told about</li>
+    <li>Deep dive: scheduling when supply is the limit</li>
+    <li>Failure behaviour, component by component</li>
+    <li>Trade-offs, and the signal to switch</li>
+    <li>The arithmetic on one page</li>
+    <li>What the interviewer is listening for</li>
+    <li>Follow-ups they will push with</li>
+  </ol>
 </div>
 
-<figure class="diagram"><svg class="dg" viewBox="0 0 420 464" role="img" aria-label="A scraping fleet: accounts, sticky proxies, and block detection" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Work from a queue</text><text class="dg-s" x="119.0" y="53.5">one identity per job</text><text class="dg-n" x="244.0" y="31.0">A job must be replayable for</text><text class="dg-n" x="244.0" y="43.0">one record, not for the batch</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Account pool</text><text class="dg-s" x="119.0" y="129.5">state machine per account</text><text class="dg-n" x="244.0" y="107.0">Accounts are the scarce</text><text class="dg-n" x="244.0" y="119.0">resource, not workers</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Sticky proxy</text><text class="dg-s" x="119.0" y="205.5">one egress per account</text><text class="dg-n" x="244.0" y="183.0">A new IP for the same account</text><text class="dg-n" x="244.0" y="195.0">is the clearest automation</text><text class="dg-n" x="244.0" y="207.0">signal</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">Fetch</text><text class="dg-s" x="119.0" y="281.5">browser session, cookies reused</text><text class="dg-n" x="244.0" y="259.0">Session reuse is worth more</text><text class="dg-n" x="244.0" y="271.0">than any parsing optimisation</text></g><path class="dg-edge" d="M119.0,296.0 Q111.1,309.2 117.4,319.0"/><path class="dg-edge dg-head" d="M117.4,319.0 L117.2,310.5 M117.4,319.0 L111.0,313.5"/><g class="dg-node"><path class="dg-box" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="344.5">Detect the block</text><text class="dg-s" x="119.0" y="357.5">page shape, not status code</text><text class="dg-n" x="244.0" y="335.0">A checkpoint page is a 200</text></g><path class="dg-edge" d="M119.0,372.0 Q111.3,384.7 117.4,394.9"/><path class="dg-edge dg-head" d="M117.4,394.9 L117.4,386.4 M117.4,394.9 L111.1,389.3"/><g class="dg-node"><path class="dg-box" d="M13.3,397.8 Q119.4,398.3 225.5,397.8 Q234.5,397.8 234.5,406.8 Q234.2,422.4 234.5,438.0 Q234.5,447.0 225.5,447.0 Q119.4,447.2 13.3,447.0 Q4.3,447.0 4.3,438.0 Q3.5,422.4 4.3,406.8 Q4.3,397.8 13.3,397.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.3,397.8 Q119.4,398.3 225.5,397.8 Q234.5,397.8 234.5,406.8 Q234.2,422.4 234.5,438.0 Q234.5,447.0 225.5,447.0 Q119.4,447.2 13.3,447.0 Q4.3,447.0 4.3,438.0 Q3.5,422.4 4.3,406.8 Q4.3,397.8 13.3,397.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="420.5">Park or retire</text><text class="dg-s" x="119.0" y="433.5">release time, or banned</text><text class="dg-n" x="244.0" y="411.0">Retry is what turns a block</text><text class="dg-n" x="244.0" y="423.0">into a ban</text></g></svg><figcaption>The two decisions that keep a fleet alive: the proxy is sticky per account, and a block is detected from the page rather than the status code. The last box is the discipline: park, do not retry.</figcaption></figure>
-
-<h2>1. Requirements and scale</h2>
+<h2>1. The question behind the question</h2>
+<p>"We need to collect two million product pages a day from a site that does not offer an API. Keep it running for a year."</p>
+<p>This is the one I built, and the thing I got wrong first was thinking of it as a crawler with a proxy list. It is not. It is an identity lifecycle system with a queue attached, and the scarce resource is not CPU, it is the number of believable identities you can keep alive.</p>
+<p>What the interviewer is testing:</p>
 <ul>
-  <li><strong>Throughput.</strong> Bounded by account supply times per-account daily budget, not by workers. Say 500 accounts at 200 fetches a day: 100,000 fetches, and that is the capacity.</li>
-  <li><strong>Freshness.</strong> A per-source staleness policy, with a re-scrape queue rather than a global TTL.</li>
-  <li><strong>Attribution.</strong> Every record must know which account and which source produced it, for debugging and for removal.</li>
-  <li><strong>Survivability.</strong> Accounts will be blocked. The design assumes a churn rate and budgets for it.</li>
-  <li><strong>Cost.</strong> Proxies are priced per gigabyte or per address, and accounts cost either money or time to create. Both belong in the cost per record.</li>
+  <li><strong>Do you see the supply constraint?</strong> Every account can do a small, bounded amount of work per day. The whole system is sized by that number, not by your server count.</li>
+  <li><strong>Do you understand that a block is a signal, not an error?</strong> An error you retry. A signal you obey. Retrying a block is the behaviour that converts a temporary rate limit into a permanent ban.</li>
+  <li><strong>Do you know that a <code>200 OK</code> proves nothing?</strong> The most common block is a page that loads perfectly and contains a login form, or a results list with zero items. If you classify on status codes, you will scrape a wall for a week and store nothing.</li>
+  <li><strong>Can you reason about a fleet that decays?</strong> Accounts die. The fleet only survives if onboarding outruns mortality, and that is arithmetic you can do out loud.</li>
+</ul>
+<p>One boundary belongs in the answer, not in a footnote. If the site's terms forbid automated access, or the data is personal rather than public, the correct design is a licence, an API, or a partnership, and no amount of engineering makes the other thing right. Saying that first, then designing for the case where the collection is permitted (public listings, rate-limited, no login walls bypassed) is the difference between a candidate who has thought about consequences and one who has not.</p>
+
+<h2>2. Requirements, and the numbers that fall out of them</h2>
+<h3>Functional</h3>
+<ul>
+  <li>Fetch a listing page by URL, extract structured fields, and store a record with a content hash so an unchanged page does not become a new row.</li>
+  <li>Refresh a listing on a schedule: high-value listings daily, the long tail weekly.</li>
+  <li>Keep an inventory of identities (accounts) and network egress (proxies) healthy, and know the state of each.</li>
+  <li>Detect when a fetch was blocked, and stop using that identity for a while.</li>
+  <li>Reprocess one record without reprocessing a batch, because a parser bug is found one record at a time.</li>
 </ul>
 
-<h2>2. The design</h2>
-<ol>
-  <li><strong>Work is queued per record.</strong> One job per identity to fetch, replayable, with an idempotency key of source plus identity plus day.</li>
-  <li><strong>An account pool as a state machine.</strong> Each account is <code>warming</code>, <code>usable</code>, <code>temp_blocked</code>, <code>needs_recovery</code> or <code>banned</code>. The scheduler only draws from <code>usable</code>, and every transition carries a reason and a time.</li>
-  <li><strong>Sticky proxy per account.</strong> One egress address for an account's life. A new address for the same account is the clearest automation signal a site has, and it also makes failures attributable: when a proxy dies, its accounts are the ones to inspect.</li>
-  <li><strong>Warm-up.</strong> A new account ramps: a few fetches, then more. It enters the pool at full rate only after the ramp, so the scheduler cannot treat a new account as full capacity.</li>
-  <li><strong>Session reuse.</strong> A real browser session per account with cookies persisted between jobs. Session reuse is worth more than any parsing optimisation, and it is what keeps the traffic looking human.</li>
-  <li><strong>Block detection by page shape.</strong> A checkpoint, a login wall, an "unusual activity" interstitial: all of them are 200 responses. Detection is a set of page predicates, not a status code check.</li>
-  <li><strong>Park, do not retry.</strong> A temporary block sets a release time and the account leaves the pool. A ban retires it. A retry on a blocked account is what turns a soft block into a permanent ban.</li>
-  <li><strong>Verification codes read from the account's own mailbox.</strong> Signup and recovery both need a code. Read the mailbox, search by tag and timestamp window rather than "latest", and give up with a reason rather than retrying blind.</li>
-  <li><strong>Metrics per account and per source.</strong> Success rate, block rate, verification latency, records per account-hour, staleness distribution.</li>
+<h3>Non-functional, with the number that makes it real</h3>
+<table>
+  <tr><th>Property</th><th>Target</th><th>What the number means</th></tr>
+  <tr><td>Volume</td><td>2,000,000 page fetches a day</td><td>23 per second average, 60 per second at the evening peak. Small as web traffic; large as identity traffic.</td></tr>
+  <tr><td>Per-identity budget</td><td>400 fetches per account per day</td><td>A heavy human might view a few hundred pages. 2,000,000 / 400 = 5,000 accounts at full utilisation, which leaves no headroom at all.</td></tr>
+  <tr><td>Success rate</td><td>95% of fetches return usable structured data</td><td>The other 5% is retried or quarantined. Below 90% the fleet is losing accounts faster than it can make them.</td></tr>
+  <tr><td>Account mortality</td><td>3% per day blocked or banned</td><td>150 accounts a day at 5,000. Onboarding must beat that number or the ceiling shrinks every week.</td></tr>
+  <tr><td>Freshness</td><td>High value daily, long tail weekly</td><td>This is what turns a flat 2M into a priority queue: 400,000 high-value fetches a day get first claim on the identity budget.</td></tr>
+  <tr><td>Cost</td><td>Under $0.25 per 1,000 pages</td><td>Dominated by proxy bytes, not compute, which is why the fetcher blocks images and CSS. Section 11 does the arithmetic.</td></tr>
+  <tr><td>Blast radius of a bad classifier</td><td>Under 1% of the fleet per hour</td><td>A classifier that misses a block keeps hammering, and a fleet that hammers loses hundreds of accounts in an hour.</td></tr>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+  <tr><th>Entity</th><th>What it is</th><th>Identity, and why</th></tr>
+  <tr><td><code>account</code></td><td>One identity: credentials, cookies, creation date, state, and the proxy it is bound to.</td><td><code>account_id</code>, plus a <code>(account_id, proxy_id)</code> binding that must not change casually.</td></tr>
+  <tr><td><code>proxy</code></td><td>One egress address: IP, ASN, subnet, provider, health, and which accounts are pinned to it.</td><td><code>proxy_id</code>. The subnet matters more than the IP: two accounts on one /24 are visibly related.</td></tr>
+  <tr><td><code>job</code></td><td>One page to fetch: URL, priority, attempts, next eligible time.</td><td><code>job_id</code>, idempotent on the URL plus the refresh window.</td></tr>
+  <tr><td><code>attempt</code></td><td>One try: which account, which proxy, what came back, how long, what the classifier said.</td><td><code>attempt_id</code>. This is the table every investigation reads.</td></tr>
+  <tr><td><code>block_signal</code></td><td>A classified outcome: the kind of block, the evidence (marker found, item count), and the account it hit.</td><td><code>(attempt_id, kind)</code>. The evidence is what lets you tune the classifier later.</td></tr>
+  <tr><td><code>record</code></td><td>The extracted listing, with a content hash so an unchanged page updates a timestamp instead of inserting a row.</td><td><code>(source_url, content_hash)</code>.</td></tr>
+</table>
+
+<h2>4. The internal API</h2>
+<p>There is no public API here. The interesting surface is internal, because the lease is where the scarce resource is handed out.</p>
+<figure class="code"><figcaption>three internal calls</figcaption><pre><code>POST /internal/jobs
+  { "url": "...", "priority": 8, "not_before": "2026-12-18T02:00:00Z" }
+
+POST /internal/lease                       # ask for permission to fetch, not for a fetch
+  { "worker_id": "w_17" }
+  -&gt; 200 { "lease_id": "...", "account_id": "a_991", "proxy": "10.8.2.41:8000",
+            "cookie_jar_ref": "s3://.../a_991.json", "ttl_s": 120 }
+  -&gt; 204 no content                       # nothing to do: every account is spent or parked
+  -&gt; 429 { "retry_after_s": 900 }          # global backpressure
+
+POST /internal/result
+  { "lease_id": "...", "status": "ok", "items": 42, "bytes": 288400,
+    "markers": { "login_form": false, "captcha": false, "empty_list": false } }
+  -&gt; 200 { "account_state": "ACTIVE" }     # or THROTTLED, or BLOCKED</code></pre></figure>
+<p>The lease is the design in one endpoint. A worker does not decide to fetch; it asks for an identity, and the allocator either gives it one with a time-to-live or says no. That single inversion is what makes the budget enforceable, and it is why a worker crash cannot burn an identity: the lease expires and the account returns to the pool.</p>
+
+<h2>5. The design, in the order you say it out loud</h2>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 660" role="img" aria-label="A scraping fleet: scheduler, identity allocator, sticky proxy, fetcher, block classifier and the account state machine, with the block path marked" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,12.5 Q113.8,12.0 213.0,12.3 Q219.5,12.0 220.0,19.0 Q218.9,38.8 220.0,57.0 Q220.0,64.0 213.0,64.0 Q113.8,64.0 15.0,64.0 Q8.5,64.0 8.0,57.0 Q6.9,38.8 8.0,19.0 Q8.0,12.0 15.0,12.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,12.5 Q113.8,12.0 213.0,12.3 Q219.5,12.0 220.0,19.0 Q218.9,38.8 220.0,57.0 Q220.0,64.0 213.0,64.0 Q113.8,64.0 15.0,64.0 Q8.5,64.0 8.0,57.0 Q6.9,38.8 8.0,19.0 Q8.0,12.0 15.0,12.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="28.0">1 Work from a queue</text><text class="dg-s" x="114.0" y="43.0">one page per job</text><text class="dg-s" x="114.0" y="58.0">priority by age and value</text></g><g class="dg-node"><path class="dg-box" d="M15.0,88.0 Q115.1,87.6 213.0,88.0 Q219.7,88.0 220.0,95.0 Q219.2,114.5 220.0,133.0 Q220.0,139.8 213.0,140.0 Q115.1,139.6 15.0,140.0 Q8.3,140.0 8.0,133.0 Q7.2,114.5 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,88.0 Q115.1,87.6 213.0,88.0 Q219.7,88.0 220.0,95.0 Q219.2,114.5 220.0,133.0 Q220.0,139.8 213.0,140.0 Q115.1,139.6 15.0,140.0 Q8.3,140.0 8.0,133.0 Q7.2,114.5 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="104.0">2 Lease an identity</text><text class="dg-s" x="114.0" y="119.0">account plus its sticky proxy</text><text class="dg-s" x="114.0" y="134.0">the scarce resource</text></g><g class="dg-node"><path class="dg-box" d="M15.0,163.8 Q113.6,163.7 213.0,164.6 Q219.6,164.0 220.0,171.0 Q219.1,189.4 220.0,209.0 Q220.0,215.9 213.0,216.0 Q113.6,215.7 15.0,216.0 Q8.4,216.0 8.0,209.0 Q7.1,189.4 8.0,171.0 Q8.0,164.0 15.0,164.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,163.8 Q113.6,163.7 213.0,164.6 Q219.6,164.0 220.0,171.0 Q219.1,189.4 220.0,209.0 Q220.0,215.9 213.0,216.0 Q113.6,215.7 15.0,216.0 Q8.4,216.0 8.0,209.0 Q7.1,189.4 8.0,171.0 Q8.0,164.0 15.0,164.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="180.0">3 Check the budget</text><text class="dg-s" x="114.0" y="195.0">400 fetches a day per account</text><text class="dg-s" x="114.0" y="210.0">refilled at local midnight</text></g><g class="dg-node"><path class="dg-box" d="M15.0,240.1 Q114.8,240.9 213.0,239.5 Q219.8,240.0 220.0,247.0 Q219.5,266.6 220.0,285.0 Q220.0,292.4 213.0,292.0 Q114.8,292.9 15.0,292.0 Q8.2,292.0 8.0,285.0 Q7.5,266.6 8.0,247.0 Q8.0,240.0 15.0,240.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,240.1 Q114.8,240.9 213.0,239.5 Q219.8,240.0 220.0,247.0 Q219.5,266.6 220.0,285.0 Q220.0,292.4 213.0,292.0 Q114.8,292.9 15.0,292.0 Q8.2,292.0 8.0,285.0 Q7.5,266.6 8.0,247.0 Q8.0,240.0 15.0,240.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="256.0">4 Fetch</text><text class="dg-s" x="114.0" y="271.0">browser, session reused</text><text class="dg-s" x="114.0" y="286.0">300 KB, 3 s per page</text></g><g class="dg-node"><path class="dg-box" d="M15.0,315.5 Q112.4,315.0 213.0,316.0 Q220.2,316.0 220.0,323.0 Q220.5,341.5 220.0,361.0 Q220.0,367.6 213.0,368.0 Q112.4,367.0 15.0,368.0 Q7.8,368.0 8.0,361.0 Q8.5,341.5 8.0,323.0 Q8.0,316.0 15.0,316.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,315.5 Q112.4,315.0 213.0,316.0 Q220.2,316.0 220.0,323.0 Q220.5,341.5 220.0,361.0 Q220.0,367.6 213.0,368.0 Q112.4,367.0 15.0,368.0 Q7.8,368.0 8.0,361.0 Q8.5,341.5 8.0,323.0 Q8.0,316.0 15.0,316.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="332.0">5 Classify the page</text><text class="dg-s" x="114.0" y="347.0">shape, not status code</text><text class="dg-s" x="114.0" y="362.0">items parsed, markers</text></g><g class="dg-node"><path class="dg-box" d="M15.0,392.4 Q113.3,392.8 213.0,391.7 Q220.4,392.0 220.0,399.0 Q221.0,416.7 220.0,437.0 Q220.0,444.3 213.0,444.0 Q113.3,444.8 15.0,444.0 Q7.6,444.0 8.0,437.0 Q9.0,416.7 8.0,399.0 Q8.0,392.0 15.0,392.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,392.4 Q113.3,392.8 213.0,391.7 Q220.4,392.0 220.0,399.0 Q221.0,416.7 220.0,437.0 Q220.0,444.3 213.0,444.0 Q113.3,444.8 15.0,444.0 Q7.6,444.0 8.0,437.0 Q9.0,416.7 8.0,399.0 Q8.0,392.0 15.0,392.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="408.0">6 Park, do not retry</text><text class="dg-s" x="114.0" y="423.0">2h, 8h, 24h, then retired</text><text class="dg-s" x="114.0" y="438.0">a retry is what bans you</text></g><path class="dg-edge" d="M114.0,64.0 Q114.0,76.0 114.0,87.0"/><path class="dg-edge dg-head" d="M114.0,87.0 L110.5,79.2 M114.0,87.0 L117.5,79.2" fill="none"/><path class="dg-edge" d="M114.0,140.0 Q114.0,152.0 114.0,163.0"/><path class="dg-edge dg-head" d="M114.0,163.0 L110.5,155.2 M114.0,163.0 L117.5,155.2" fill="none"/><path class="dg-edge" d="M114.0,216.0 Q114.0,228.0 114.0,239.0"/><path class="dg-edge dg-head" d="M114.0,239.0 L110.5,231.2 M114.0,239.0 L117.5,231.2" fill="none"/><path class="dg-edge" d="M114.0,292.0 Q114.0,304.0 114.0,315.0"/><path class="dg-edge dg-head" d="M114.0,315.0 L110.5,307.2 M114.0,315.0 L117.5,307.2" fill="none"/><path class="dg-edge" d="M114.0,368.0 Q114.0,380.0 114.0,391.0"/><path class="dg-edge dg-head" d="M114.0,391.0 L110.5,383.2 M114.0,391.0 L117.5,383.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M257.0,243.6 Q328.3,242.2 401.0,243.3 Q408.2,243.0 408.0,250.0 Q408.6,266.2 408.0,282.0 Q408.0,288.7 401.0,289.0 Q328.3,288.2 257.0,289.0 Q249.8,289.0 250.0,282.0 Q250.6,266.2 250.0,250.0 Q250.0,243.0 257.0,243.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M257.0,243.6 Q328.3,242.2 401.0,243.3 Q408.2,243.0 408.0,250.0 Q408.6,266.2 408.0,282.0 Q408.0,288.7 401.0,289.0 Q328.3,288.2 257.0,289.0 Q249.8,289.0 250.0,282.0 Q250.6,266.2 250.0,250.0 Q250.0,243.0 257.0,243.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="329.0" y="256.0">200 OK, but</text><text class="dg-s" x="329.0" y="271.0">a login wall or an</text><text class="dg-s" x="329.0" y="286.0">empty result set</text></g><path class="dg-edge dg-fail" d="M220.0,266.0 Q235.0,266.0 249.0,266.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M249.0,266.0 L241.2,269.5 M249.0,266.0 L241.2,262.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M257.0,167.3 Q328.4,165.8 401.0,166.6 Q408.2,167.0 408.0,174.0 Q408.5,189.7 408.0,206.0 Q408.0,212.5 401.0,213.0 Q328.4,211.8 257.0,213.0 Q249.8,213.0 250.0,206.0 Q250.5,189.7 250.0,174.0 Q250.0,167.0 257.0,167.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M257.0,167.3 Q328.4,165.8 401.0,166.6 Q408.2,167.0 408.0,174.0 Q408.5,189.7 408.0,206.0 Q408.0,212.5 401.0,213.0 Q328.4,211.8 257.0,213.0 Q249.8,213.0 250.0,206.0 Q250.5,189.7 250.0,174.0 Q250.0,167.0 257.0,167.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="329.0" y="180.0">budget spent</text><text class="dg-s" x="329.0" y="195.0">the job waits for</text><text class="dg-s" x="329.0" y="210.0">tomorrow, not borrowed</text></g><path class="dg-edge dg-fail" d="M220.0,190.0 Q235.0,190.0 249.0,190.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M249.0,190.0 L241.2,193.5 M249.0,190.0 L241.2,186.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,480.1 Q207.4,480.1 401.0,479.6 Q407.8,480.0 408.0,487.0 Q407.6,505.4 408.0,523.0 Q408.0,530.0 401.0,530.0 Q207.4,530.1 15.0,530.0 Q8.2,530.0 8.0,523.0 Q7.6,505.4 8.0,487.0 Q8.0,480.0 15.0,480.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,480.1 Q207.4,480.1 401.0,479.6 Q407.8,480.0 408.0,487.0 Q407.6,505.4 408.0,523.0 Q408.0,530.0 401.0,530.0 Q207.4,530.1 15.0,530.0 Q8.2,530.0 8.0,523.0 Q7.6,505.4 8.0,487.0 Q8.0,480.0 15.0,480.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="208.0" y="502.5">The scarce resource is identities, not workers</text><text class="dg-s" x="208.0" y="517.5">5,000 accounts x 400 fetches = the daily ceiling</text></g><text x="8.0" y="552.0" style="font-size:11px;text-anchor:start;fill:#8a4b12" font-weight="620">The fleet is a leaky bucket: 3% of accounts die a day, so onboarding</text><text x="8.0" y="568.0" style="font-size:11px;text-anchor:start;fill:#8a4b12">has to add more than that or the ceiling falls every week.</text><text x="8.0" y="596.0" style="font-size:11px;text-anchor:start;fill:#5b616e">Note the order: budget is checked before the fetch, and the classifier runs</text><text x="8.0" y="612.0" style="font-size:11px;text-anchor:start;fill:#5b616e">before the data is trusted. A 200 response is not evidence of success.</text></svg><figcaption>Every stage has one job and one refusal. The dashed arrows are the two ways a fetch does not happen, and the last box is the discipline that keeps the fleet alive: a block is answered with time, never with another request.</figcaption></figure>
+<ol class="steps">
+  <li><strong>The scheduler holds the queue.</strong> Every URL is a job with a priority and a <code>not_before</code> time. Priority comes from the listing's value and its staleness, so the daily set is claimed first and the weekly tail fills what is left. Jobs are not created for pages that are known to be gone.</li>
+  <li><strong>The allocator leases an identity.</strong> It picks an account that is <code>ACTIVE</code>, has budget left today, and whose proxy is healthy, then returns it with a 120-second lease. The lease is short because a worker that dies must not hold an account hostage: the account returns when the lease expires.</li>
+  <li><strong>The budget is checked before the fetch.</strong> A token bucket per account per calendar day, refilled at midnight in the account's own timezone, 400 tokens. When it is empty the account is skipped, not borrowed against tomorrow, because a burst at the end of the day is exactly the pattern the site is looking for.</li>
+  <li><strong>The fetch reuses the session.</strong> Same account, same proxy, same cookie jar. A new IP for an existing account is the clearest automation signal available, so the binding is sticky and changes only with a deliberate re-warm.</li>
+  <li><strong>The classifier decides what happened.</strong> Not the status code: the page shape. Count the parsed items, look for a login form, look for a checkpoint redirect, compare against the expected schema. A page that parses to zero items is a failure even at <code>200 OK</code>.</li>
+  <li><strong>The account is parked, and the job goes back.</strong> A soft block throttles the account for 30 minutes; a hard block parks it for 24 hours; a ban retires it. The job is requeued with a delay and, after three failures, quarantined for a human to look at. Nobody retries at speed.</li>
 </ol>
 
-<h2>3. Trade-offs worth saying out loud</h2>
+<h2>6. Deep dive: the fleet is a leaky bucket</h2>
+<p>This is the arithmetic that most candidates never do, and it is the difference between a design that survives a year and one that quietly dies in month three.</p>
+<p>The ceiling is identities times budget: 5,000 accounts at 400 fetches is exactly 2,000,000. There is no slack, so the design has to carry a surplus, because a fleet at 100% utilisation cannot absorb a single bad day.</p>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 470" role="img" aria-label="The account state machine: new, warming, active, throttled, blocked, retired, with the daily budget that decides how much each one can do" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,10.2 Q128.9,9.5 241.0,10.4 Q248.2,10.0 248.0,17.0 Q248.6,34.8 248.0,55.0 Q248.0,61.8 241.0,62.0 Q128.9,61.5 15.0,62.0 Q7.8,62.0 8.0,55.0 Q8.6,34.8 8.0,17.0 Q8.0,10.0 15.0,10.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,10.2 Q128.9,9.5 241.0,10.4 Q248.2,10.0 248.0,17.0 Q248.6,34.8 248.0,55.0 Q248.0,61.8 241.0,62.0 Q128.9,61.5 15.0,62.0 Q7.8,62.0 8.0,55.0 Q8.6,34.8 8.0,17.0 Q8.0,10.0 15.0,10.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="128.0" y="26.0">NEW</text><text class="dg-s" x="128.0" y="41.0">created, nothing fetched yet</text><text class="dg-s" x="128.0" y="56.0">no cookie history</text></g><path class="dg-edge" d="M128.0,62.0 Q128.0,74.0 128.0,85.0"/><path class="dg-edge dg-head" d="M128.0,85.0 L124.5,77.2 M128.0,85.0 L131.5,77.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,88.6 Q129.2,88.5 241.0,88.1 Q248.3,88.0 248.0,95.0 Q248.7,113.0 248.0,133.0 Q248.0,140.2 241.0,140.0 Q129.2,140.5 15.0,140.0 Q7.7,140.0 8.0,133.0 Q8.7,113.0 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,88.6 Q129.2,88.5 241.0,88.1 Q248.3,88.0 248.0,95.0 Q248.7,113.0 248.0,133.0 Q248.0,140.2 241.0,140.0 Q129.2,140.5 15.0,140.0 Q7.7,140.0 8.0,133.0 Q8.7,113.0 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="128.0" y="104.0">WARMING</text><text class="dg-s" x="128.0" y="119.0">20 a day, rising to 400</text><text class="dg-s" x="128.0" y="134.0">14 days of ramp</text></g><path class="dg-edge" d="M128.0,140.0 Q128.0,152.0 128.0,163.0"/><path class="dg-edge dg-head" d="M128.0,163.0 L124.5,155.2 M128.0,163.0 L131.5,155.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,166.3 Q127.4,166.2 241.0,165.6 Q247.6,166.0 248.0,173.0 Q247.0,190.9 248.0,211.0 Q248.0,218.1 241.0,218.0 Q127.4,218.2 15.0,218.0 Q8.4,218.0 8.0,211.0 Q7.0,190.9 8.0,173.0 Q8.0,166.0 15.0,166.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,166.3 Q127.4,166.2 241.0,165.6 Q247.6,166.0 248.0,173.0 Q247.0,190.9 248.0,211.0 Q248.0,218.1 241.0,218.0 Q127.4,218.2 15.0,218.0 Q8.4,218.0 8.0,211.0 Q7.0,190.9 8.0,173.0 Q8.0,166.0 15.0,166.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="128.0" y="182.0">ACTIVE</text><text class="dg-s" x="128.0" y="197.0">400 fetches a day</text><text class="dg-s" x="128.0" y="212.0">one at a time</text></g><path class="dg-edge" d="M128.0,218.0 Q128.0,230.0 128.0,241.0"/><path class="dg-edge dg-head" d="M128.0,241.0 L124.5,233.2 M128.0,241.0 L131.5,233.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,244.0 Q129.4,244.9 241.0,244.0 Q248.4,244.0 248.0,251.0 Q249.0,270.2 248.0,289.0 Q248.0,296.4 241.0,296.0 Q129.4,296.9 15.0,296.0 Q7.6,296.0 8.0,289.0 Q9.0,270.2 8.0,251.0 Q8.0,244.0 15.0,244.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,244.0 Q129.4,244.9 241.0,244.0 Q248.4,244.0 248.0,251.0 Q249.0,270.2 248.0,289.0 Q248.0,296.4 241.0,296.0 Q129.4,296.9 15.0,296.0 Q7.6,296.0 8.0,289.0 Q9.0,270.2 8.0,251.0 Q8.0,244.0 15.0,244.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="128.0" y="260.0">THROTTLED</text><text class="dg-s" x="128.0" y="275.0">slow down, back off 30 min</text><text class="dg-s" x="128.0" y="290.0">still usable</text></g><path class="dg-edge" d="M128.0,296.0 Q128.0,308.0 128.0,319.0"/><path class="dg-edge dg-head" d="M128.0,319.0 L124.5,311.2 M128.0,319.0 L131.5,311.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,322.0 Q128.8,321.3 241.0,321.6 Q247.6,322.0 248.0,329.0 Q247.0,348.8 248.0,367.0 Q248.0,373.7 241.0,374.0 Q128.8,373.3 15.0,374.0 Q8.4,374.0 8.0,367.0 Q7.0,348.8 8.0,329.0 Q8.0,322.0 15.0,322.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,322.0 Q128.8,321.3 241.0,321.6 Q247.6,322.0 248.0,329.0 Q247.0,348.8 248.0,367.0 Q248.0,373.7 241.0,374.0 Q128.8,373.3 15.0,374.0 Q8.4,374.0 8.0,367.0 Q7.0,348.8 8.0,329.0 Q8.0,322.0 15.0,322.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="128.0" y="338.0">BLOCKED</text><text class="dg-s" x="128.0" y="353.0">park 24h, then probe once</text><text class="dg-s" x="128.0" y="368.0">never retry at speed</text></g><path class="dg-edge" d="M128.0,374.0 Q128.0,386.0 128.0,397.0"/><path class="dg-edge dg-head" d="M128.0,397.0 L124.5,389.2 M128.0,397.0 L131.5,389.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,399.5 Q128.5,399.8 241.0,400.6 Q248.2,400.0 248.0,407.0 Q248.4,425.3 248.0,445.0 Q248.0,451.9 241.0,452.0 Q128.5,451.8 15.0,452.0 Q7.8,452.0 8.0,445.0 Q8.4,425.3 8.0,407.0 Q8.0,400.0 15.0,400.0 Z" fill="#f4f6f8" stroke="#5b616e"/><path class="dg-box dg-ghost" d="M15.0,399.5 Q128.5,399.8 241.0,400.6 Q248.2,400.0 248.0,407.0 Q248.4,425.3 248.0,445.0 Q248.0,451.9 241.0,452.0 Q128.5,451.8 15.0,452.0 Q7.8,452.0 8.0,445.0 Q8.4,425.3 8.0,407.0 Q8.0,400.0 15.0,400.0 Z" fill="none" stroke="#5b616e" transform="translate(1.1,1.4)"/><text class="dg-t" x="128.0" y="416.0">RETIRED</text><text class="dg-s" x="128.0" y="431.0">banned or aged out</text><text class="dg-s" x="128.0" y="446.0">replaced by onboarding</text></g><g class="dg-node"><path class="dg-box" d="M275.0,166.3 Q339.6,166.6 405.0,166.5 Q411.9,166.0 412.0,173.0 Q411.8,191.6 412.0,211.0 Q412.0,218.2 405.0,218.0 Q339.6,218.6 275.0,218.0 Q268.1,218.0 268.0,211.0 Q267.8,191.6 268.0,173.0 Q268.0,166.0 275.0,166.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M275.0,166.3 Q339.6,166.6 405.0,166.5 Q411.9,166.0 412.0,173.0 Q411.8,191.6 412.0,211.0 Q412.0,218.2 405.0,218.0 Q339.6,218.6 275.0,218.0 Q268.1,218.0 268.0,211.0 Q267.8,191.6 268.0,173.0 Q268.0,166.0 275.0,166.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="340.0" y="182.0">BUDGET</text><text class="dg-s" x="340.0" y="197.0">400/day, refilled</text><text class="dg-s" x="340.0" y="212.0">at local midnight</text></g><path class="dg-edge dg-loop" d="M248.0,192.0 Q258.0,192.0 267.0,192.0"/><path class="dg-edge dg-loop dg-head" d="M267.0,192.0 L259.2,195.5 M267.0,192.0 L259.2,188.5" fill="none"/><text x="8.0" y="466.0" style="font-size:11px;text-anchor:start;fill:#5b616e"></text></svg><figcaption>Six states and one number. The ramp exists because a new account doing 400 fetches on day one is the most obvious automation signal there is, and the budget is per calendar day in the account's own timezone.</figcaption></figure>
+<figure class="code"><figcaption>the fleet equation, per day</figcaption><pre><code>required fetches                  2,000,000
+budget per account                      400
+accounts at 100% utilisation          5,000   -- no headroom, unusable
+with a 20% surplus                    6,250   -- what you actually run
+
+mortality at 3% a day                   188   accounts lost per day
+onboarding capacity needed             &gt; 188   per day, every day
+14-day warm-up means the pipeline      2,632   accounts in flight at any time
+  holds 14 x 188
+
+if onboarding is capped at 150 a day:
+  the fleet shrinks by 38 a day, so after 60 days the ceiling has
+  fallen by 2,280 accounts, which is 912,000 fetches a day of lost capacity.
+  The system does not fail loudly. It just quietly stops keeping up.</code></pre></figure>
+<p>That last paragraph is the answer to "what breaks at scale": not a crash, a slow decline that nobody notices because every dashboard shows requests succeeding. The metric that catches it is <em>days of coverage</em>: accounts active multiplied by 400, divided by the daily requirement. At 6,250 accounts that is 1.25 days, and it should sit flat. When it starts trending down, onboarding is losing.</p>
+<p>The warm-up ramp is why the pipeline is deep. A new account doing 400 fetches on day one is the most obvious automation signal there is, so it starts at 20 a day and rises over about two weeks. That means today's onboarding capacity determines the fleet size in a fortnight, and the fleet size you need is a fortnight of growth away. Any capacity planning that ignores the lag will oscillate: panic, over-onboard, over-supply, pause, under-supply.</p>
+
+<h2>7. Deep dive: detecting a block you were not told about</h2>
+<p>Sites rarely say "you are blocked". They say <code>200 OK</code> and show you a login form, or a page with the right chrome and an empty results list, or a redirect to a challenge. If your fetcher treats a 200 as success, you will store empty records, your freshness metric will look healthy, and you will not find out until a customer asks why the catalogue is stale.</p>
 <table>
-  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
-  <tr><td>Sticky proxy per account</td><td>One automation signal removed, and failures attributable</td><td>Proxy utilisation is worse: you pay for addresses you are not fully using</td><td>Proxy cost dominates and the site is lenient about IP changes</td></tr>
-  <tr><td>Rotating proxy pool</td><td>Better utilisation and cheaper per request</td><td>Accounts appear from many addresses, which is the pattern sites look for</td><td>Only for anonymous, unauthenticated reads</td></tr>
-  <tr><td>Real browser per job</td><td>Behaves like a user, survives JS-heavy pages</td><td>Seconds of startup and hundreds of MB per session</td><td>Never, without a warm pool: create browsers once and reuse</td></tr>
-  <tr><td>Park on block</td><td>Accounts recover and the fleet stays alive</td><td>Capacity drops temporarily, and throughput with it</td><td>Never: retrying is how a block becomes a ban</td></tr>
-  <tr><td>Account creation in-house</td><td>Supply you control, no vendor dependency</td><td>Verification latency and a warm-up cost per account</td><td>Churn outruns creation: then buy accounts or capacity</td></tr>
+  <tr><th>Signal</th><th>What it looks like</th><th>What it means</th></tr>
+  <tr><td>Login wall</td><td>200 with a password field and no listings</td><td>The session was invalidated. Hard block for this account.</td></tr>
+  <tr><td>Empty result set</td><td>200, valid markup, zero items parsed where 20 were expected</td><td>Soft block or a parser break. Distinguish by testing the same URL with a healthy account.</td></tr>
+  <tr><td>Checkpoint redirect</td><td>302 to a verification path, or a page containing a captcha element</td><td>Hard block. The account may be recoverable after a pause, and only once.</td></tr>
+  <tr><td>Rate-limit page</td><td>429, or a 200 that says "slow down" in the body</td><td>Soft block. Throttle for 30 minutes and reduce the account's daily budget.</td></tr>
+  <tr><td>Shape drift</td><td>The selector count for a known field drops to zero across many pages at once</td><td>Not a block: the site changed. A different alarm, and a different fix.</td></tr>
+  <tr><td>Latency anomaly</td><td>p99 response time triples for one account</td><td>Often a shadow throttle, where responses are deliberately slowed. Treat as a soft block.</td></tr>
 </table>
+<p>Two numbers make this concrete. First, <strong>the classifier's false negative rate</strong>: if 5% of blocks are classified as success, then at 2M fetches a day you are hammering a wall 100,000 times a day, which will cost you accounts far faster than 3% mortality. Second, <strong>detection latency</strong>: a block that goes unnoticed for an hour at 60 fetches a second is 216,000 requests into a wall. So the classifier has to be aggressive in the safe direction: when a page is ambiguous, treat it as a block and park the account. Parking a healthy account for 30 minutes costs 400 fetches. Missing a block costs the account permanently.</p>
+<p class="small">That asymmetry, cheap to be wrong one way and expensive the other, is the same shape as the payment timeout question. When the two errors are not symmetric, you do not split the difference, you pick the cheap one deliberately.</p>
 
-<h2>4. What breaks</h2>
-<table class="checklist">
-  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
-  <tr>
-    <td data-label="What breaks">A checkpoint page returns 200 and the parser records an empty profile as a real one.</td>
-    <td data-label="Prevent">Page predicates for known block shapes, checked before parsing, plus a parse-failure state rather than an empty record.</td>
-    <td data-label="Detect">Parse failure rate per source and the count of records with zero fields, alerted on both.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">One proxy dies and every account bound to it fails at once.</td>
-    <td data-label="Prevent">Sticky binding makes the blast radius visible; re-bind deliberately, one account at a time.</td>
-    <td data-label="Detect">Failure rate grouped by proxy, which turns a mystery outage into one line.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">An account is retried after a block and is banned, losing an asset that took time to create.</td>
-    <td data-label="Prevent">Blocked is a state with a release time; the scheduler cannot draw a blocked account, and retries are refused at the queue.</td>
-    <td data-label="Detect">Retries on blocked accounts, which should be zero, and the ban rate per thousand fetches.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">The site changes its markup and every record silently degrades at once.</td>
-    <td data-label="Prevent">Contract tests against recorded pages, and a date-cutoff re-scrape that re-queues records scraped before the fix.</td>
-    <td data-label="Detect">Field-fill rate per source over time: a step change is the signal, not an error.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Two flows need a code from the same mailbox at the same time and both read the wrong one.</td>
-    <td data-label="Prevent">Search by tag plus timestamp window, not by latest, and one code consumer per mailbox at a time.</td>
-    <td data-label="Detect">Verification failure rate and the count of codes consumed after the window closed.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">The fleet is blocked out gradually and throughput falls with no error anywhere.</td>
-    <td data-label="Prevent">Capacity planning in usable accounts, with creation and warm-up running ahead of churn.</td>
-    <td data-label="Detect">Usable-account count as a first-class metric, alerted on a downward trend rather than a threshold.</td>
-  </tr>
-</table>
-
-<h2>5. Numbers to quote</h2>
-<table>
-  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
-  <tr><td>Capacity</td><td>Accounts times fetches per account per day</td><td>This is the whole capacity model; workers are not the limit</td></tr>
-  <tr><td>Warm-up</td><td>Days, not minutes</td><td>A new account at full rate is a banned account</td></tr>
-  <tr><td>Per-account daily budget</td><td>Well under the site's own limit, with headroom</td><td>Headroom is the difference between a fleet and a ban wave</td></tr>
-  <tr><td>Block-to-ban margin</td><td>One retry</td><td>That is how thin the margin is, and why parking is mandatory</td></tr>
-  <tr><td>Re-scrape policy</td><td>Per source, with a date cutoff for parser changes</td><td>Freshness is a product decision per source</td></tr>
-</table>
-
-<h2>6. What changes at 10x, and what breaks first</h2>
+<h2>8. Deep dive: scheduling when supply is the limit</h2>
+<p>Normal queues assume capacity is elastic: add workers when the backlog grows. Here, workers are free and identities are not, so the queue's job is to spend a fixed daily budget on the most valuable pages.</p>
 <ul>
-  <li><strong>First to break: account supply.</strong> Ten times the volume needs ten times the accounts and proxies, and creation plus warm-up cannot be scaled by adding workers. The fix is a longer warm-up pipeline running continuously, or a paid supply.</li>
-  <li><strong>Then verification throughput.</strong> Every account and every recovery needs a code from a mailbox, and that round trip becomes the bottleneck on how fast the fleet can grow.</li>
-  <li><strong>Then proxy cost.</strong> Sticky binding wastes address utilisation, so at ten times the volume the proxy bill is a real line item and utilisation becomes a metric worth optimising.</li>
-  <li><strong>What does not change:</strong> park on block, and sticky per account. Those are the two rules that keep a fleet alive at any size.</li>
+  <li><strong>Priority is a number you can defend.</strong> Score each job as value divided by staleness: a high-value listing fetched 20 hours ago outranks a low-value one fetched yesterday. Recompute on enqueue, not on dequeue, so the queue stays ordered.</li>
+  <li><strong>Reserve the budget.</strong> The daily high-value set is 400,000 fetches. Reserve 60% of each account's budget for it before the long tail can claim any, or the tail will consume the morning and the important pages will starve.</li>
+  <li><strong>Never borrow.</strong> A job that cannot be fetched today waits. Borrowing from tomorrow turns into a burst at midnight that looks exactly like a bot catching up.</li>
+  <li><strong>Quarantine rather than loop.</strong> Three failed attempts and the job goes to a quarantine queue with its evidence, out of the hot path. A poison URL that fails every time is otherwise 400 wasted fetches a day forever.</li>
+</ul>
+<p>The number to have ready: with 6,250 accounts and 400 fetches each, daily supply is 2.5 million against a requirement of 2 million, so the reserve is 500,000 fetches, which is 20%. That 20% is what absorbs a bad afternoon of blocks without the backlog growing past a day.</p>
+
+<h2>9. Failure behaviour, component by component</h2>
+<table class="checklist">
+  <tr><th>Component</th><th>When it fails</th><th>What the system does</th></tr>
+  <tr>
+    <td data-label="Component">Allocator</td>
+    <td data-label="When it fails">Down.</td>
+    <td data-label="What the system does">Workers get <code>429</code> and back off. No fetches happen, which is the correct failure: fetching without a lease would spend identities uncontrolled.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Worker</td>
+    <td data-label="When it fails">Dies mid-fetch.</td>
+    <td data-label="What the system does">The lease expires in 120 seconds and the account returns to the pool with its budget decremented. The job returns to the queue. Nothing is orphaned.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Proxy</td>
+    <td data-label="When it fails">Dies or gets blackholed.</td>
+    <td data-label="What the system does">Connection errors, not blocks. The proxy is marked unhealthy and every account pinned to it is paused, because moving an account to a new IP is worse than pausing it.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Classifier</td>
+    <td data-label="When it fails">Misses a new block type.</td>
+    <td data-label="What the system does">This is the dangerous one. Guard it with a global success-rate alarm: if the parsed-item rate across the fleet drops 20% in ten minutes, pause the whole fleet automatically and page.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Site redesign</td>
+    <td data-label="When it fails">Selectors stop matching.</td>
+    <td data-label="What the system does">Parses to zero items for every account at once, which the same global alarm catches. Distinguished from a block by testing one URL with a known-good account and by looking at the raw HTML.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Onboarding</td>
+    <td data-label="When it fails">Cannot keep up with mortality.</td>
+    <td data-label="What the system does">Nothing immediate, which is why it needs a leading indicator: days of coverage trending down. Alert on the trend, not on the outage that follows it.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Store</td>
+    <td data-label="When it fails">Writes fail during a burst.</td>
+    <td data-label="What the system does">Fetches are buffered locally and retried; the account budget is already spent, so the fetch must not be wasted. This is why the result write happens before the next lease.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Budget store</td>
+    <td data-label="When it fails">Redis is lost.</td>
+    <td data-label="What the system does">Rebuild counters from the attempt table for the current day, which is the durable record. Until it is rebuilt, fail closed: no lease without a known budget.</td>
+  </tr>
+</table>
+
+<h2>10. Trade-offs, and the signal to switch</h2>
+<div class="pair">
+  <h3>Residential proxies vs datacenter proxies</h3>
+  <p><strong>Residential.</strong> Addresses that look like real users, so far fewer blocks. Costs 10 to 30 times more per gigabyte, and the exit node's quality varies minute to minute.</p>
+  <p><strong>Datacenter.</strong> Cheap, fast, stable, and recognised as a hosting range by most serious anti-bot systems.</p>
+  <p class="switch"><strong>Switch signal:</strong> if the block rate on datacenter egress is above about 20%, the identity budget you are burning costs more than the proxy savings. The usual answer is mixed: datacenter for anything unblocked, residential for the pages that need it, chosen per target.</p>
+</div>
+<div class="pair">
+  <h3>Headless browser vs plain HTTP client</h3>
+  <p><strong>Browser.</strong> Runs the JavaScript, keeps cookies, looks like a person, and works on sites that render client side. Costs about 200 MB of RAM and 3 seconds per page, so 23 a second is 69 concurrent browsers and 14 GB.</p>
+  <p><strong>HTTP client.</strong> 50 milliseconds and 2 MB per page, so the same rate needs two workers. Costs you any site that requires JavaScript, and a fingerprint that is easier to spot.</p>
+  <p class="switch"><strong>Switch signal:</strong> try the HTTP client first on every new target. If the HTML already contains the data, a browser is 60 times the cost for nothing. Move to a browser when the payload is rendered or when a session must be established by script.</p>
+</div>
+<div class="pair">
+  <h3>One account at a time vs several pages in parallel per account</h3>
+  <p><strong>One at a time.</strong> Behaves like a person reading, and the request rate per identity stays low. Costs throughput per account, so you need more accounts for the same volume.</p>
+  <p><strong>Parallel per account.</strong> Fewer accounts for the same throughput, cheaper proxies. Costs the pattern detection: three simultaneous requests from one identity is not a human.</p>
+  <p class="switch"><strong>Switch signal:</strong> parallelism above one per account is only defensible when the site's own pages fire several requests at once, and even then keep it to two. The arithmetic is unforgiving: halving the account count doubles the suspiciousness per identity.</p>
+</div>
+<div class="pair">
+  <h3>Park a blocked account vs retire it</h3>
+  <p><strong>Park.</strong> The account may recover after a pause, and identities are expensive. Costs you a state machine and a probe schedule, and the probe itself is a risk.</p>
+  <p><strong>Retire.</strong> Simple, and never risks escalating a block into a ban. Costs a replacement identity, which is a real cost per day at 150 retirements.</p>
+  <p class="switch"><strong>Switch signal:</strong> park once after a soft block, park longer after the second, retire after the third. Three strikes is not a moral judgement, it is the point at which the expected value of another probe drops below the cost of a new identity.</p>
+</div>
+
+<h2>11. The arithmetic on one page</h2>
+<figure class="code"><figcaption>where the money and the memory actually go</figcaption><pre><code>bytes, full page with images and CSS
+  2,000,000 x 300 KB            = 600 GB/day  x $3/GB residential = $1,800/day
+bytes, with images and CSS blocked
+  2,000,000 x 60 KB             = 120 GB/day  x $3/GB             =   $360/day
+=> blocking images is worth $1,440 a day, which is more than the compute.
+
+compute, headless browser
+  peak 60/s x 3 s per page      = 180 concurrent browsers
+  180 x 200 MB                  = 36 GB RAM at peak, 14 GB average
+
+identities
+  2,000,000 / 400               = 5,000 accounts at 100%
+  with 20% headroom             = 6,250 accounts
+  3% mortality                  = 188 replacements a day, forever
+
+per 1,000 pages: $0.18 proxy + $0.02 compute = about $0.20</code></pre></figure>
+<p>Two conclusions worth saying out loud. The design is dominated by proxy bytes, so the single highest-leverage optimisation is not a faster parser, it is refusing to download images. And the fleet's real constraint is a human process (creating and warming identities at 188 a day) which no amount of code removes, only automates badly.</p>
+
+<h2>12. What the interviewer is listening for</h2>
+<ul>
+  <li><strong>"The scarce resource is identities."</strong> It is the sentence that shows you have operated one of these rather than read about crawlers.</li>
+  <li><strong>You classify on page shape, not status code.</strong> And you say that a 200 with a login form is a block.</li>
+  <li><strong>You park instead of retrying.</strong> With the reasoning: retrying is the behaviour that turns a rate limit into a ban.</li>
+  <li><strong>You do the fleet arithmetic.</strong> 5,000 accounts at 400 is exactly 2M with no headroom, mortality is 188 a day, warm-up is a 14-day lag, and the failure mode is a slow decline.</li>
+  <li><strong>You notice the cost is bytes.</strong> Blocking images saves four times what compute costs.</li>
+  <li><strong>You say when not to do this.</strong> Terms of service, personal data, and an API or a licence as the right answer. It is the mark of judgement, not a hedge.</li>
+  <li><strong>You keep the lease short.</strong> A worker crash must not hold an identity, so the lease expires and the account comes back.</li>
 </ul>
 
-<h2>7. What an interviewer asks</h2>
+<h2>13. Follow-ups they will push with</h2>
 <div class="qa">
-  <p class="q">Why is the proxy sticky per account?</p>
-  <p class="a">Because the signal a site looks for is not "an address fetched a page", it is "this account appeared from a new network". Sticky binding removes that signal for the life of the account, and it makes failures attributable: when a proxy dies you know exactly which accounts to inspect.</p>
+  <p class="q">How do you know a block is a block and not a site change?</p>
+  <p class="a">Blast radius and correlation. A block hits accounts in an order related to their recent activity and usually spares a fresh account, so one request from a just-warmed identity either works or fails for the same reason. A site change hits every account at once regardless of history, and the raw HTML shows the new markup rather than a wall. So the test is: fetch the same URL with a spare healthy account, look at the bytes, and compare the failure pattern across the fleet. If it is uniform, it is the site.</p>
 </div>
 <div class="qa">
-  <p class="q">What do you do when an account gets blocked?</p>
-  <p class="a">Park it with a release time and take it out of the scheduler, then keep going with the rest of the fleet. Retrying is what turns a temporary block into a permanent ban, so the queue refuses a blocked account rather than letting a worker try again.</p>
+  <p class="q">A new account is blocked immediately on its first fetch. What is wrong?</p>
+  <p class="a">Almost always the identity's environment: a datacenter IP, a proxy shared with an account that is already burned, a missing cookie history, or a browser fingerprint that does not match the user agent. That is why the account is bound to one proxy and warmed slowly, and why the proxy's subnet matters: two accounts from the same /24 are related whether you meant them to be or not.</p>
 </div>
 <div class="qa">
-  <p class="q">How do you know the data is still correct?</p>
-  <p class="a">Field-fill rate per source, trended, plus contract tests against recorded pages. Markup changes do not throw errors, they quietly produce empty fields, so the metric has to be about the shape of what came back rather than about exceptions.</p>
+  <p class="q">How do you keep the parser working when the site changes its markup?</p>
+  <p class="a">Three defences. Extract with a schema rather than a list of positional selectors, so a missing field is a validation failure rather than silent garbage. Assert expected shape per page type: at least N items, and a required field on each. And keep the raw HTML for a sample of pages for a week, so when a parser break is found you can re-parse history instead of re-fetching it, which at $0.20 per 1,000 pages is a real saving.</p>
 </div>
 <div class="qa">
-  <p class="q">What is the capacity model?</p>
-  <p class="a">Usable accounts times fetches per account per day. That is it. Workers are cheap and irrelevant; the fleet's size and health is the throughput, which is why usable-account count is the metric I would put on the wall.</p>
+  <p class="q">The site doubles its defences. What changes?</p>
+  <p class="a">The identity budget falls, so the ceiling falls with it, and the only honest response is to fetch less: prioritise harder, refresh the long tail less often, and check whether the data is available another way. What I would not do is raise concurrency to compensate, because that spends identities faster than the new defences allow and turns a capacity problem into a ban problem.</p>
+</div>
+<div class="qa">
+  <p class="q">How would you prove the fleet is healthy right now?</p>
+  <p class="a">Four numbers on one screen: the parsed-item rate per account (a drop is a block or a break), days of coverage (accounts times budget over daily requirement), the distribution of account states (how many are ACTIVE versus parked), and the age of the oldest job in the queue. Those four catch a block, a decline, a bad classifier and a backlog, which is everything that goes wrong.</p>
+</div>
+<div class="qa">
+  <p class="q">Where does the queue's priority number come from?</p>
+  <p class="a">From the business, not from the crawler: how often a listing's price changes, and what a stale price costs. That makes it a parameter the product owner can change, and it stops the crawler's author from guessing what matters. In practice it is a per-category refresh target, which the scheduler turns into a deadline per job.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>A scraping fleet is an account-lifecycle system: capacity is usable accounts times their daily budget, not worker count. Each account is a state machine with its own sticky proxy, a warm-up period, a session with persisted cookies, and a daily limit with headroom. Blocks are detected from the page shape because a checkpoint is a 200, and a blocked account is parked with a release time rather than retried, because one retry turns a block into a ban. Verification codes come from the account's own mailbox, searched by tag and time window. What breaks first at ten times the volume is account supply and verification throughput, not compute.</p>
+  <p>A scraping fleet is an identity lifecycle system, not a crawler with a proxy list. Two million pages a day at 400 fetches per account is 5,000 accounts with no headroom, so you run 6,250, and at 3% daily mortality you must onboard more than 188 a day or the ceiling quietly shrinks. Accounts are sticky to one proxy, warmed over 14 days, and leased for 120 seconds at a time so a crashed worker cannot burn one. A block is detected from the page shape, not the status code, and answered with time: throttle 30 minutes, park 24 hours, retire on the third strike. Never retry at speed, because the retry is the signal that gets you banned. The cost is bytes, so images and CSS are blocked, and the whole thing is dominated by a human process that no code removes. And if the terms forbid it, the answer is a licence, not a fleet.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="24" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-tenant.html"><span>Previous</span>23. Design a multi-tenant SaaS</a><a class="next" href="d-notify.html"><span>Next</span>25. Design a notification system</a></nav>

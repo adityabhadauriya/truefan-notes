@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design a news feed</title>
-<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<p class="sidebar-title">Course <span>75 lessons &middot; 1059 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -31,117 +31,421 @@
 <details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
 <details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
 <details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="74"><span class="num">74</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="75"><span class="num">75</span> Key technologies</a></li></ol></details>
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 19 of 73 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> choose a fan-out strategy and say what breaks for the celebrity account.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 19 of 75 &middot; 20 min</p><p class="cando"><strong>You should be able to</strong> choose a fan-out strategy and say what breaks for the celebrity account.</p></div>
 <h1>Design a news feed</h1>
-<p class="lede">A feed is a fan-out problem wearing a product costume. One post has to reach many readers, and the whole design is a choice about when you pay for that: at write time, at read time, or some of each.</p>
+<p class="lede">A feed is a fan-out problem wearing a product costume. One post has to reach many readers, and the whole design is a choice about when you pay for that: at write time, at read time, or some of each. The interview is about where you draw that line, and whether the line came from arithmetic or from memory.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>Someone posts. Hundreds of people open the app and expect to see it. You can either copy the post into everyone's list when it is written, or look up everyone's friends when they open the app.</p>
-  <p>The first is fast to read and expensive to write, which is fine until one account has millions of followers. The second is cheap to write and slow to read, which is fine until someone with 5,000 friends opens the app. Real systems do both, and the interview is about where you draw that line.</p>
+  <p>Someone posts. Hundreds of people open the app and expect to see it. You can either copy the post into every follower's list when it is written, or look up everyone's friends when they open the app.</p>
+  <p>The first is fast to read and expensive to write, which is fine until one account has fifty million followers. The second is cheap to write and slow to read, which is fine until someone follows five thousand accounts. Real systems do both, and the interview is about where the line sits and how you would defend it with a number.</p>
 </div>
 
-<figure class="diagram"><svg class="dg" viewBox="0 0 420 238" role="img" aria-label="Fan-out on write against fan-out on read, and the celebrity account" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M23.8,20.0 Q62.2,20.7 100.6,20.0 Q109.6,20.0 109.6,29.0 Q109.0,41.5 109.6,54.1 Q109.6,63.1 100.6,63.1 Q62.2,63.1 23.8,63.1 Q14.8,63.1 14.8,54.1 Q14.7,41.5 14.8,29.0 Q14.8,20.0 23.8,20.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="62" y="40">a post</text><text class="dg-s" x="62" y="55">from one user</text><path class="dg-edge" d="M110.0,42.0 Q125.7,44.2 137.1,42.4"/><path class="dg-edge dg-head" d="M137.1,42.4 L129.0,39.9 M137.1,42.4 L129.8,46.8"/><path class="dg-box" d="M150.7,16.9 Q200.0,17.9 249.2,16.9 Q258.2,16.9 258.2,25.9 Q257.3,42.8 258.2,59.6 Q258.2,68.6 249.2,68.6 Q200.0,69.6 150.7,68.6 Q141.7,68.6 141.7,59.6 Q142.7,42.8 141.7,25.9 Q141.7,16.9 150.7,16.9 Z" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="200" y="36">fan-out</text><text class="dg-s" x="200" y="52">write, or read</text><path class="dg-edge" d="M258.0,42.0 Q272.8,45.7 285.0,42.7"/><path class="dg-edge dg-head" d="M285.0,42.7 L276.7,40.8 M285.0,42.7 L278.0,47.6"/><path class="dg-box" d="M298.2,15.7 Q347.3,16.0 396.4,15.7 Q405.4,15.7 405.4,24.7 Q406.3,41.8 405.4,58.8 Q405.4,67.8 396.4,67.8 Q347.3,67.5 298.2,67.8 Q289.2,67.8 289.2,58.8 Q288.3,41.8 289.2,24.7 Q289.2,15.7 298.2,15.7 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-t" x="348" y="36">timelines</text><text class="dg-s" x="348" y="52">one list per reader</text><path class="dg-box" d="M20.7,96.0 Q103.9,95.5 187.0,96.0 Q193.0,96.0 193.0,102.0 Q193.0,124.6 193.0,147.2 Q193.0,153.2 187.0,153.2 Q103.9,152.4 20.7,153.2 Q14.7,153.2 14.7,147.2 Q14.3,124.6 14.7,102.0 Q14.7,96.0 20.7,96.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="104" y="116">fan-out on write</text><text class="dg-s" x="104" y="132">the post is copied into 200 feeds</text><text class="dg-s" x="104" y="146">fast read, expensive write</text><path class="dg-box" d="M214.2,96.5 Q307.5,96.3 400.7,96.5 Q406.7,96.5 406.7,102.5 Q407.2,125.1 406.7,147.7 Q406.7,153.7 400.7,153.7 Q307.5,152.6 214.2,153.7 Q208.2,153.7 208.2,147.7 Q207.9,125.1 208.2,102.5 Q208.2,96.5 214.2,96.5 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-t" x="307" y="116">fan-out on read</text><text class="dg-s" x="307" y="132">the feed is assembled at request time</text><text class="dg-s" x="307" y="146">cheap write, slow read</text><path class="dg-box" d="M20.0,167.2 Q209.6,167.7 399.1,167.2 Q405.1,167.2 405.1,173.2 Q406.0,190.0 405.1,206.7 Q405.1,212.7 399.1,212.7 Q209.6,212.7 20.0,212.7 Q14.0,212.7 14.0,206.7 Q13.2,190.0 14.0,173.2 Q14.0,167.2 20.0,167.2 Z" fill="#fff" stroke="#5b616e"/><text class="dg-s" x="210" y="186">the celebrity: 40M followers, so writing to every feed is a fan-out of 40M</text><text class="dg-s" x="210" y="202">the usual answer is hybrid: write for most users, read for the few huge accounts</text><text class="dg-n" x="14" y="228" style="text-anchor:start">the number that decides it is the ratio of reads to writes, and the tail of account sizes</text></svg><figcaption>The two strategies, and the celebrity case that forces a hybrid. The number that decides it is the read-to-write ratio plus the tail of account sizes: a few accounts with enormous audiences.</figcaption></figure>
-
-<h2>1. Requirements and scale</h2>
+<h2>1. How the question actually gets asked</h2>
+<p><em>"Design the feed for a social app: users follow each other, posts appear in reverse chronological order."</em> The framing gives you reverse chronological on purpose, because it removes ranking from the problem and leaves the fan-out, which is the part being tested. Four things are being scored:</p>
 <ul>
-  <li><strong>Reads per user per day.</strong> 20 to 50 opens, so the read rate is the dominant load by an order of magnitude.</li>
-  <li><strong>Followers.</strong> Median 200, but the tail reaches millions. The tail is the whole problem.</li>
-  <li><strong>Freshness.</strong> Seconds is fine. A feed that is 30 seconds behind is not a bug.</li>
-  <li><strong>Ranking.</strong> Reverse chronological is the baseline; ranked is a separate service, and you should say which one you are designing.</li>
-  <li><strong>Pagination.</strong> Cursor-based, never offset, because the feed changes under an offset and pages repeat or skip.</li>
+  <li><strong>Do you see the fan-out decision at all?</strong> A candidate who starts drawing a posts table and a query with a join has not noticed that the read path is the system.</li>
+  <li><strong>Can you handle the tail?</strong> Every feed has a median follower count of a few hundred and a maximum of tens of millions. The tail is the entire design, and it needs a threshold you can derive.</li>
+  <li><strong>Do you know what a delete has to do?</strong> A post lives in thousands of copies the moment it is written, so removing it is a distributed problem, not a row delete.</li>
+  <li><strong>Is pagination stable?</strong> A feed that changes while you scroll will repeat and skip posts under offset pagination, which is the most common real bug in this system.</li>
 </ul>
+<p>The spine: <em>"Fan-out on write for ordinary accounts, merge at read time above a follower threshold, timelines capped and packed, cursor pagination, and deletes filtered at read time because a sweep cannot keep up."</em></p>
 
-<h2>2. The design</h2>
-<ol>
-  <li><strong>Post.</strong> Write the post to a store, then publish an event. The post exists before anything fan-outs, so a failure in fan-out cannot lose it.</li>
-  <li><strong>Fan-out on write.</strong> On the event, append the post id to the timelines of followers: one write per follower, into a per-user list with a cap. This is the default for ordinary accounts.</li>
-  <li><strong>Fan-out on read.</strong> For accounts above a follower threshold, skip the copy and merge those authors' recent posts at read time.</li>
-  <li><strong>Read.</strong> Take the user's timeline, merge the few celebrity posts, filter blocked and muted, hydrate the post bodies, and return a cursor.</li>
-  <li><strong>Cap and trim.</strong> A timeline keeps the last N entries. Beyond that, the older part comes from the author's own list on read.</li>
-  <li><strong>Counts, separately.</strong> Likes, comments and views are counters, not timeline entries. They are eventually consistent and they must never block the read.</li>
+<h2>2. Requirements and scale</h2>
+<table>
+  <tr><th>Requirement</th><th>Number</th><th>Where it comes from, and what it decides</th></tr>
+  <tr><td>Daily active users</td><td>200M</td><td>The population whose timelines exist. Only the active part can be in memory (section 9).</td></tr>
+  <tr><td>Feed reads</td><td>4B a day, 139,000/s at peak</td><td>20 opens per user per day is 46,300/s average; a 3&times; evening peak is 139,000/s. This is the load the read path must serve.</td></tr>
+  <tr><td>Posts</td><td>10M a day, 350/s at peak</td><td>116/s average. Small in absolute terms, and multiplied by followers on the write path.</td></tr>
+  <tr><td>Followers per account</td><td>150 average, 40 median, 50M max</td><td>The average sets the normal write amplification; the maximum sets the threshold and is the whole celebrity problem.</td></tr>
+  <tr><td>Fan-out writes</td><td>17,400/s average, 52,500/s peak</td><td>Posts &times; average followers. This is the write capacity the timeline store must absorb.</td></tr>
+  <tr><td>Freshness</td><td>30 s to 95% of followers</td><td>A feed that is half a minute behind is not a bug. This number is what makes the fan-out threshold derivable rather than arbitrary.</td></tr>
+  <tr><td>Read latency</td><td>p99 under 100 ms for page one</td><td>The feed is the first screen of the app, so it is the product's latency, not a background job's.</td></tr>
+  <tr><td>Timeline length</td><td>500 post ids per user</td><td>Enough that a normal reader never reaches the end; older content comes from the author's own list at read time.</td></tr>
+</table>
+<p>Two of those numbers are load-bearing: 52,500 fan-out writes per second at peak, which is what the write path is sized for, and 139,000 reads per second, which is why the read path cannot merge two hundred lists.</p>
+
+<h2>3. Core entities</h2>
+<table>
+  <tr><th>Entity</th><th>Fields that matter</th><th>Notes</th></tr>
+  <tr><td><strong>Post</strong></td><td>post_id, author_id, body, created_at, deleted_at, visibility</td><td>The source of truth. Everything else is a copy or an index, and this row is what a delete changes.</td></tr>
+  <tr><td><strong>Timeline</strong></td><td>user_id &rarr; ordered list of post_ids</td><td>500 ids, 8 bytes each, packed as one value: 4 KB per user. Not a sorted set, for the reason in section 6.</td></tr>
+  <tr><td><strong>Follow edge</strong></td><td>follower_id, followee_id, created_at</td><td>Read in pages of 1,000 by the fan-out worker, and read at request time for the merge.</td></tr>
+  <tr><td><strong>Fan-out job</strong></td><td>post_id, author_id, cursor into the follower list, attempts</td><td>Idempotent: appending the same post id twice is harmless, which is what lets the job be retried freely.</td></tr>
+  <tr><td><strong>Celebrity index</strong></td><td>author_id &rarr; last 50 post ids</td><td>For accounts above the threshold: written once, read by everyone who follows them.</td></tr>
+  <tr><td><strong>Counters</strong></td><td>post_id &rarr; likes, comments, views</td><td>Eventually consistent, never blocking the read. A feed renders fine with a like count one second stale.</td></tr>
+</table>
+
+<h2>4. The API</h2>
+<figure class="code"><figcaption>the read that everything else exists to serve</figcaption><pre><code>GET /v1/feed?limit=20&amp;cursor=eyJ0IjoxNzY2MDAwMDAwLCJpIjoi..."
+200 {
+  "items": [ { "post_id": "p_01H…", "author": {...}, "body": "…",
+               "created_at": "…", "counts": {"likes": 12} } ],
+  "next_cursor": "eyJ0IjoxNzY1OTk5NDAwLCJpIjoicF8wMUg…",
+  "generated_at": "2026-12-17T09:00:00Z"
+}
+
+POST /v1/posts          { "body": "…", "visibility": "public" }   -> 201 { "post_id": … }
+DELETE /v1/posts/{id}   -> 204    # soft delete, plus a read-time filter
+GET /v1/feed?pull=1     -> 200    # explicit refresh, used by pull-to-refresh</code></pre></figure>
+<p>The cursor is the interesting part. It encodes <code>(created_at, post_id)</code> of the last item returned, not an offset, so a page boundary stays put when twenty new posts arrive while the reader is scrolling. Offset pagination over a list that prepends is the bug that makes users see the same post twice.</p>
+
+<h2>5. The high-level design, in order</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 512" role="img" aria-label="Fan-out on write, with the celebrity branch" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M23.1,10.2 Q280.5,10.8 537.2,10.3 Q545.6,10 546.4,19.1 Q546.3,35.3 546,52.7 Q546,62 536.5,61.7 Q279.6,62.7 23.3,61.7 Q14.2,61.8 14.1,52.6 Q13.6,36.7 13.8,18.7 Q14.4,10.2 22.8,10.4 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="31.5">author posts</text>
+<text class="dg-s" x="280" y="51.5">10 million posts a day, 350/s at peak</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23,92.1 Q138.5,92.8 255.2,92.4 Q264.3,91.9 263.9,100.7 Q263.7,124.2 263.8,149.1 Q263.6,158.1 254.8,157.8 Q139.6,158 22.8,158 Q14.2,157.7 14.4,148.5 Q14.2,125.6 13.6,101.3 Q13.9,92 22.5,91.6 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="139" y="120.5">post store</text>
+<text class="dg-s" x="139" y="140.5">durable before fan-out</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M304.7,92.4 Q420.5,92.5 537.4,92.4 Q545.9,91.9 546,101.3 Q545.7,125.4 546.2,149.4 Q545.6,158.3 536.6,157.8 Q421.2,158.8 304.8,158.4 Q296,157.9 295.9,148.7 Q295.7,124.4 296.2,101.5 Q295.7,91.7 305.5,92 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="421" y="120.5">follower list</text>
+<text class="dg-s" x="421" y="140.5">150 average, 50M at the tail</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.9,195.8 Q280.2,196.6 537,195.9 Q545.6,196.2 545.6,205 Q546.3,226.3 546.2,249.4 Q546.1,258.2 536.6,257.9 Q279.4,258.6 22.8,258 Q14.4,258.2 14.4,249 Q14,227.4 14,204.8 Q13.9,195.8 22.9,196.4 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="280" y="222.5">fan-out queue</text>
+<text class="dg-s" x="280" y="242.5">52,500 appends/s at peak</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M305.5,290.1 Q421,289.7 536.6,289.8 Q546.2,290.2 545.9,299.3 Q546.2,323.4 546.1,347.3 Q545.9,356.1 536.8,356 Q421.5,356.3 304.8,356.4 Q296.1,356 295.6,347 Q295.8,323.3 296,299.3 Q296.1,290.2 304.8,290.1 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="421" y="318.5">celebrity index</text>
+<text class="dg-s" x="421" y="338.5">above 1M: no copy</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.2,382.3 Q279.7,382.6 537.4,382.2 Q546.4,382.3 546,391 Q545.7,413.6 546.3,435 Q546.2,444.1 537.2,443.7 Q280.5,444.1 23.2,443.9 Q14.1,444.2 14.1,435.2 Q13.6,412.4 14,391.2 Q13.8,382.1 23.1,381.6 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="280" y="408.5">timeline store</text>
+<text class="dg-s" x="280" y="428.5">500 post ids a user, 4 KB packed</text>
+</g>
+<path class="dg-edge" d="M280,62 Q209.5,76.7 138.6,91.7"/>
+<path class="dg-edge dg-head" d="M139,92 L146.7,86.4"/>
+<path class="dg-edge dg-head" d="M139,92 L148.3,93.9"/>
+<path class="dg-edge" d="M280,62 Q350.3,76.6 420.8,91.6"/>
+<path class="dg-edge dg-head" d="M421,92 L411.7,93.9"/>
+<path class="dg-edge dg-head" d="M421,92 L413.3,86.4"/>
+<path class="dg-edge" d="M139,158 Q209.5,176.9 280.1,196.1"/>
+<path class="dg-edge dg-head" d="M280,196 L270.6,197.5"/>
+<path class="dg-edge dg-head" d="M280,196 L272.6,190"/>
+<path class="dg-edge" d="M421,158 Q350.2,177.5 279.6,195.9"/>
+<path class="dg-edge dg-head" d="M280,196 L287.4,190"/>
+<path class="dg-edge dg-head" d="M280,196 L289.4,197.5"/>
+<path class="dg-edge" d="M280,258 Q279.7,319.9 279.7,382.3"/>
+<path class="dg-edge dg-head" d="M280,382 L276.1,373.3"/>
+<path class="dg-edge dg-head" d="M280,382 L283.8,373.3"/>
+<path class="dg-edge dg-fail dg-dash" d="M421,258 Q420.8,273.4 421.1,289.7"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M421,290 L417,281.4"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M421,290 L424.8,281.3"/>
+<rect x="146" y="171" width="75.9" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="150" y="182" style="text-anchor:start">one event</text>
+<rect x="428" y="171" width="90.9" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="432" y="182" style="text-anchor:start">pages of 1k</text>
+<rect x="146" y="319" width="121.1" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="150" y="330" style="text-anchor:start">one append each</text>
+<rect x="330.6" y="267" width="83.4" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-fail-label" x="410" y="278" style="text-anchor:end">if over 1M</text>
+<text class="dg-cap" x="14" y="468" style="text-anchor:start">A post is durable before a single timeline is touched, so a</text>
+<text class="dg-cap" x="14" y="489" style="text-anchor:start">fan-out failure delays delivery and never loses the post.</text>
+</svg><figcaption>The write path. One post becomes one timeline entry per follower, which is cheap for an ordinary account and impossible for an account with fifty million.</figcaption></figure>
+<ol class="steps">
+  <li><strong>Write the post first.</strong> The post row is durable before any fan-out happens, so a failure in fan-out delays delivery and never loses the post. The post id is the thing every later step refers to.</li>
+  <li><strong>Publish a fan-out event.</strong> The event carries the post id and the author id, not the follower list, because the follower list is large and changes.</li>
+  <li><strong>Decide by follower count.</strong> Below the threshold, a fan-out job pages through the follower list and appends the post id to each timeline. Above it, the post goes into the celebrity index and nobody's timeline is touched.</li>
+  <li><strong>Append idempotently.</strong> The timeline append is a set-like operation, so a retried job appends the same id twice and the reader never sees a duplicate, because the merge de-duplicates by post id.</li>
+  <li><strong>Cap the timeline.</strong> Each timeline keeps the last 500 ids. Beyond that, the entry is dropped and the older content comes from the author's own list at read time, which is what keeps memory bounded.</li>
+  <li><strong>Read: fetch, merge, filter.</strong> Take 500 ids from the timeline, merge the recent posts of the accounts above the threshold that this user follows, and drop anything muted, blocked or deleted.</li>
+  <li><strong>Read: hydrate, rank, paginate.</strong> One multiget for the candidate posts, rank or sort them, cut to a page, and return a cursor built from the last item's position.</li>
 </ol>
 
-<h2>3. Trade-offs worth saying out loud</h2>
-<table>
-  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
-  <tr><td>Fan-out on write</td><td>Reads are one lookup: the fastest possible feed</td><td>Write amplification equal to follower count; a 10k-follower post is 10k writes</td><td>A single account's post saturates the write path</td></tr>
-  <tr><td>Fan-out on read</td><td>Writes are one row; no amplification</td><td>Reads merge many lists, so latency grows with how many accounts you follow</td><td>Read latency crosses the budget for heavy followers</td></tr>
-  <tr><td>Hybrid with a follower threshold</td><td>Each account is handled the cheap way for its shape</td><td>Two code paths, and a merge at read time</td><td>Never: this is what production systems converge on</td></tr>
-  <tr><td>Ranked feed</td><td>Engagement per session</td><td>A candidate generation and scoring path, and a feedback loop to police</td><td>Ranking costs more than it earns, or the loop degrades quality</td></tr>
-  <tr><td>Timeline cache in memory</td><td>Sub-10 ms reads</td><td>Rebuilds after a restart, and memory proportional to active users</td><td>The active set outgrows memory</td></tr>
-</table>
+<h2>6. Deep dive one: the fan-out decision, derived</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 576" role="img" aria-label="Three ways to get a post to a reader" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M21,12.2 Q96.8,11.6 171.3,12.2 Q180.1,11.8 179.6,20.9 Q180.2,59.6 180,98.8 Q180.3,108.3 170.9,108.5 Q95.2,108.6 21.4,107.7 Q12.2,108 12.4,98.7 Q12,60.7 12.1,20.8 Q11.7,12.3 21,12.4 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="96" y="47">on write</text>
+<text class="dg-s" x="96" y="67">copy per follower</text>
+<text class="dg-s" x="96" y="84">fast read</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M204.6,12.2 Q280.6,12.8 354.5,11.9 Q363.6,12.2 363.9,21.5 Q363.9,60.5 364.3,98.7 Q364,108.3 355,107.9 Q279.6,108.5 204.7,108.1 Q196,108 195.7,99.2 Q196.3,59.7 195.9,21.4 Q196.1,11.9 204.5,12.2 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="47">on read</text>
+<text class="dg-s" x="280" y="67">merge at request</text>
+<text class="dg-s" x="280" y="84">cheap write</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M388.8,12 Q463.6,12.2 539.2,11.8 Q547.7,12.3 548.3,20.5 Q548.1,60.3 547.9,99.2 Q548.4,108.1 538.9,107.7 Q463.6,107.4 388.6,107.7 Q380.3,108 380.2,99.4 Q380.2,59.2 380.3,20.6 Q380.2,12.2 389.2,11.9 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="464" y="47">hybrid</text>
+<text class="dg-s" x="464" y="67">copy below 1M</text>
+<text class="dg-s" x="464" y="84">merge above</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M20.6,159.7 Q96.2,159.5 171,159.8 Q179.7,159.9 180.2,169 Q179.9,208 180,247 Q180,256.3 171.3,255.7 Q95.7,255.4 20.9,255.5 Q12.2,256 11.9,247.4 Q11.9,208.1 12.3,169.1 Q12.1,159.9 21.5,160.2 Z" fill="#fff" stroke="#8a4b12" stroke-dasharray="7 5"/>
+<text class="dg-t" x="96" y="195">833 s</text>
+<text class="dg-s" x="96" y="215">one 50M post</text>
+<text class="dg-s" x="96" y="232">at 60k writes/s</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M204.8,159.9 Q280.2,160 355,159.8 Q364.1,160.1 364.2,168.9 Q364,208 364,247 Q363.6,255.9 355.5,256.3 Q279.9,256.5 204.7,255.8 Q196,256.1 195.6,247 Q196.3,208.2 196.4,168.6 Q196.3,160.2 204.5,160 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="280" y="195">200 lists</text>
+<text class="dg-s" x="280" y="215">a heavy follower</text>
+<text class="dg-s" x="280" y="232">merges 200 lists</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M389.3,159.8 Q464.3,160.6 539.3,159.9 Q547.6,160 547.8,169 Q547.8,207.7 548,247.3 Q548.4,255.9 538.5,256.3 Q463.7,256.5 389.3,255.5 Q380.2,255.9 379.9,246.8 Q380,207.5 380,168.8 Q379.7,159.8 389.2,159.8 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="464" y="195">30 s</text>
+<text class="dg-s" x="464" y="215">the same post</text>
+<text class="dg-s" x="464" y="232">inside freshness</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M20.7,471.9 Q279.5,472.9 539.3,471.7 Q547.8,472 548,480.9 Q548,514.5 547.7,547.1 Q547.7,556 538.8,556.3 Q280.7,556.8 20.9,556.1 Q11.7,556.1 12.2,546.9 Q11.9,514.5 12.2,481.3 Q11.8,471.8 20.8,471.8 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="501">the decision</text>
+<text class="dg-s" x="280" y="521">copy for ordinary accounts, merge for the tail, and derive the</text>
+<text class="dg-s" x="280" y="538">line from write capacity and the freshness target</text>
+</g>
 
-<h2>4. What breaks</h2>
-<table class="checklist">
-  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
-  <tr>
-    <td data-label="What breaks">A celebrity posts and the fan-out writes saturate the store for everyone else.</td>
-    <td data-label="Prevent">A follower threshold above which the post is not copied, plus a queue for fan-out so it cannot block writes.</td>
-    <td data-label="Detect">Fan-out queue depth and write latency for non-fan-out traffic, alerted separately.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A post is deleted but stays in thousands of timelines, so it keeps appearing.</td>
-    <td data-label="Prevent">Soft delete plus a read-time filter against a deleted set, and a background sweep of timelines.</td>
-    <td data-label="Detect">A test that deletes a post and asserts it disappears for a follower; a sampled audit of served post ids.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Offset pagination repeats and skips posts as new ones arrive.</td>
-    <td data-label="Prevent">Cursor pagination keyed on the sort position, not an index.</td>
-    <td data-label="Detect">Duplicate-id rate in a paged read, measured in a test that inserts during pagination.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Fan-out fails halfway and some followers never see the post.</td>
-    <td data-label="Prevent">Fan-out as an idempotent queued job, plus a reconciliation that compares the post's follower set with delivered timelines.</td>
-    <td data-label="Detect">Per-post fan-out completion, alerted when it stalls below the follower count.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">One user follows 20,000 accounts and every read merges 20,000 lists.</td>
-    <td data-label="Prevent">Fan-out on write for the accounts they follow, and a cap on merge width at read time.</td>
-    <td data-label="Detect">Read p99 by follower count, which separates the tail from the median.</td>
-  </tr>
-</table>
+<rect x="43" y="137" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="96" y="148">what it costs</text>
+<rect x="227" y="137" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="280" y="148">what it costs</text>
+<rect x="411" y="137" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="464" y="148">what it costs</text>
+<text class="dg-cap" x="12" y="278" style="text-anchor:start">Fan-out on write turns one post into 150 writes, which is nothing</text>
+<text class="dg-cap" x="12" y="299" style="text-anchor:start">until the account has 50 million followers and the queue needs 14</text>
+<text class="dg-cap" x="12" y="320" style="text-anchor:start">minutes.</text>
+<text class="dg-cap" x="12" y="347" style="text-anchor:start">Fan-out on read keeps the write cheap and makes the heaviest</text>
+<text class="dg-cap" x="12" y="368" style="text-anchor:start">readers slow, which is a p99 problem that never goes away.</text>
+<text class="dg-cap" x="12" y="395" style="text-anchor:start">The threshold is derived, not guessed: 60,000 writes/s x 30 s =</text>
+<text class="dg-cap" x="12" y="416" style="text-anchor:start">1.8M followers, less 30% headroom, so copy below 1M and merge</text>
+<text class="dg-cap" x="12" y="437" style="text-anchor:start">above.</text>
+</svg><figcaption>The same post, three mechanisms, and the number that decides between them: how long the fan-out takes against a thirty second freshness target.</figcaption></figure>
+<p>The decision is usually presented as a preference. It is arithmetic, and here is the arithmetic.</p>
+<p><strong>Fan-out on write.</strong> One post becomes one append per follower. At 150 followers and 350 posts a second at peak, that is 52,500 appends a second, which is a comfortable load for a sharded in-memory store. The read is then one lookup and a hydrate, which is the fastest possible feed.</p>
+<p>Now the tail. One account with 50 million followers produces 50 million appends from a single post. At a fan-out capacity of 60,000 appends a second, that post takes 833 seconds, or 14 minutes, to reach everybody. The freshness target is 30 seconds, so this post is 28 times too late, and worse, it consumed the entire write capacity of the system while it happened, so every other post is late too.</p>
+<p><strong>Fan-out on read.</strong> Nothing is copied. At request time you read the recent posts of every account the user follows and merge them. For the median user with 40 follows that is cheap. For a heavy user following 5,000 accounts it is 5,000 list reads per feed open, at 139,000 opens a second, and the p99 belongs to the heaviest readers forever.</p>
+<p><strong>The threshold, derived.</strong> A post must reach 95% of its followers inside 30 seconds. With 60,000 appends a second of capacity, and reserving 30% for everything else that is fanning out, the budget is 42,000 a second, so a post can have at most 42,000 &times; 30 = 1.26 million followers and still make the window. Round to 1M. Above 1M followers, do not copy: write to the celebrity index and let readers merge. That is the whole celebrity fix, and the number came from the freshness target and the write capacity rather than from a blog post.</p>
+<p>Two consequences worth saying. First, the threshold is a live number: if you double the fan-out fleet, the threshold moves, so it belongs in configuration. Second, the merge is not free either, so cap its width: take the 20 most recent accounts above the threshold that the user follows, which bounds the extra work per read at 100 ids.</p>
 
-<h2>5. Numbers to quote</h2>
-<table>
-  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
-  <tr><td>Read to write ratio</td><td>About 100:1</td><td>Why the read path gets the cache and the write path gets the queue</td></tr>
-  <tr><td>Timeline cap</td><td>Last 1,000 to 5,000 entries</td><td>Bounded memory per user, and older content comes from the author</td></tr>
-  <tr><td>Celebrity threshold</td><td>Around 10k to 100k followers</td><td>Above it, write amplification costs more than the read-time merge</td></tr>
-  <tr><td>Fan-out latency target</td><td>Under 30 seconds to 95% of followers</td><td>Freshness is seconds, so the queue can absorb the spike</td></tr>
-  <tr><td>Read latency target</td><td>Under 100 ms for the first page</td><td>The feed is the first screen</td></tr>
-</table>
+<h2>7. Deep dive two: the read path, in milliseconds</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 480" role="img" aria-label="The read path and its latency budget" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M23,10 Q280.8,9.9 537,10.1 Q545.7,10 546.1,19.3 Q545.7,36.6 545.7,55.3 Q546.2,63.7 537.5,64.5 Q280.3,64.2 22.7,63.5 Q14,63.7 13.8,54.7 Q13.6,36.9 14,19.3 Q14,10.1 23,10.1 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="32.5">GET /feed</text>
+<text class="dg-s" x="280" y="52.5">139,000 requests/s at peak</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23,91.8 Q139.9,92.9 255.3,92.2 Q263.9,91.8 263.8,100.6 Q264.2,124.8 264.3,148.9 Q264.4,158.2 254.5,157.7 Q139.7,157.9 23.5,157.9 Q13.7,158.1 14.2,148.8 Q13.7,124.7 14.4,101.3 Q13.7,91.8 22.6,91.6 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="139" y="120.5">timeline store</text>
+<text class="dg-s" x="139" y="140.5">500 ids, 1 ms</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M305.3,91.7 Q421.1,91.9 536.7,92.2 Q545.7,92.1 545.7,100.9 Q545.8,124.6 546.4,149.3 Q545.8,158.2 536.7,157.9 Q421.6,158.3 304.6,158.5 Q295.8,157.9 296.2,148.8 Q295.8,124.2 295.7,101.1 Q295.8,92.1 304.9,92 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="421" y="120.5">celebrity index</text>
+<text class="dg-s" x="421" y="140.5">20 accounts, 3 ms</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.5,190 Q280.1,190.7 536.7,189.7 Q546.3,190.2 545.8,198.7 Q546.2,221.8 545.8,243.5 Q546.3,252.1 536.9,251.6 Q279.2,252.8 22.7,252.2 Q13.8,252.2 14.1,242.8 Q13.7,221.4 13.7,198.7 Q14,190.2 23.1,189.8 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="216.5">merge and filter</text>
+<text class="dg-s" x="280" y="236.5">mutes, blocks, deleted ids: 3 ms</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.4,283.8 Q279.1,283.6 536.9,283.6 Q545.7,283.9 546.1,292.6 Q545.9,315.7 546.4,337.2 Q546.2,346.1 536.6,345.5 Q279.1,346.7 23.2,346.5 Q13.6,346.1 14,337.2 Q13.9,315.9 13.7,293 Q14.2,284.2 23.2,284.2 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="310.5">hydrate 200 candidates</text>
+<text class="dg-s" x="280" y="330.5">one multiget: 5 ms</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.3,378.3 Q279.7,378.3 537.4,378.3 Q545.9,378.2 546.3,387.1 Q546.1,408.8 546.1,431.1 Q545.7,440.1 537.5,440.4 Q280.4,439.8 23.2,440.1 Q14,440.2 13.7,431.3 Q13.6,409.2 14,386.7 Q14.2,378 23.1,378.3 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="280" y="404.5">rank, cut to 20, return a cursor</text>
+<text class="dg-s" x="280" y="424.5">10 ms, so the page is about 22 ms</text>
+</g>
+<path class="dg-edge" d="M280,64 Q209.2,77.4 138.8,92.1"/>
+<path class="dg-edge dg-head" d="M139,92 L146.7,86.4"/>
+<path class="dg-edge dg-head" d="M139,92 L148.3,94"/>
+<path class="dg-edge" d="M280,64 Q350.1,77.6 421.3,92.1"/>
+<path class="dg-edge dg-head" d="M421,92 L411.7,94.1"/>
+<path class="dg-edge dg-head" d="M421,92 L413.3,86.5"/>
+<path class="dg-edge" d="M139,158 Q209.4,174.5 279.9,190.1"/>
+<path class="dg-edge dg-head" d="M280,190 L270.7,191.9"/>
+<path class="dg-edge dg-head" d="M280,190 L272.4,184.4"/>
+<path class="dg-edge" d="M421,158 Q350.1,173.9 280.2,190.3"/>
+<path class="dg-edge dg-head" d="M280,190 L287.6,184.3"/>
+<path class="dg-edge dg-head" d="M280,190 L289.3,191.8"/>
+<path class="dg-edge" d="M280,252 Q280.5,267.9 280.1,283.9"/>
+<path class="dg-edge dg-head" d="M280,284 L276.4,275.2"/>
+<path class="dg-edge dg-head" d="M280,284 L284.1,275.4"/>
+<path class="dg-edge" d="M280,346 Q279.6,362 280.3,378.3"/>
+<path class="dg-edge dg-head" d="M280,378 L275.9,369.4"/>
+<path class="dg-edge dg-head" d="M280,378 L283.6,369.2"/>
 
-<h2>6. What changes at 10x, and what breaks first</h2>
+</svg><figcaption>Every number on the right is a millisecond cost in the read path. They add up to the p99 the product feels, which is why the merge and the rank are separate steps.</figcaption></figure>
+<p>The read path has five steps and a budget, and saying the budget out loud is what makes the design credible.</p>
 <ul>
-  <li><strong>First to break: fan-out write amplification.</strong> Ten times the posts is ten times the copies, and the store's write capacity becomes the ceiling. The fix is a lower celebrity threshold and more batching per follower.</li>
-  <li><strong>Then the timeline store's memory.</strong> Ten times the active users means ten times the in-memory timelines, so eviction policy becomes a product decision: whose feed stays hot.</li>
-  <li><strong>Then ranking.</strong> Candidate generation over a bigger pool costs more, so ranking needs a cheap first pass and a bounded second one.</li>
-  <li><strong>What does not change:</strong> the merge at read time. It scales with followers per user, not with the total user count.</li>
+  <li><strong>Timeline fetch, 1 ms.</strong> One key, one value, 500 ids. This is a single round trip because the timeline is packed as one blob, not as 500 separate keys.</li>
+  <li><strong>Celebrity fetch, 3 ms.</strong> Up to 20 accounts above the threshold, each returning its recent post ids, done as one pipelined call.</li>
+  <li><strong>Merge and filter, 3 ms.</strong> Merge two sorted id lists, drop duplicates, then drop ids in the user's mute and block sets and ids in the deleted set.</li>
+  <li><strong>Hydrate, 5 ms.</strong> One multiget for 200 candidate posts from the post store, which is a key-value read by post id.</li>
+  <li><strong>Rank and cut, 10 ms.</strong> Reverse chronological is a sort; a ranked feed is a scoring pass over 200 candidates. Then cut to 20 and build the cursor.</li>
 </ul>
+<p>That is about 22 ms in the middle of the distribution and comfortably under 100 ms at p99, with the tail dominated by the celebrity fetch when a user follows many large accounts. If the product wants ranking, the cost is in that last step, which is why ranking is a separate service with its own budget rather than something the feed service grows.</p>
+<p>The packed timeline is a deliberate choice worth defending. A sorted set gives per-member removal, which sounds essential and is not, because deletes are filtered at read time anyway (section 8). A packed list of 8-byte ids is 4 KB for 500 entries; the same 500 entries in a sorted set cost 30 to 50 KB because of per-member overhead. That is an 8&times; difference on the largest memory line item in the system: 80 GB against 640 GB for the hot set.</p>
 
-<h2>7. What an interviewer asks</h2>
+<h2>8. Deep dive three: deletes, edits, and the copies you cannot chase</h2>
+<p>The moment a post is written it exists in thousands of copies, so a delete is a distributed problem. Do the arithmetic before choosing the mechanism, because the obvious answer is impossible.</p>
+<p>There are 200 million timelines of 500 entries each, which is 100 billion entries. A background sweep that removes one deleted post from every timeline has to visit all of them: at 100,000 entry operations per second, that is a million seconds, or eleven and a half days, for one delete. A sweep is therefore not a correctness mechanism. It is at best a slow cleanup.</p>
+<p>So correctness lives on the read path: a soft delete in the post row, and a <strong>deleted set</strong> that the merge filters against, holding the ids of posts deleted in the last 24 hours. That set is small (millions of ids, tens of megabytes, a Bloom filter in front of a set if it grows), it is fast to check, and it makes correctness independent of how far behind the sweep is. The sweep, when it runs, is an optimisation that reclaims memory; the filter is what makes a deleted post disappear.</p>
+<p>The same structure answers the other two cases. An edit changes the body in the post row, so every hydrated copy shows the new body immediately, because the timeline only holds ids. A visibility change is a read-time check for the same reason. The rule to state: <strong>timelines hold ids, never content</strong>, so anything that changes about a post changes in one place and the copies follow.</p>
+
+<h2>9. A worked example, with the arithmetic</h2>
+<figure class="code"><figcaption>from the stated volumes to the fleet, the threshold, and the memory</figcaption><pre><code>reads
+  200e6 users x 20 opens      = 4e9 a day = 46,300/s average
+  3x evening peak             = 139,000/s
+
+writes
+  10e6 posts a day            = 116/s average, 350/s at peak
+  fan-out: 116 x 150 follows  = 17,400 appends/s average
+  peak:    350 x 150 follows  = 52,500 appends/s
+
+the tail, one post with 50M followers
+  50e6 / 60,000 appends/s     = 833 s = 14 minutes
+  freshness target            = 30 s, so the post is 28x too late
+  what the window allows      = 60,000 x 30 = 1.8M followers at full capacity
+  with 30% headroom           = 1.26M, so the threshold is 1M followers
+
+timeline memory
+  500 ids x 8 B, packed       = 4 KB per user
+  the same as a sorted set    = 30-50 KB per user, 8x more
+  20e6 hot users x 4 KB       = 80 GB in memory
+  200e6 users x 4 KB          = 800 GB, which is why the rest is rebuilt on demand
+
+delete sweep, and why it cannot be the mechanism
+  200e6 timelines x 500 ids   = 100e9 entries
+  100,000 entries/s           = 1e6 s = 11.6 days for one pass</code></pre></figure>
+<p>Three of those lines change decisions. The 833 seconds is why the threshold exists at all. The 8&times; memory difference is why the timeline is packed rather than a sorted set. And the eleven days is why the deleted set is on the read path rather than a sweep.</p>
+
+<h2>10. Failure behaviour, component by component</h2>
+<table class="checklist">
+  <tr><th>Component</th><th>If it fails</th><th>What the user sees</th><th>How it is bounded and detected</th></tr>
+  <tr>
+    <td data-label="Component">Fan-out workers</td>
+    <td data-label="If it fails">Posts are written but never appended, so followers never see them.</td>
+    <td data-label="What the user sees">A post that the author can see and nobody else can.</td>
+    <td data-label="Bounded and detected">Idempotent queued jobs with retries, plus a per-post completion check against the follower count, alerted when it stalls.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Timeline store shard</td>
+    <td data-label="If it fails">A slice of users lose their timelines and the read path must rebuild.</td>
+    <td data-label="What the user sees">A slow first page for those users, then a feed that is correct but older.</td>
+    <td data-label="Bounded and detected">Rebuild from the follow graph and the authors' recent posts, with a rate limit on rebuilds so a shard failure does not become a stampede.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Post store</td>
+    <td data-label="If it fails">Timelines still hold ids but nothing can be hydrated.</td>
+    <td data-label="What the user sees">A feed that loads structure and no content, which is worse than an error page.</td>
+    <td data-label="Bounded and detected">Replicas, a short-lived cache of recent posts, and an explicit error rather than empty items when hydration fails.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Celebrity index</td>
+    <td data-label="If it fails">Every read that merges a large account loses those posts.</td>
+    <td data-label="What the user sees">A feed missing exactly the accounts they care most about.</td>
+    <td data-label="Bounded and detected">Read replicas, and a metric on merge size per read: a drop means the index is failing, not that people unfollowed.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">A delete</td>
+    <td data-label="If it fails">The row is soft-deleted and the id stays in thousands of timelines.</td>
+    <td data-label="What the user sees">A deleted post that keeps appearing to everyone but the author.</td>
+    <td data-label="Bounded and detected">A read-time deleted set, a sampled audit of served ids against it, and a test that deletes a post and asserts it disappears for a follower.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">A new follow</td>
+    <td data-label="If it fails">The follow is recorded but nothing is backfilled, so the new followee is invisible until they post.</td>
+    <td data-label="What the user sees">An empty feed right after following someone.</td>
+    <td data-label="Bounded and detected">Backfill the last 50 posts of the new followee into the follower's timeline as a bounded job, and count backfill lag as a product metric.</td>
+  </tr>
+</table>
+
+<h2>11. Trade-offs, with the signal to switch</h2>
+<div class="pair">
+  <h3>Fan-out on write over fan-out on read</h3>
+  <p>Write-time copy makes every read a single lookup, which is what a feed needs, and pays with amplification equal to the follower count. Read-time merge makes writes free and makes the heaviest readers permanently slow.</p>
+  <p class="switch"><strong>Switch signal:</strong> the account's follower count crosses the threshold where fan-out cannot finish inside the freshness window. Then it is the other mechanism for that account only.</p>
+  <p class="say">"Copy below a million followers, merge above it, and the million comes from 60,000 appends a second against a thirty second freshness target."</p>
+</div>
+<div class="pair">
+  <h3>A packed timeline over a sorted set</h3>
+  <p>Packing 500 ids into one value costs 4 KB and one round trip. A sorted set costs 30 to 50 KB for the same entries and gives per-member removal, which the read-time filter makes unnecessary.</p>
+  <p class="switch"><strong>Switch signal:</strong> you need range removal by score or per-member existence checks at write time. Then the sorted set earns its memory.</p>
+  <p class="say">"Ids in a packed list, because deletes are filtered at read time and the sorted set would cost eight times the memory for a feature I do not use."</p>
+</div>
+<div class="pair">
+  <h3>Cursor pagination over offset</h3>
+  <p>A cursor on <code>(created_at, post_id)</code> keeps a page boundary stable while new posts arrive. An offset over a list that prepends repeats and skips, which users notice immediately.</p>
+  <p class="switch"><strong>Switch signal:</strong> none. Offset pagination on a feed is always a bug; the only question is whether it is a visible one.</p>
+  <p class="say">"Cursor on position, not offset, because the list changes under the reader."</p>
+</div>
+<div class="pair">
+  <h3>A read-time deleted set over a sweep</h3>
+  <p>The filter is correct immediately and costs one set lookup per candidate id. The sweep is an optimisation that reclaims memory over days, and cannot be the correctness mechanism at a hundred billion entries.</p>
+  <p class="switch"><strong>Switch signal:</strong> the deleted set outgrows memory (very high delete rates). Then shard it and add a Bloom filter in front, rather than making the sweep synchronous.</p>
+  <p class="say">"Correctness at read time, cleanup in the background, because eleven days of sweep cannot answer a takedown request today."</p>
+</div>
+
+<h2>12. What the interviewer is looking for</h2>
+<div class="grid two">
+  <div>
+    <p><strong>A strong answer sounds like this:</strong></p>
+    <ul>
+      <li>Names the fan-out decision in the first two minutes and states both mechanisms.</li>
+      <li>Derives the celebrity threshold from write capacity and the freshness target instead of quoting a number.</li>
+      <li>Separates the read budget into steps with a millisecond cost each.</li>
+      <li>Explains why the timeline holds ids and not content.</li>
+      <li>Has the delete story: read-time filter, background sweep, and why the sweep cannot be the correctness mechanism.</li>
+      <li>Uses a cursor and can say what breaks with an offset.</li>
+      <li>Mentions the new-follow backfill before being asked.</li>
+    </ul>
+  </div>
+  <div>
+    <p><strong>A weak answer sounds like this:</strong></p>
+    <ul>
+      <li>Draws a posts table and a join, and calls it a feed.</li>
+      <li>Says "fan out on write" and has no answer for a celebrity.</li>
+      <li>Quotes a threshold with no derivation behind it.</li>
+      <li>Stores post bodies in the timeline, so a delete or an edit becomes a distributed rewrite.</li>
+      <li>Paginates with an offset.</li>
+      <li>Has no memory numbers, so the timeline store is unbounded in the design.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>13. The follow-ups they will push with</h2>
 <div class="qa">
   <p class="q">Why not fan out on read for everyone?</p>
-  <p class="a">Because the read path then merges every account the user follows, and a heavy follower with 20,000 follows has a slow feed forever. Fan-out on write turns that cost into a one-time write per follower, which is the right trade for the median account and the wrong one for a celebrity.</p>
+  <p class="a">Because the read path then merges every account the user follows, and a user following 5,000 accounts pays 5,000 list reads on every open, at 139,000 opens a second. The p99 belongs to the heaviest readers permanently, and no cache fixes it because the merge is per-user. Fan-out on write turns that cost into a one-time write per follower, which is the right trade for the median account and the wrong one for a celebrity, which is why the threshold exists.</p>
+  <p class="why">They want the trade stated as a cost per operation, not as a preference.</p>
 </div>
 <div class="qa">
   <p class="q">How do you handle deletes and edits?</p>
-  <p class="a">Soft delete in the source of truth, and a filter at read time so a deleted post cannot be served even if a stale copy is in a timeline. Then a background sweep removes it from timelines. The filter is what makes correctness independent of how fast the sweep is.</p>
+  <p class="a">Timelines hold post ids, so an edit is one row change and every hydrated copy follows. A delete is a soft delete plus a read-time filter against a deleted set, because the copies cannot be chased: a full sweep of a hundred billion entries takes eleven days at 100,000 operations a second. The background sweep still runs to reclaim memory, but correctness never depends on it.</p>
+  <p class="why">This separates a candidate who has shipped a feed from one who has read about one.</p>
 </div>
 <div class="qa">
-  <p class="q">What is the celebrity problem, precisely?</p>
-  <p class="a">A single post with 40 million followers turns into 40 million writes, which is both slow and pointless because most of those readers will not open the app. So the post is not copied: it is merged at read time from the author's own recent list, and the threshold for doing that is chosen from measured write amplification.</p>
+  <p class="q">A user follows 5,000 accounts and 200 of them are above the threshold. Now what?</p>
+  <p class="a">Cap the merge width. Take the 20 most recent accounts above the threshold, ordered by their most recent post, and merge those. The other 180 are reachable by scrolling, which triggers another merge with a cursor, so the cost is bounded per request rather than per follow. The alternative is a per-user cache of merged celebrity posts, which is another timeline and another copy to invalidate.</p>
+  <p class="why">It tests whether the threshold creates a new tail, which it does.</p>
+</div>
+<div class="qa">
+  <p class="q">What happens to the feed of a user who follows someone new?</p>
+  <p class="a">Nothing, unless you backfill: the follow edge exists, so future posts arrive, but the timeline has no history from that account. So the follow path enqueues a bounded backfill job that inserts the last 50 post ids of the new followee, which is small, idempotent, and makes the follow feel instant. This is the kind of detail that decides whether the product feels alive.</p>
+  <p class="why">A design that ignores the first five seconds after a follow is missing a real product requirement.</p>
+</div>
+<div class="qa">
+  <p class="q">What changes at ten times the volume?</p>
+  <p class="a">Fan-out write amplification breaks first: ten times the posts is ten times the appends, and the write capacity becomes the ceiling, so the threshold moves down and more accounts merge at read time. Then the timeline memory: ten times the active users means eviction policy becomes a product decision about whose feed stays hot. Then ranking, which needs a cheap first pass over a bigger candidate set. What does not change is the merge at read time, because it scales with follows per user, not with total users.</p>
+  <p class="why">The expected answer is a change of mechanism, not more of the same machine.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>A feed is a fan-out decision. Fan-out on write copies a post into every follower's timeline, so reads are one lookup and writes are amplified by follower count. Fan-out on read merges at request time, so writes are cheap and reads grow with how many accounts you follow. Production uses both: copy for ordinary accounts, merge at read time above a follower threshold, which is the celebrity fix. Timelines are capped, pagination is cursor-based, deletes are filtered at read time, and fan-out runs as an idempotent queued job with a completion check. At ten times the volume the write amplification breaks first.</p>
+  <p>A feed is a fan-out decision. Fan-out on write copies a post id into every follower's timeline, so reads are one lookup and writes are amplified by follower count: 350 posts a second at 150 followers each is 52,500 appends a second, which is comfortable. The tail breaks it, because one post to 50 million followers takes 14 minutes at 60,000 appends a second against a 30 second freshness target, so above a million followers the post is not copied and readers merge it from a celebrity index. The threshold comes from that arithmetic, not from a blog post. Timelines are packed lists of ids, not sorted sets, because deletes are filtered at read time and packing costs an eighth of the memory. Deletes are a read-time filter against a deleted set, because a sweep of 100 billion entries takes eleven days. Pagination is a cursor on position, and every timeline holds ids and never content.</p>
 </div>
-
 <div class="donebar"><button class="markdone" type="button" data-lesson="19" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-shortener.html"><span>Previous</span>18. Design a URL shortener</a><a class="next" href="d-uploads.html"><span>Next</span>20. Design a file upload and processing pipeline</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

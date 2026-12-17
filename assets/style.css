@@ -404,3 +404,27 @@ figure.diagram figcaption {
   .dg-metric-in { opacity: 1; }
   .dg-metric-out { opacity: 0; }
 }
+
+/* --- diagram variants and small-screen reading (deeper design pages) --- */
+figure.diagram.wide svg.dg { max-width: 44rem; }
+figure.diagram.dg-xl svg.dg { max-width: 52rem; }
+.dg .dg-t { font-size: 15px; }
+.dg .dg-s { font-size: 12px; }
+.dg .dg-label { font-size: 11.5px; }
+.dg .dg-cap { font-size: 11px; fill: var(--muted); text-anchor: start; }
+.dg .dg-num { font-size: 12px; font-weight: 700; fill: var(--accent); text-anchor: start; }
+.dg .dg-fail { stroke: #b3423a; }
+.dg .dg-dash { stroke-dasharray: 5 4; }
+.dg .dg-fail-label { font-size: 11.5px; font-weight: 600; fill: #b3423a; text-anchor: middle; }
+
+@media (max-width: 640px) {
+  figure.diagram { overflow-x: auto; }
+  figure.diagram svg.dg { min-width: 26rem; }
+  figure.diagram.wide svg.dg { min-width: 34rem; }
+  figure.diagram.dg-xl svg.dg { min-width: 40rem; }
+  table { display: block; font-size: .95rem; }
+  table tr { display: block; margin: .55rem 0; padding: .55rem .7rem; border: 1px solid var(--rule); border-radius: .6rem; background: var(--card); }
+  table tr:first-child { display: none; }
+  table th, table td { display: block; border: 0; padding: .1rem 0; text-align: left; }
+  table td:first-child { font-weight: 600; }
+}

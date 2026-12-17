@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design a rate limiter</title>
-<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<p class="sidebar-title">Course <span>75 lessons &middot; 1059 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -31,129 +31,455 @@
 <details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
 <details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
 <details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="74"><span class="num">74</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="75"><span class="num">75</span> Key technologies</a></li></ol></details>
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 16 of 73 &middot; 14 min</p><p class="cando"><strong>You should be able to</strong> size a bucket, pick the algorithm, and say what happens at the boundary.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 16 of 75 &middot; 25 min</p><p class="cando"><strong>You should be able to</strong> size a bucket, pick the algorithm, and say what happens at the boundary.</p></div>
 <h1>Design a rate limiter</h1>
-<p class="lede">A rate limiter is a small system with a large blast radius: it sits in front of everything, so a wrong limiter either fails to protect the backend or takes down legitimate traffic. The interview is about the boundary cases, not the algorithm name.</p>
+<p class="lede">A rate limiter is a small system with a large blast radius: it sits in front of everything, so a wrong one either fails to protect the backend or takes down legitimate traffic. The interview is not about naming algorithms. It is about what you are counting, per what, how the boundary behaves, and what happens when the counter store dies.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>You want to allow at most N requests per key per window. Each key gets a small counter: every request takes one, and the counter refills over time. When it is empty you answer 429 with a number that says when to come back.</p>
-  <p>Two numbers decide the behaviour. How big the counter is decides the biggest burst you tolerate. How fast it refills decides the sustained rate. Getting those confused is the most common mistake: a limiter sized for 100 per second that allows a burst of 10,000 at the start of every second is not a 100 per second limiter.</p>
+  <p>A rate limiter decides, before the work is done, whether this caller is allowed to do it again yet. Each caller gets a small counter: every request spends one, and the counter refills over time. When it is empty the answer is no, plus a number saying when to come back.</p>
+  <p>Two numbers decide the behaviour. How big the counter is decides the biggest burst you tolerate. How fast it refills decides the sustained rate. Confusing those two is the most common mistake in the room: a limiter sized for 100 per second that lets 10,000 through at the start of every second is not a 100 per second limiter.</p>
 </div>
 
-<figure class="diagram"><svg class="dg" viewBox="0 0 420 210" role="img" aria-label="A token bucket per key, and the two responses a caller can get" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M21.7,17.2 Q111.7,18.3 201.7,17.2 Q209.7,17.2 209.7,25.2 Q210.0,91.2 209.7,157.2 Q209.7,165.2 201.7,165.2 Q111.7,164.4 21.7,165.2 Q13.7,165.2 13.7,157.2 Q14.7,91.2 13.7,25.2 Q13.7,17.2 21.7,17.2 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-t" x="112" y="34">token bucket</text><path class="dg-box" d="M57.6,45.1 Q91.5,45.8 125.5,45.1 Q130.5,45.1 130.5,50.1 Q130.2,83.0 130.5,115.9 Q130.5,120.9 125.5,120.9 Q91.5,120.1 57.6,120.9 Q52.6,120.9 52.6,115.9 Q53.2,83.0 52.6,50.1 Q52.6,45.1 57.6,45.1 Z" fill="#fff" stroke="#1f5f4f"/><circle cx="66" cy="110" r="7" fill="#eef5f2" stroke="#1f5f4f"/><circle cx="90" cy="110" r="7" fill="#eef5f2" stroke="#1f5f4f"/><circle cx="114" cy="110" r="7" fill="#eef5f2" stroke="#1f5f4f"/><circle cx="66" cy="92" r="7" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-s" x="112" y="136">capacity 5, refills 5/s</text><path class="dg-edge" d="M140.0,60.0 Q154.6,58.8 165.2,53.3"/><path class="dg-edge dg-head" d="M165.2,53.3 L156.7,53.5 M165.2,53.3 L159.6,59.8"/><text class="dg-n" x="172" y="44" style="text-anchor:start">refill</text><text class="dg-n" x="26" y="60" style="text-anchor:start">key</text><text class="dg-label" x="26" y="76" style="text-anchor:start">user:42</text><text class="dg-label" x="26" y="90" style="text-anchor:start">ip:203.0</text><path class="dg-box" d="M231.4,17.1 Q314.2,16.6 397.1,17.1 Q405.1,17.1 405.1,25.1 Q406.2,91.9 405.1,158.8 Q405.1,166.8 397.1,166.8 Q314.2,166.5 231.4,166.8 Q223.4,166.8 223.4,158.8 Q224.6,91.9 223.4,25.1 Q223.4,17.1 231.4,17.1 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-t" x="315" y="34">what the caller sees</text><path class="dg-box" d="M244.6,45.0 Q315.4,44.2 386.1,45.0 Q392.1,45.0 392.1,51.0 Q391.4,62.0 392.1,73.1 Q392.1,79.1 386.1,79.1 Q315.4,79.5 244.6,79.1 Q238.6,79.1 238.6,73.1 Q238.4,62.0 238.6,51.0 Q238.6,45.0 244.6,45.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-s" x="315" y="68">200, and the counter decrements</text><path class="dg-box" d="M243.9,87.6 Q315.5,86.9 387.2,87.6 Q393.2,87.6 393.2,93.6 Q394.1,105.4 393.2,117.1 Q393.2,123.1 387.2,123.1 Q315.5,122.4 243.9,123.1 Q237.9,123.1 237.9,117.1 Q238.7,105.4 237.9,93.6 Q237.9,87.6 243.9,87.6 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-s" x="315" y="110">429, Retry-After: 1</text><text class="dg-label" x="315" y="140">refuse early, with a number</text><text class="dg-label" x="315" y="154">the client can act on</text><text class="dg-n" x="14" y="184" style="text-anchor:start">capacity is the burst you allow; refill rate is the sustained rate - two numbers, two questions</text><text class="dg-label" x="14" y="200" style="text-anchor:start">fixed window is cheap and bursts at the boundary; sliding window log is exact and costs memory</text></svg><figcaption>Left: one bucket per key, with a capacity and a refill rate. Right: the only two things a caller can be told. The refusal carries a time, because a 429 without one produces a retry storm.</figcaption></figure>
-
-<h2>1. Requirements and scale</h2>
+<h2>1. How the question actually gets asked</h2>
+<p>The interviewer says something like <em>"we have a public API, customers are hammering it, design a rate limiter"</em>. That sentence contains almost nothing, and the first two minutes are you turning it into a specification they can grade. Four questions do that work:</p>
 <ul>
-  <li><strong>Per what?</strong> Per API key, per user, per IP for anonymous traffic, and per endpoint for the expensive ones. The key is a choice, and the interviewer will ask why.</li>
-  <li><strong>How strict?</strong> A limiter protects a backend, so it should be sized to the backend's capacity, not to a round number. 1,000 requests per second against a service that falls over at 900 is decoration.</li>
-  <li><strong>What does a refusal look like?</strong> 429, a <code>Retry-After</code>, and headers that say the limit and what is left. Silence or a 500 is a bug.</li>
-  <li><strong>How exact?</strong> Slightly over is usually fine, slightly under is not, because the second one drops real traffic. Say which one you are optimising for.</li>
-  <li><strong>Where does it run?</strong> At the edge or in the gateway, before authentication work if possible, and in memory per instance with a shared counter only where the limit is global.</li>
+  <li><strong>What is being counted, and per what?</strong> Requests per API key, per user, per IP for anonymous traffic, per endpoint for the expensive ones. The answer is a composite key, and the interviewer will ask why you chose it.</li>
+  <li><strong>Is the limit a rate or a burst?</strong> A limit of 600 per minute with a burst of 100 is a different system from 600 per minute with a burst of 600.</li>
+  <li><strong>What does a refusal look like?</strong> A status code, a header that says when to retry, and a body the client can log. Silence or a 500 is a bug.</li>
+  <li><strong>What happens when the limiter's own dependency is down?</strong> This is the question that separates a memorised answer from a designed one, and it comes in the second half.</li>
 </ul>
+<p>Then say the shape out loud in one sentence, so the next twenty minutes have a spine: <em>"One counter per key, refilled over time, checked in a single atomic operation, refused with a retry time, and with a declared failure mode per route."</em> Everything after that is defending those clauses.</p>
+<div class="warn">
+  <p class="eyebrow">The trap in this question</p>
+  <p>Most candidates spend the first five minutes comparing fixed window, sliding log and token bucket, as if the algorithm were the design. It is the smallest part. The interviewer is scoring whether you know the counter lives in a shared store that can be slow or dead, that the check has to be atomic or it is not a limiter, and that a refusal without a retry time creates a second outage. Lead with those three and the algorithm comparison becomes a two-line footnote.</p>
+</div>
 
-<h2>2. The design</h2>
-<ol>
-  <li><strong>Extract the key.</strong> A composite of tenant, route and identity, with a fallback to IP for anonymous traffic. Hash it to a short key so the store stays small.</li>
-  <li><strong>Look up the bucket.</strong> One record per key: tokens remaining and the last refill time. In memory for a single instance, Redis for a fleet, with a short TTL so idle keys disappear.</li>
-  <li><strong>Refill, then decide.</strong> <code>tokens = min(capacity, tokens + elapsed * rate)</code>. If <code>tokens &gt;= 1</code>, take one and allow; otherwise refuse and compute <code>Retry-After = (1 - tokens) / rate</code>.</li>
-  <li><strong>Write back atomically.</strong> The read-refill-write is one atomic operation, a Lua script in Redis or a compare-and-swap. Two steps is a race that lets a burst through.</li>
-  <li><strong>Count refusals as a metric.</strong> A limiter with no visibility is indistinguishable from an outage. Per key, per route, with the top offenders.</li>
+<h2>2. Requirements and scale</h2>
+<p>Every number below is derived, not asserted, because a number you cannot derive is a number the interviewer can take apart.</p>
+<table>
+  <tr><th>Requirement</th><th>Number</th><th>Where it comes from, and what it decides</th></tr>
+  <tr><td>Peak request rate at the edge</td><td>1.2M req/s</td><td>The fleet's measured peak, roughly 3&times; the daily average of 400k/s. This is the load the check has to absorb, not the service's load.</td></tr>
+  <tr><td>Gateway instances</td><td>200</td><td>Each holds 6,000 req/s at peak (1.2M &divide; 200). Per-instance state is cheap; the shared store is the constraint.</td></tr>
+  <tr><td>Distinct keys</td><td>40M</td><td>Customers, API keys and anonymous IPs. Cardinality sets the store's memory, not its throughput.</td></tr>
+  <tr><td>Added latency budget</td><td>1 ms p50, 5 ms p99</td><td>The limiter is in front of every request, so its cost is added to every request's p99. A 20 ms limiter is an outage with a good excuse.</td></tr>
+  <tr><td>One shared-store operation</td><td>0.2 to 1 ms</td><td>An in-region round trip. This single number is why the check is one operation and not three.</td></tr>
+  <tr><td>Precision</td><td>Overshoot &le; one bucket capacity</td><td>An honest bound you can state: at most one burst's worth of extra requests get through, ever. Say it before you are asked.</td></tr>
+  <tr><td>Availability</td><td>Higher than the service it protects</td><td>If the limiter is down and fails closed, it has taken down a service that was healthy. That is why the failure mode is per route.</td></tr>
+  <tr><td>Cost per request</td><td>One store op, or zero</td><td>A local check costs about 0.2 microseconds; a store op costs 0.2 to 1 ms. That is a 1,000&times; difference, and it is the whole design tension.</td></tr>
+</table>
+<p class="small">Functional requirements, stated briefly so they do not get lost: limit per key per route class; allow a bounded burst; return the contract on allow and on refuse; let an operator change a tenant's limit without a deploy; expose counters so a limit can be tuned from evidence.</p>
+
+<h2>3. Core entities</h2>
+<table>
+  <tr><th>Entity</th><th>Key</th><th>Fields</th><th>Size and volume</th></tr>
+  <tr>
+    <td><strong>Bucket</strong> (one counter, refilled over time)</td>
+    <td>16-byte hash of tenant + route class + identity</td>
+    <td>tokens (float), last_refill_ms (int64), policy_version (int32)</td>
+    <td>About 64 bytes of data, roughly 100 bytes with store overhead. 40M keys is 4 GB; with a 10-minute TTL the live set is nearer 4M keys and 400 MB.</td>
+  </tr>
+  <tr>
+    <td><strong>Policy</strong> (the limit itself)</td>
+    <td>tenant + route class</td>
+    <td>capacity (burst), refill_per_sec, cost per endpoint, failure mode</td>
+    <td>Thousands of rows, read on every request, so it lives in a per-instance cache with a 5-second refresh and a version number.</td>
+  </tr>
+  <tr>
+    <td><strong>Refusal</strong> (a sampled event, not a row per refusal)</td>
+    <td>key + minute</td>
+    <td>count, route class, reason (over limit / store error / fallback)</td>
+    <td>One row per key per minute, 1% sampled above a threshold. At 200k refusals/s you cannot store one row each.</td>
+  </tr>
+</table>
+<p>A <strong>bucket</strong> is the pair of numbers that makes the decision: how many requests are left, and when the count was last brought up to date. Nothing else is needed at request time, which is why the check fits in one round trip.</p>
+
+<h2>4. The API</h2>
+<p>There are two surfaces, and saying both is worth marks: the internal call the gateway makes, and the contract the customer sees.</p>
+<figure class="code"><figcaption>the internal check, in process or over the wire</figcaption><pre><code>POST /v1/check
+{ "key": "h:9f2c...", "route_class": "login", "cost": 1 }
+
+200 { "allowed": true,  "remaining": 42, "limit": 100, "reset_ms": 1200 }
+200 { "allowed": false, "remaining": 0,  "limit": 100, "reset_ms": 6000, "retry_after_s": 6 }</code></pre></figure>
+<p>The <code>cost</code> field matters more than it looks: a batch endpoint that returns 50 records costs 50, not 1, or the limiter will happily let one caller do fifty times the work it charged for. When the check is a library call inside the gateway, the same three arguments go in and the same struct comes out, so the design does not change when you move it out of process.</p>
+<figure class="code"><figcaption>the client-visible contract on a refusal</figcaption><pre><code>HTTP/1.1 429 Too Many Requests
+Retry-After: 6
+RateLimit-Limit: 100
+RateLimit-Remaining: 0
+RateLimit-Reset: 6
+Content-Type: application/json
+
+{ "error": "rate_limited",
+  "detail": "login is limited to 100 requests per minute per account",
+  "retry_after_s": 6, "docs": "/docs/rate-limits" }</code></pre></figure>
+<p>And the operator surface, because a limit nobody can change is a limit nobody will keep right: <code>PUT /admin/limits/{tenant}/{route_class}</code> with capacity, refill rate and failure mode, taking effect within one cache refresh (5 seconds) and carrying a version so a rollback is one more write.</p>
+
+<h2>5. The high-level design, in order</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 495" role="img" aria-label="Request path through a rate limiter" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M22.7,10 Q154.8,10.2 287.1,9.7 Q295.6,10.2 295.8,18.7 Q296.4,37.9 296.3,57 Q296.1,65.8 287.1,66.4 Q155,66.4 23.2,65.6 Q14.2,66.1 13.8,56.5 Q14.3,38 14.2,19.4 Q14.2,10.3 22.9,10.2 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="155" y="33.5">client</text>
+<text class="dg-s" x="155" y="53.5">one API key, one tenant</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.9,104.3 Q155.7,103.3 286.6,103.8 Q296.4,104 296.1,112.8 Q296,135.8 295.9,159.1 Q296.1,168.2 287.2,168.4 Q155.6,168.9 23.2,167.7 Q14.3,168.3 14.3,159.1 Q14.2,135.5 14.3,113.1 Q13.8,103.7 23.4,104.4 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="155" y="131.5">API gateway</text>
+<text class="dg-s" x="155" y="151.5">key = tenant + route + id</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.6,206.2 Q154.8,205.4 286.8,206.2 Q296.3,205.7 296.1,214.5 Q296.2,239.7 296.3,265.5 Q296,274.3 286.8,273.6 Q155.2,273.2 22.7,273.9 Q14.1,273.8 13.6,265.4 Q13.9,240.8 14.3,214.9 Q14,206 23.1,206.1 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="155" y="235.5">limiter</text>
+<text class="dg-s" x="155" y="255.5">one atomic check</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M401.1,206.1 Q470.8,206 538.9,206.2 Q547.8,205.9 548.4,215 Q548,239.1 547.9,265.1 Q547.6,274.1 539.1,273.6 Q470.2,273.9 401.2,273.9 Q392.2,274.1 391.6,264.6 Q392.1,240.8 391.8,215 Q392.1,205.9 400.9,205.9 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="470" y="227">counter store</text>
+<text class="dg-s" x="470" y="247">one record per</text>
+<text class="dg-s" x="470" y="264">key</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.9,312.1 Q154.6,311.8 287.3,311.6 Q296.1,312.1 295.8,320.7 Q296.2,345.5 295.7,370.9 Q296.2,379.8 286.8,379.8 Q155.6,379.9 23.4,379.7 Q13.9,380.1 14.3,371 Q13.8,345.3 14,320.7 Q14.2,312.2 22.7,311.8 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="155" y="341.5">your service</text>
+<text class="dg-s" x="155" y="361.5">900 req/s of capacity</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M401.3,312.1 Q470.6,311.7 538.6,311.8 Q548.2,311.9 547.9,320.9 Q547.9,345.8 548.3,370.7 Q547.6,380.3 539.4,380.5 Q469.9,380.8 401.4,379.7 Q392.2,380.2 392.1,371 Q391.8,345.7 391.8,320.6 Q392.1,311.9 401.3,311.6 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="470" y="333">refusal</text>
+<text class="dg-s" x="470" y="353">429 +</text>
+<text class="dg-s" x="470" y="370">Retry-After</text>
+</g>
+<path class="dg-edge" d="M155,66 Q155.5,85.2 155.3,104.3"/>
+<path class="dg-edge dg-head" d="M155,104 L151.4,95.2"/>
+<path class="dg-edge dg-head" d="M155,104 L159.1,95.4"/>
+<path class="dg-edge" d="M155,168 Q155.5,187.1 154.6,206.2"/>
+<path class="dg-edge dg-head" d="M155,206 L151.3,197.2"/>
+<path class="dg-edge dg-head" d="M155,206 L159.1,197.4"/>
+<path class="dg-edge" d="M296,240 Q343.6,239.8 392.1,240"/>
+<path class="dg-edge dg-head" d="M392,240 L383.3,243.8"/>
+<path class="dg-edge dg-head" d="M392,240 L383.3,236.1"/>
+<path class="dg-edge" d="M155,274 Q154.9,293.5 155.1,311.9"/>
+<path class="dg-edge dg-head" d="M155,312 L151.1,303.3"/>
+<path class="dg-edge dg-head" d="M155,312 L158.8,303.3"/>
+<path class="dg-edge dg-fail dg-dash" d="M296,262 Q319.7,262.4 344,262.2 Q343.8,300.6 344,340.3 Q367.6,340.4 392.3,340.2"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M392,340 L383.4,344"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M392,340 L383.3,336.3"/>
+<circle cx="16" cy="12" r="11" fill="#1f5f4f"/><text x="16" y="16.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">1</text>
+<circle cx="16" cy="106" r="11" fill="#1f5f4f"/><text x="16" y="110.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">2</text>
+<circle cx="16" cy="208" r="11" fill="#1f5f4f"/><text x="16" y="212.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">3</text>
+<circle cx="394" cy="208" r="11" fill="#1f5f4f"/><text x="394" y="212.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">4</text>
+<circle cx="16" cy="314" r="11" fill="#1f5f4f"/><text x="16" y="318.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">5</text>
+<circle cx="394" cy="314" r="11" fill="#1f5f4f"/><text x="394" y="318.5" text-anchor="middle" font-size="13.5" font-weight="650" fill="#fff">6</text>
+<rect x="163" y="77" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="167" y="88" style="text-anchor:start">request + key</text>
+<rect x="163" y="185" width="98.5" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="167" y="196" style="text-anchor:start">hash the key</text>
+<rect x="298.5" y="221" width="90.9" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="344" y="232">1 atomic op</text>
+<rect x="163" y="291" width="45.7" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="167" y="302" style="text-anchor:start">allow</text>
+<rect x="309.4" y="291" width="53.2" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-fail-label" x="336" y="302">refuse</text>
+<path class="dg-edge dg-ok" d="M14,400 L40,400"/>
+<text class="dg-label" x="46" y="404" style="text-anchor:start">allowed</text>
+<path class="dg-edge dg-fail dg-dash" d="M123.2,400 L149.2,400"/>
+<text class="dg-label" x="155.2" y="404" style="text-anchor:start">refused</text>
+<text class="dg-cap" x="14" y="430" style="text-anchor:start">The store sits in the hot path, so its failure mode is a decision</text>
+<text class="dg-cap" x="14" y="451" style="text-anchor:start">you make per route, not an accident of the outage.</text>
+</svg><figcaption>The request path, in the order you say it. Steps 1 to 6. The orange arrow is the path nobody draws: the refusal, and the store the limiter depends on.</figcaption></figure>
+<ol class="steps">
+  <li><strong>Extract the key at the edge, before the expensive work.</strong> For anonymous traffic that is the IP; for identified traffic it is the tenant plus the credential, evaluated after authentication but before any downstream call. Doing it earlier protects more of the stack; doing it later gives a fairer key. State which you chose and why.</li>
+  <li><strong>Hash the composite into a fixed-size key.</strong> Tenant names and URLs are unbounded; a 16-byte hash bounds the store's memory and keeps a hostile client from choosing a key that breaks the store.</li>
+  <li><strong>Read the bucket.</strong> One record, one shard, one round trip. If the read is a miss, the bucket is created full, which is the right default: a new key has not used anything yet.</li>
+  <li><strong>Refill and decide in a single atomic operation.</strong> <code>tokens = min(capacity, tokens + (now - last_refill) * refill_per_sec)</code>, then <code>if tokens &gt;= cost: tokens -= cost, allow</code>, else refuse and compute the retry time. Read, decide and write happen as one step, for the reason in section 6.</li>
+  <li><strong>Emit the contract.</strong> Headers on the way through so a well-behaved client can slow down before it is refused, and a 429 with an honest <code>Retry-After</code> when it is.</li>
+  <li><strong>Emit the numbers that let someone tune this.</strong> Allowed, refused, store errors, and the count of requests served by the fallback path, each per route class. A limiter with no visibility is indistinguishable from an outage.</li>
 </ol>
-<p>Variants, and when each is the right answer:</p>
-<table>
-  <tr><th>Algorithm</th><th>What it buys</th><th>What it costs</th><th>Use it when</th></tr>
-  <tr><td>Fixed window</td><td>One counter per window, trivially cheap</td><td>Two windows' worth of traffic at the boundary: 2N in a short span</td><td>Rough protection, or a limit that is not customer-facing</td></tr>
-  <tr><td>Sliding window log</td><td>Exact, no boundary burst</td><td>A timestamp per request per key: memory grows with traffic</td><td>Low volume and exactness matters, such as a login attempt limit</td></tr>
-  <tr><td>Sliding window counter</td><td>Near-exact with two counters and a weighted blend</td><td>A small error at the boundary, a few percent</td><td>The usual production compromise</td></tr>
-  <tr><td>Token bucket</td><td>Bursts allowed up to capacity, steady rate enforced</td><td>Two numbers to tune, and a burst is a real burst</td><td>Almost always: it matches how clients actually behave</td></tr>
-  <tr><td>Leaky bucket</td><td>Perfectly smooth output rate</td><td>Queueing delay, and a full queue drops or blocks</td><td>The downstream needs smoothing, not just protection</td></tr>
-</table>
 
-<h2>3. Trade-offs worth saying out loud</h2>
-<table>
-  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
-  <tr><td>Local counters per instance</td><td>No network hop, no shared dependency, no failure mode</td><td>The limit becomes per instance, so N instances allow N times the limit</td><td>You need a global limit, or the fleet size is elastic</td></tr>
-  <tr><td>Central counter in Redis</td><td>One true limit across the fleet</td><td>A network round trip per request, and Redis becomes a dependency in the hot path</td><td>Redis latency shows up in your p99, or it goes down</td></tr>
-  <tr><td>Refuse with 429 and Retry-After</td><td>The client can back off correctly</td><td>Clients that ignore it will hammer anyway</td><td>You need to shape rather than refuse: then queue or degrade</td></tr>
-  <tr><td>Limit by IP for anonymous traffic</td><td>No identity needed</td><td>NAT means one IP can be a thousand users, and a proxy can be thousands of IPs</td><td>Real users are being refused behind a shared IP</td></tr>
-</table>
-
-<h2>4. What breaks</h2>
-<table class="checklist">
-  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
-  <tr>
-    <td data-label="What breaks">The bucket store is unavailable and every request either fails open or fails closed, both of which are outages.</td>
-    <td data-label="Prevent">Decide the failure mode per route: fail open for reads, fail closed for expensive writes, with a local fallback bucket.</td>
-    <td data-label="Detect">Store error rate and the count of requests served by the fallback path, both alerted separately.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A fixed window allows twice the limit across a boundary and the backend sees a spike it cannot take.</td>
-    <td data-label="Prevent">Token bucket or sliding counter, so the rate is enforced over time rather than per calendar window.</td>
-    <td data-label="Detect">Backend request rate at second granularity against the configured limit; the spike is visible before the incident.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">The read-refill-write is not atomic and concurrent requests each see the same tokens.</td>
-    <td data-label="Prevent">One atomic operation: a Lua script or a compare-and-swap, never read then write.</td>
-    <td data-label="Detect">A concurrency test that fires 10x the limit in parallel and asserts the allowed count, run in CI.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A 429 without a retry time produces a retry storm that is worse than the original traffic.</td>
-    <td data-label="Prevent">Always send <code>Retry-After</code>, and add jitter guidance for clients.</td>
-    <td data-label="Detect">Refusal rate and the immediate request rate after refusals, per client.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">One tenant's traffic exhausts a shared limit and starves everyone else.</td>
-    <td data-label="Prevent">Key on tenant, and give each tenant its own capacity with a global ceiling above it.</td>
-    <td data-label="Detect">Per-tenant refusal rate and the share of the global limit each tenant consumes.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">The limit is set from a guess, and it either protects nothing or throttles real customers.</td>
-    <td data-label="Prevent">Size it from the backend's measured capacity and a load test, then leave headroom.</td>
-    <td data-label="Detect">Backend saturation against refusals: a limit is right when saturation stays under target and refusals are rare.</td>
-  </tr>
-</table>
-
-<h2>5. Numbers to quote</h2>
-<table>
-  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
-  <tr><td>Bucket capacity</td><td>The burst you allow, in requests</td><td>Capacity is not the rate; it is the tolerance for a spike</td></tr>
-  <tr><td>Refill rate</td><td>The sustained rate per key</td><td>This is the number that protects the backend</td></tr>
-  <tr><td>Redis cost per check</td><td>One round trip, about 0.2 to 1 ms in-region</td><td>In the hot path, so it is a p99 line item</td></tr>
-  <tr><td>Key count</td><td>Keys times the TTL window</td><td>Memory is proportional to active keys, not users</td></tr>
-  <tr><td>Allowed overshoot</td><td>One bucket capacity at most, with a token bucket</td><td>The honest bound to state when someone asks "how exact"</td></tr>
-</table>
-
-<h2>6. What changes at 10x, and what breaks first</h2>
+<h2>6. Deep dive one: the check has to be one decision</h2>
+<p>The naive implementation reads the bucket, computes in the application, and writes it back. That is three steps with a gap in the middle, and the gap is where the limiter stops being a limiter.</p>
+<p>Put numbers on the gap. The window between the read and the write is one round trip plus a computation, about 0.8 ms in-region. At 6,000 requests per second per gateway instance, 0.8 ms contains about 5 requests, so five of them can each read the same "1 token left" and each be allowed: a 5&times; overshoot on one instance. Now do it globally, where the window is a single store round trip of 0.4 ms. At 1.2M requests per second, 480 requests are in flight inside that window. A hot key can therefore grant 480 requests from one token. That is not a limiter with a rounding error; it is a limiter that does not work under exactly the load it exists for.</p>
+<p>There are three honest fixes, and the interviewer wants the reason, not the name:</p>
 <ul>
-  <li><strong>First to break: the central counter.</strong> Ten times the requests means ten times the Redis operations, and the limiter becomes the bottleneck it was meant to prevent. The fix is local buckets with periodic reconciliation, or sharded counters summed lazily.</li>
-  <li><strong>Then key cardinality.</strong> Keys per user per route per minute grow linearly, so memory and eviction behaviour become a capacity plan rather than an afterthought.</li>
-  <li><strong>Then the boundary.</strong> At ten times the rate, a fixed window's boundary spike is ten times larger and finally matters, which is when the algorithm choice gets revisited.</li>
-  <li><strong>What does not change:</strong> the key extraction and the refusal contract. Those should be fixed early, because they are the parts clients depend on.</li>
+  <li><strong>A server-side script.</strong> Redis executes a Lua script as one uninterruptible unit on one thread, so read, refill, compare and write cannot interleave with another request for the same key. One round trip, no retries, and the whole decision lives next to the data.</li>
+  <li><strong>A compare-and-swap loop.</strong> Read with a version, write only if the version is unchanged, retry on conflict. Correct, and it costs a retry per concurrent writer, which under 480 in flight is a queue of retries on the exact key that is already hot. Use it when the store has no scripting, and cap the retries so a hot key degrades to a refusal rather than a stall.</li>
+  <li><strong>A conditional single-statement update</strong> in a relational store: <code>UPDATE bucket SET tokens = tokens - $1, last_refill = $2 WHERE key = $3 AND tokens &gt;= $1 RETURNING tokens</code>. One statement, atomic by the store's own guarantees, and the row lock serialises the writers. It is slower than the script and it is correct, which is the trade.</li>
 </ul>
+<p>A distributed lock is the wrong answer here: it is two round trips, it has its own failure mode when the lock holder dies, and it serialises requests that the store would have serialised anyway.</p>
+<p>One more detail that is easy to miss: <strong>whose clock</strong> computes the refill. Gateway clocks drift, and a fleet that drifts 300 ms in both directions will grant a burst on one instance and refuse for too long on another. Use the store's clock (Redis <code>TIME</code> inside the script) or a monotonic counter of refill periods, so every instance agrees on how much time has passed.</p>
 
-<h2>7. What an interviewer asks</h2>
+<h2>7. Deep dive two: where the counter lives</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 551" role="img" aria-label="Where the counter lives: local, central, reconciled" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M20.7,12.4 Q95.3,12.4 170.6,11.8 Q180.4,11.8 180.1,21 Q180,57 179.8,93.3 Q179.7,101.8 170.5,101.8 Q95.8,102.7 20.9,101.6 Q11.8,102.3 11.7,93.1 Q11.9,57.3 11.9,21.2 Q12,12.1 21.4,12.1 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="96" y="44">local</text>
+<text class="dg-s" x="96" y="64">in process</text>
+<text class="dg-s" x="96" y="81">no hop</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M204.6,11.7 Q280.8,12 354.7,12.4 Q364.1,12.1 364.3,20.8 Q363.9,57.7 363.7,93.3 Q363.7,102.1 355.2,102.4 Q280.6,102 204.7,101.7 Q196,102 195.7,93.4 Q196,57.4 195.8,20.7 Q195.6,11.9 204.8,11.9 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="280" y="44">central</text>
+<text class="dg-s" x="280" y="64">one store, one hop</text>
+<text class="dg-s" x="280" y="81">a true quota</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M388.9,12.3 Q464.7,11.4 538.9,11.7 Q548.1,12.3 547.8,21.3 Q547.8,56.1 548.2,92.8 Q547.7,102 538.7,101.9 Q463.9,101.9 389.1,101.8 Q379.7,101.8 379.7,93 Q379.9,57.6 380,21.2 Q380.4,11.7 388.5,11.7 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="464" y="44">reconciled</text>
+<text class="dg-s" x="464" y="64">local plus sync</text>
+<text class="dg-s" x="464" y="81">bounded error</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M20.9,160.1 Q96.4,159.7 171.5,159.6 Q180.3,159.8 180.3,168.5 Q180.4,206.5 180.4,243.1 Q179.7,252.3 170.9,251.6 Q96.2,252 21,251.7 Q11.7,252 12,242.6 Q12,206.4 12.2,169 Q11.9,159.9 20.7,159.8 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="96" y="193">limit / N</text>
+<text class="dg-s" x="96" y="213">200 instances</text>
+<text class="dg-s" x="96" y="230">1/200 each</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M204.9,159.7 Q280.4,160.4 355.1,159.6 Q363.9,160 363.7,169.5 Q364.2,206 364.2,242.7 Q363.8,252 355.2,252.1 Q279.1,252.2 205.4,252.2 Q196.3,252.3 195.8,242.8 Q196,206.9 195.9,169.4 Q196.3,160 205.1,160.4 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="280" y="193">limit / 1</text>
+<text class="dg-s" x="280" y="213">one shard per key</text>
+<text class="dg-s" x="280" y="230">10 shards, 1.2M/s</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M389.3,159.8 Q464.6,159.5 538.9,160.4 Q548.3,159.9 547.8,169.1 Q548.3,206.3 548.3,243.2 Q548.3,252.1 538.9,251.9 Q464,252.1 389.3,251.8 Q379.7,252.1 379.8,242.9 Q379.7,206.6 379.8,168.8 Q380.2,160 388.8,160.3 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="464" y="193">limit + error</text>
+<text class="dg-s" x="464" y="213">N x rate x sync</text>
+<text class="dg-s" x="464" y="230">is the overshoot</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M20.9,447.1 Q280.5,447.9 539.4,447.2 Q547.7,447.1 548.1,455.6 Q548,489.7 548.3,522.4 Q547.7,531.1 539.4,531.2 Q279.7,530.2 21.4,531.4 Q12.1,530.9 12.3,522.3 Q12.2,489.2 11.9,455.8 Q11.9,446.9 21,446.7 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="280" y="476">the decision</text>
+<text class="dg-s" x="280" y="496">per-key quota: central. fleet ceiling: local. reconciliation</text>
+<text class="dg-s" x="280" y="513">only for limits in the thousands</text>
+</g>
+<path class="dg-edge" d="M96,102 Q95.9,130.8 96.4,160.2"/>
+<path class="dg-edge dg-head" d="M96,160 L92.1,151.3"/>
+<path class="dg-edge dg-head" d="M96,160 L99.8,151.3"/>
+<path class="dg-edge" d="M280,102 Q280.3,130.7 280.3,160.1"/>
+<path class="dg-edge dg-head" d="M280,160 L276.2,151.3"/>
+<path class="dg-edge dg-head" d="M280,160 L284,151.4"/>
+<path class="dg-edge" d="M464,102 Q464.4,130.8 464.2,160.2"/>
+<path class="dg-edge dg-head" d="M464,160 L460.2,151.3"/>
+<path class="dg-edge dg-head" d="M464,160 L468,151.4"/>
+<rect x="43" y="137" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="96" y="148">what it means</text>
+<rect x="227" y="137" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="280" y="148">what it means</text>
+<rect x="411" y="137" width="106" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="464" y="148">what it means</text>
+<text class="dg-cap" x="12" y="276" style="text-anchor:start">A client holding connections to 3 of 200 instances gets 3 x</text>
+<text class="dg-cap" x="12" y="297" style="text-anchor:start">limit/200, not limit. The split assumes traffic is even, and it is</text>
+<text class="dg-cap" x="12" y="318" style="text-anchor:start">not.</text>
+<text class="dg-cap" x="12" y="345" style="text-anchor:start">A hot key is a hot shard, so a shard's ceiling is that key's</text>
+<text class="dg-cap" x="12" y="366" style="text-anchor:start">ceiling: fine while per-key limits stay under 100k/s.</text>
+<text class="dg-cap" x="12" y="393" style="text-anchor:start">200 instances, 100ms sync, 10/s limit: 200 tokens granted where one</text>
+<text class="dg-cap" x="12" y="414" style="text-anchor:start">was allowed.</text>
+</svg><figcaption>Where the counter lives decides what the limit means. Each lane carries the arithmetic that makes it acceptable or not.</figcaption></figure>
+<p>This is the decision the interviewer will push on, because each answer changes what the limit means.</p>
+<p><strong>Local counters, split across the fleet.</strong> Each instance keeps its own bucket and enforces <code>limit / N</code>. There is no network hop and no dependency, so the limiter cannot fail. But the split assumes traffic divides evenly across instances, and it does not: keep-alive connections, sticky sessions and a load balancer's hash mean one client can hold a connection to three instances out of two hundred. That client gets 3 &times; limit/200 while its neighbour on one instance gets 1 &times; limit/200. The limit has become a suggestion. This is still the right design for one job: protecting a shared dependency, where you want a fleet-wide ceiling on concurrency rather than a per-customer promise.</p>
+<p><strong>One central counter.</strong> Every request costs one store operation, so the store's throughput is the ceiling. A single Redis node handles roughly 120k simple operations per second; 1.2M per second needs ten shards, keyed by the hash so a key always lands on the same shard. A hot key is then a hot shard, which is fine while per-key limits stay under about 100k/s, and is the reason to shard by key and not by tenant. This is the design that makes a per-key quota mean something.</p>
+<p><strong>Local buckets reconciled through a coordinator.</strong> Each instance spends from its own bucket and reports usage every 100 ms; the coordinator pushes back a budget. The overshoot is computable and you should compute it in the room: 200 instances, a 100 ms sync interval, and a 10/s limit gives a worst case of 200 &times; 10 &times; 0.1 = 200 tokens granted where one was allowed. That is unacceptable for a 10/s login quota and perfectly acceptable for a 5,000/s global ceiling, which is exactly how this pattern is used in practice.</p>
+<p>So the answer is not one of the three. Per-key quotas go to the central store; fleet-wide protection of a shared dependency goes local; reconciliation is for limits in the thousands per second where a bounded overshoot is a rounding error. Saying that out loud, with the overshoot arithmetic attached, is the answer.</p>
+
+<h2>8. Deep dive three: the refusal is part of the design</h2>
+<figure class="diagram wide"><svg class="dg" viewBox="0 0 560 400" role="img" aria-label="Two client reactions to a 429" xmlns="http://www.w3.org/2000/svg">
+<g class="dg-node">
+<path class="dg-box" d="M22.7,10.2 Q280.2,10 536.7,10.2 Q546.2,10 546,18.7 Q545.6,37.8 546.1,56.6 Q546.2,65.8 536.7,65.5 Q280.9,66.4 23.4,66.1 Q13.6,65.9 14,56.6 Q14.4,37.8 13.7,19.3 Q13.7,10.3 23,10 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="280" y="33.5">200,000 refusals per second</text>
+<text class="dg-s" x="280" y="53.5">one 429 leaves the edge for each</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M22.8,116 Q138.4,115.2 255.4,115.8 Q264.2,115.8 264.4,125.4 Q264.2,146.5 264.1,167.2 Q263.7,176 255.3,175.7 Q139.8,176.7 22.9,175.9 Q14,175.9 14.4,166.9 Q13.6,145.3 14.2,125.5 Q14,116 23.1,116.2 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<text class="dg-t" x="139" y="141.5">honours Retry-After</text>
+<text class="dg-s" x="139" y="161.5">waits 6s, jitters</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M304.7,116.1 Q421.1,116.2 536.7,115.7 Q545.9,116.3 545.9,125.1 Q545.8,145.3 545.7,167.3 Q546.2,175.9 537.2,176.2 Q421.7,176.8 304.9,176.5 Q296.4,176.1 296.3,167 Q295.9,145.5 296.3,124.7 Q295.7,116.2 305.3,116 Z" fill="#fdf3e7" stroke="#8a4b12"/>
+<text class="dg-t" x="421" y="141.5">ignores it</text>
+<text class="dg-s" x="421" y="161.5">retries in 100ms</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M23.3,213.6 Q138.6,213.6 254.9,213.7 Q263.7,213.9 264.3,223.5 Q264.2,244 263.8,265.5 Q264,274.1 254.5,273.7 Q139.6,274.5 23.4,274.1 Q13.9,274 14.3,264.8 Q14,243.6 14.2,222.5 Q14.1,214.3 22.5,214.1 Z" fill="#fff" stroke="#5b616e"/>
+<text class="dg-t" x="139" y="239.5">33k/s, inside budget</text>
+<text class="dg-s" x="139" y="259.5">the same work, spread</text>
+</g>
+<g class="dg-node">
+<path class="dg-box" d="M305.1,214.3 Q421.2,213.6 536.9,214.4 Q546.3,213.8 545.7,222.6 Q545.6,243.9 545.7,265.4 Q546.1,273.8 537,273.8 Q421,273.5 304.7,273.7 Q295.9,274.1 296,264.5 Q296.2,244.7 296.2,223.3 Q295.6,214 304.6,214.2 Z" fill="#fff" stroke="#8a4b12" stroke-dasharray="7 5"/>
+<text class="dg-t" x="421" y="239.5">1.2M/s of retries</text>
+<text class="dg-s" x="421" y="259.5">6x the original load</text>
+</g>
+<path class="dg-edge dg-ok" d="M280,66 Q209.1,91.3 138.8,116.2"/>
+<path class="dg-edge dg-ok dg-head" d="M139,116 L145.9,109.5"/>
+<path class="dg-edge dg-ok dg-head" d="M139,116 L148.5,116.8"/>
+<path class="dg-edge dg-fail dg-dash" d="M280,66 Q350.3,90.5 420.9,115.8"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M421,116 L411.5,116.7"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M421,116 L414.2,109.4"/>
+<path class="dg-edge" d="M139,176 Q139.5,194.8 139,214"/>
+<path class="dg-edge dg-head" d="M139,214 L135.3,205.2"/>
+<path class="dg-edge dg-head" d="M139,214 L143.1,205.4"/>
+<path class="dg-edge dg-fail dg-dash" d="M421,176 Q421.5,194.5 421.1,214"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M421,214 L417.4,205.2"/>
+<path class="dg-edge dg-fail dg-dash dg-head" d="M421,214 L425.1,205.4"/>
+<rect x="146" y="85" width="136.2" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="150" y="96" style="text-anchor:start">with a retry time</text>
+<rect x="426" y="85" width="143.7" height="16" rx="3" fill="#fbfbf9" opacity=".92"/><text class="dg-label" x="430" y="96" style="text-anchor:start">with no retry time</text>
+<text class="dg-cap" x="14" y="306" style="text-anchor:start">The limiter can only promise the left lane. The right lane is why</text>
+<text class="dg-cap" x="14" y="327" style="text-anchor:start">Retry-After is part of the design and not a nicety,</text>
+<text class="dg-cap" x="14" y="348" style="text-anchor:start">and why retries are charged to the same key, so one client's storm</text>
+<text class="dg-cap" x="14" y="369" style="text-anchor:start">is bounded by its own budget.</text>
+</svg><figcaption>The same 200,000 refusals per second, two client behaviours. The limiter cannot fix the right-hand lane; only the contract can.</figcaption></figure>
+<p>The <code>Retry-After</code> value should come from the bucket, not from a constant. The honest number is <code>ceil((cost - tokens) / refill_per_sec)</code>: with 0.4 tokens left at 10 tokens per second, the next request is possible in 0.06 s, so the header says 1 second because clients round up to seconds. A constant "60" is a lie that teaches clients to poll.</p>
+<p>Refusals also cost money. Every refused request that reaches the store is a store operation that bought nothing, so a limiter under attack spends its capacity saying no. The fix is a short-lived local flag: once a key is known to be over its limit, cache "refused until <em>t</em>" for 100 ms on that instance and answer from memory. At 200k refusals per second across 200 instances that is 1,000 refusals per instance per second, and the store sees a thousandth of them instead of all of them.</p>
+<p>Then the part that decides whether an incident recovers or repeats. Clients retry, and the shape of the retry decides the load. In the right-hand lane of the diagram above, 200,000 refusals per second produce 1.2M retries per second inside 100 ms, six times the original traffic, aimed at a service that was already refusing. Two things prevent it, and both are design decisions rather than client discipline: refusals carry a retry time with jitter guidance, and retries are charged to the same key, so a single client's storm is bounded by its own budget. A distributed botnet is not bounded that way, which is what the global ceiling is for.</p>
+<p>Last, keep the vocabulary clean: <strong>429</strong> means the caller is over a limit and should come back; <strong>503</strong> means the service cannot serve anyone right now. Mixing them makes every dashboard lie, and makes clients back off from a service that was never limiting them.</p>
+
+<h2>9. A worked example, with the arithmetic</h2>
+<p>The endpoint is login. The backend has been load tested: it holds 900 attempts per second at a p99 of 300 ms, and starts queueing above that. Work the numbers end to end.</p>
+<figure class="code"><figcaption>sizing a login limiter from measured capacity</figcaption><pre><code>capacity of the backend        900 attempts/s at p99 300ms
+headroom to keep               40%          -> 540/s global ceiling
+per-account quota              5 per minute  = 0.083/s sustained, capacity 5
+per-IP quota                   10 per minute = 0.167/s sustained, capacity 10
+
+attack: 100,000 attempts/s from 50,000 IPs
+  per-IP allowance   50,000 x 10/min = 500,000/min = 8,333/s
+  8,333/s is 15x the 540/s ceiling -> the global limit binds, per-IP only shapes
+
+refused            100,000 - 540 = 99,460/s
+Retry-After (global bucket empty, refill 540/s, cost 1) = ceil(1/540) = 1s
+
+retry load, each IP capped at its own 10/min:
+  50,000 x 10/min = 8,333/s of retries, still capped by the 540/s ceiling
+  edge traffic rises 100,000 -> 108,333/s (+8%), not 6x
+
+without the global ceiling:
+  8,333/s against 900/s capacity = 9.3x -> queue grows without bound,
+  p99 300ms -> tens of seconds, then the backend falls over
+
+store cost during the attack: 100,000 checks/s over 10 shards = 10,000/s each
+  (a shard does ~120,000/s, so the limiter is at 8% of its own capacity)</code></pre></figure>
+<p>Three things fall out of that arithmetic that you would not get from the algorithm comparison. The per-IP limit alone does not protect anything at this scale, because 50,000 IPs multiply it into 8,333/s. The retry storm is bounded by the per-key budget rather than by client goodwill, which is why the per-key limit has to include retries. And the limiter's own store stays at 8% utilisation during the attack, so the limiter is not the thing that breaks first, which is worth saying out loud before the interviewer asks.</p>
+<p>One more calculation, because it is the question that follows: capacity versus rate. The global bucket has capacity 540 and refills at 540/s. A one-second burst of 540 is fine for logins. If capacity were 5,400, an attacker could hold a 10-second burst at full backend capacity and the limiter would have bought nothing. Capacity is the burst you can survive, not the rate you promise.</p>
+
+<h2>10. Failure behaviour, component by component</h2>
+<p>For each component: what happens when it fails, what the caller sees, how the damage is bounded, and how you would know.</p>
+<table class="checklist">
+  <tr><th>Component</th><th>If it fails</th><th>What the caller sees</th><th>How it is bounded and detected</th></tr>
+  <tr>
+    <td data-label="Component">Counter store shard</td>
+    <td data-label="If it fails">Every check for its keys cannot be answered.</td>
+    <td data-label="What the caller sees">The route's declared mode: reads fail open, expensive writes fail closed with 503.</td>
+    <td data-label="Bounded and detected">A local fallback bucket at a conservative fraction of the limit, plus an alert on store error rate and on the share of requests served by the fallback.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Store latency spike</td>
+    <td data-label="If it fails">The limiter's added latency crosses its 5 ms p99 budget and becomes the request's p99.</td>
+    <td data-label="What the caller sees">Slow responses, then timeouts, which look like an outage of the service behind it.</td>
+    <td data-label="Bounded and detected">A 2 ms client timeout on the check, after which the fallback answers; alert on the gap between check p99 and request p99.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Gateway instance restart</td>
+    <td data-label="If it fails">Its local refusal flags and fallback buckets vanish; traffic redistributes to the rest.</td>
+    <td data-label="What the caller sees">Nothing, if the shared store is healthy; a brief overshoot if the instance was on fallback.</td>
+    <td data-label="Bounded and detected">Fallback buckets are refilled full on start, so a restart can grant one extra burst; count instance starts against refusal rate.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Policy cache</td>
+    <td data-label="If it fails">A stale limit stays in force for as long as the cache lasts.</td>
+    <td data-label="What the caller sees">The previous limit, which is usually right and occasionally embarrassing.</td>
+    <td data-label="Bounded and detected">Serve the cached policy and alert when its age exceeds 60 s; never fail the request because a limit could not be refreshed.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Clock skew between instances</td>
+    <td data-label="If it fails">Refills computed from a fast clock grant bursts; a slow clock refuses traffic that should pass.</td>
+    <td data-label="What the caller sees">Inconsistent decisions on the same key seconds apart.</td>
+    <td data-label="Bounded and detected">Refill from the store's clock, and alert on per-instance drift above 50 ms.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Key cardinality explosion</td>
+    <td data-label="If it fails">An attacker rotating IPs creates millions of buckets and evicts real ones.</td>
+    <td data-label="What the caller sees">Real customers suddenly getting full buckets, because their state was evicted.</td>
+    <td data-label="Bounded and detected">A ceiling on distinct keys per minute, a cheaper IP-only path for unauthenticated traffic, and an alert on evictions of keys older than the TTL floor.</td>
+  </tr>
+</table>
+
+<h2>11. Trade-offs, with the signal to switch</h2>
+<div class="pair">
+  <h3>Token bucket over fixed window</h3>
+  <p>A fixed window counts per calendar minute, which is one integer and one expiry. It also allows twice the limit across the boundary: 600 at 12:59:59 and 600 at 13:00:00 is 1,200 in two seconds. A token bucket enforces the rate over time and bounds the burst at its capacity, which is what a backend can actually survive.</p>
+  <p class="switch"><strong>Switch signal:</strong> the limit is not customer-facing and you need the cheapest possible check, or the window is long enough (a daily quota) that the boundary is irrelevant.</p>
+  <p class="say">"Token bucket, because it turns 'how much burst' into an explicit number instead of an accident of where the window boundary fell."</p>
+</div>
+<div class="pair">
+  <h3>Central counter over local counters</h3>
+  <p>Central makes the limit mean one thing for the whole fleet, at the cost of one round trip per request and a new dependency in the hot path. Local removes both, at the cost of the limit becoming per-instance.</p>
+  <p class="switch"><strong>Switch signal:</strong> the check's latency shows up in the request's p99, or the store's throughput ceiling is below peak request rate. Then move the coarse ceiling local and keep only the fine quota central.</p>
+  <p class="say">"Per-key quota in the shared store, because a quota that changes with which instance you hit is not a quota. The fleet-wide concurrency cap stays local, because that one only needs to be roughly right."</p>
+</div>
+<div class="pair">
+  <h3>Refuse over queue</h3>
+  <p>Refusing is honest and instant: the client learns now and can back off. Queueing smooths the output but converts a refusal into latency, and latency under load is how a small overload becomes a timeout cascade.</p>
+  <p class="switch"><strong>Switch signal:</strong> the downstream needs a smooth rate rather than protection, and the caller can tolerate added latency. That is a leaky bucket, and it belongs in front of a dependency that cannot take spikes, not in front of users.</p>
+  <p class="say">"I refuse rather than queue, because a queue in front of a saturated service just moves the failure to the client with a longer timeout."</p>
+</div>
+<div class="pair">
+  <h3>Fail open over fail closed</h3>
+  <p>Failing open keeps the product working when the limiter is broken; failing closed keeps the backend safe. Neither is right globally: a cheap read that costs nothing to serve should fail open, and an expensive write that can take the database down should fail closed.</p>
+  <p class="switch"><strong>Switch signal:</strong> a route's cost per request. Above a threshold where a burst can take down a shared dependency, fail closed; below it, fail open with a local conservative bucket.</p>
+  <p class="say">"The failure mode is per route class, declared in the policy, because 'what happens when the limiter dies' is a product decision, not an infrastructure one."</p>
+</div>
+
+<h2>12. What the interviewer is looking for</h2>
+<div class="grid two">
+  <div>
+    <p><strong>A strong answer sounds like this:</strong></p>
+    <ul>
+      <li>Names the key and the composite behind it in the first minute, with a reason for each part.</li>
+      <li>Separates burst from rate with two numbers, and says which one protects the backend.</li>
+      <li>States that the check is one atomic operation, and can explain what goes wrong in the 0.4 ms window if it is not.</li>
+      <li>Gives the store's throughput and shard count from the request rate, rather than saying "put it in Redis".</li>
+      <li>Declares the failure mode per route class before being asked.</li>
+      <li>Computes <code>Retry-After</code> from the bucket instead of naming a constant.</li>
+      <li>Ends with how they would prove it: a concurrency test at 10&times; the limit asserting the allowed count.</li>
+    </ul>
+  </div>
+  <div>
+    <p><strong>A weak answer sounds like this:</strong></p>
+    <ul>
+      <li>Opens with a taxonomy of five algorithms and no requirements.</li>
+      <li>Says "Redis with a TTL" and stops, with no operation count and no failure mode.</li>
+      <li>Uses a fixed window for a customer-facing limit and never mentions the boundary.</li>
+      <li>Treats the limit as a single global number, so one tenant can starve the rest.</li>
+      <li>Returns 429 with no retry time, then cannot say why that is a problem.</li>
+      <li>Has no answer for "the store is down", or answers "it won't be".</li>
+    </ul>
+  </div>
+</div>
+
+<h2>13. The follow-ups they will push with</h2>
 <div class="qa">
-  <p class="q">Why a token bucket rather than a fixed window?</p>
-  <p class="a">Because a fixed window allows twice the limit across a boundary: 1,000 at the end of one window and 1,000 at the start of the next is 2,000 in a second. A token bucket enforces the rate over time and gives a defined burst equal to its capacity, which is what clients actually need.</p>
+  <p class="q">A customer legitimately needs ten times their limit for a nightly batch. What do you do?</p>
+  <p class="a">Three things, in this order. Give the tenant an override with its own capacity and refill, because the policy is data and not code. Ask whether the batch can be spread, since a limit is a rate and a nightly batch is a shape problem. And if neither works, give that tenant a dedicated bucket with a higher ceiling and a named owner, because the alternative is that they quietly build a second integration that bypasses the limiter.</p>
+  <p class="why">They are testing whether you treat limits as policy data or as constants in code.</p>
 </div>
 <div class="qa">
-  <p class="q">Where do you keep the counter, and what happens when that store dies?</p>
-  <p class="a">In memory per instance with a shared store only where the limit must be global. If the shared store dies, the route's declared failure mode applies: fail open for cheap reads, fail closed for expensive writes, with a local bucket as the fallback so behaviour degrades instead of stopping.</p>
+  <p class="q">Half your anonymous traffic comes from one corporate NAT. Now what?</p>
+  <p class="a">The IP is a bad identity for a shared egress, so I would not lower the IP limit to fix abuse, because that refuses a thousand real users to stop one. Instead: keep a generous IP ceiling as a coarse guard, add a cheap per-request signal (a cookie or a signed anonymous token) so each user gets their own bucket, and put the real protection at the global ceiling. If the abuse is credential stuffing, the account-level limit is the one that bites, because the attacker is hitting accounts, not IPs.</p>
+  <p class="why">It checks that you know a key is a modelling choice with a fairness cost.</p>
 </div>
 <div class="qa">
-  <p class="q">How do you test a rate limiter?</p>
-  <p class="a">Fire ten times the limit concurrently and assert the allowed count, because the race is the bug. Then test the boundary: burst up to capacity, then sustain, and check the refill. And test the refusal contract, that a 429 always carries a retry time.</p>
+  <p class="q">How would you rate limit a websocket or a streaming endpoint?</p>
+  <p class="a">The thing being consumed is a connection, not a request, so the limiter counts concurrent connections and messages per second on an established connection, and it needs a different bucket shape: a connection count with a long refill, plus a message-rate bucket. The enforcement point also moves, from the gateway's request path to the connection handler, which means the decision happens once at connect and then periodically per message rather than once per HTTP request.</p>
+  <p class="why">They want to see you re-derive the key and the unit instead of reusing the HTTP answer.</p>
+</div>
+<div class="qa">
+  <p class="q">How do you test this, and what would you do if a shard died in production?</p>
+  <p class="a">Test it with concurrency, because the race is the bug: fire ten times the limit in parallel and assert that the allowed count never exceeds limit plus capacity. Then test the boundary by bursting to capacity and sustaining, and test the contract by asserting every 429 carries a retry time. In production, a dead shard means its keys take the route's failure mode; I would rather shed one shard's traffic with 503 for a few seconds than fail open across the fleet, and I would watch the fallback share to know when that is happening.</p>
+  <p class="why">Testing the race, not the happy path, is the signal that you have operated one of these.</p>
+</div>
+<div class="qa">
+  <p class="q">What changes if the request rate is 100 times higher?</p>
+  <p class="a">The shared store stops being affordable: 120M operations per second would need a thousand shards, and the limiter becomes the bottleneck it was meant to prevent. So the fine per-key quota moves to a coarser local decision with reconciliation, the global ceiling stays local and approximate, and exactness becomes a sampled audit rather than a per-request guarantee. What does not change is the key extraction and the refusal contract, because those are what clients depend on.</p>
+  <p class="why">The expected answer is a change of mechanism, not more of the same machine.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>A rate limiter is one counter per key with two numbers: capacity is the burst, refill rate is the sustained rate. I use a token bucket because it enforces the rate over time and bounds the burst, where a fixed window allows twice the limit at the boundary. The check is one atomic operation in Redis for a global limit, or in-process for a per-instance limit, and I declare the failure mode per route rather than letting an outage decide it. Refusals are 429 with a retry time, because a refusal without one produces a retry storm. At ten times the traffic the shared counter becomes the bottleneck, so I would move to local buckets with reconciliation.</p>
+  <p>A rate limiter is one counter per key with two numbers: capacity is the burst, refill rate is the sustained rate, and the refill rate is the one that protects the backend. I use a token bucket because a fixed window allows twice the limit across a boundary. The check is one atomic operation, a server-side script in a shared store, because the read-modify-write window at a million requests a second grants hundreds of requests from one token. Per-key quotas live in that shared store because a quota that depends on which instance you hit is not a quota; the fleet-wide ceiling stays local because it only needs to be roughly right. Refusals are 429 with a retry time computed from the bucket, retries are charged to the same key so a storm is self-limiting, and the failure mode is declared per route class instead of being decided by an outage.</p>
 </div>
-
 <div class="donebar"><button class="markdone" type="button" data-lesson="16" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="tradeoffs.html"><span>Previous</span>15. Why this over that</a><a class="next" href="d-queue.html"><span>Next</span>17. Design a job queue with retries</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

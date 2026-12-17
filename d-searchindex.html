@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design a search index with updates and deletes</title>
-<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<p class="sidebar-title">Course <span>75 lessons &middot; 1059 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -31,117 +31,306 @@
 <details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
 <details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
 <details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="74"><span class="num">74</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="75"><span class="num">75</span> Key technologies</a></li></ol></details>
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 21 of 73 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> keep an index fresh without rebuilding it, and say what deletes cost.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 21 of 75 &middot; 24 min</p><p class="cando"><strong>You should be able to</strong> keep an index fresh without rebuilding it, say exactly what a delete costs, and reindex 40 million documents with nobody noticing.</p></div>
 <h1>Design a search index with updates and deletes</h1>
 <p class="lede">A search index is a projection, not a database. Every question in this design comes from that one fact: the index can be wrong for a while, it can be rebuilt, and it must never be the place where truth lives.</p>
-
-<div class="plain">
-  <p class="eyebrow">In plain words</p>
-  <p>Search works on an index that is built from your data, like a book's index built from its pages. When a page changes, the index has to change too, and it will always be a little behind.</p>
-  <p>Deletes are the awkward part. An index is stored in chunks that cannot be edited in place, so a delete is a marker saying "ignore this", and the space comes back later when the chunks are rewritten. That is why deletes cost something, and why a rebuild is the honest fix when the index drifts.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>The question behind the question</li>
+    <li>Requirements, and the numbers that fall out of them</li>
+    <li>Core entities</li>
+    <li>The API</li>
+    <li>The design, in the order you say it out loud</li>
+    <li>Deep dive: staleness is a budget, not a bug</li>
+    <li>Deep dive: immutable segments, deletes and merges</li>
+    <li>Deep dive: reindexing 40 million documents without downtime</li>
+    <li>Failure behaviour, component by component</li>
+    <li>Trade-offs, and the signal to switch</li>
+    <li>The arithmetic on one page</li>
+    <li>What the interviewer is listening for</li>
+    <li>Follow-ups they will push with</li>
+  </ol>
 </div>
 
-<figure class="diagram"><svg class="dg" viewBox="0 0 420 388" role="img" aria-label="Keeping a search index fresh without rebuilding it" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Source of truth</text><text class="dg-s" x="119.0" y="53.5">the database row</text><text class="dg-n" x="244.0" y="31.0">The index is a projection; it</text><text class="dg-n" x="244.0" y="43.0">can always be rebuilt</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Change stream</text><text class="dg-s" x="119.0" y="129.5">insert, update, delete</text><text class="dg-n" x="244.0" y="107.0">A missed event is a stale</text><text class="dg-n" x="244.0" y="119.0">document nobody notices</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Indexer</text><text class="dg-s" x="119.0" y="205.5">batch, idempotent by id</text><text class="dg-n" x="244.0" y="183.0">Re-indexing the same document</text><text class="dg-n" x="244.0" y="195.0">twice must be harmless</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">Segments</text><text class="dg-s" x="119.0" y="281.5">immutable, merged in the background</text><text class="dg-n" x="244.0" y="259.0">Deletes are tombstones until</text><text class="dg-n" x="244.0" y="271.0">the merge, so they cost space</text></g><path class="dg-edge" d="M119.0,296.0 Q111.1,309.2 117.4,319.0"/><path class="dg-edge dg-head" d="M117.4,319.0 L117.2,310.5 M117.4,319.0 L111.0,313.5"/><g class="dg-node"><path class="dg-box" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="344.5">Query</text><text class="dg-s" x="119.0" y="357.5">scored, filtered, paged</text><text class="dg-n" x="244.0" y="335.0">Deep paging is a scan, not a</text><text class="dg-n" x="244.0" y="347.0">jump</text></g></svg><figcaption>Database first, then the index as a projection. The tombstone at the segment stage is why deletes cost space until a merge, and why the index must be rebuildable rather than precious.</figcaption></figure>
-
-<h2>1. Requirements and scale</h2>
+<h2>1. The question behind the question</h2>
+<p>"We have a product catalogue. Build search over it. When a seller edits a price, searchers should see it within seconds. When a listing is deleted, it must stop appearing. And none of this can go down while we change the schema."</p>
+<p>There is one idea underneath every question in this design, and if you state it in the first minute the rest is detail:</p>
+<p><strong>A search index is a projection, not a database.</strong> A projection is a derived copy, built from the real data, kept in a shape that is fast to query and slow to change. The database is the truth. The index is a copy of the truth that is allowed to be a little out of date, and allowed to be thrown away and rebuilt.</p>
+<p>That single sentence decides almost everything:</p>
 <ul>
-  <li><strong>Documents.</strong> Say 100M documents, 10 to 50 GB of text before the index overhead.</li>
-  <li><strong>Updates.</strong> A steady stream, maybe 1,000 per second, with bursts during bulk imports.</li>
-  <li><strong>Deletes.</strong> A small fraction, but they must be visible quickly, because a deleted item showing in search is a compliance problem.</li>
-  <li><strong>Freshness.</strong> Seconds to a minute is normal. Say the target out loud, because it decides the ingestion design.</li>
-  <li><strong>Query latency.</strong> Under 100 ms for the first page, with facets.</li>
+  <li>Because it is a copy, it can be stale. So "how stale" is a number you choose and monitor, not a bug you fix.</li>
+  <li>Because it is derived, it can be rebuilt. So a corrupt shard is a restart, not a data loss incident.</li>
+  <li>Because it is not the truth, you never read the authoritative record from it. You search in the index, then fetch the document from the database by id. Search finds candidates; the database answers.</li>
+  <li>Because it is stored in immutable chunks, a delete cannot be an edit. It has to be a marker, and the space comes back later.</li>
 </ul>
 
-<h2>2. The design</h2>
-<ol>
-  <li><strong>The database is the source of truth.</strong> The index is written from it and can be rebuilt from it. Nothing is written to the index that does not exist as a row.</li>
-  <li><strong>Change stream.</strong> A CDC feed or an outbox table emits insert, update and delete events with the document id and version.</li>
-  <li><strong>Indexer with idempotent writes.</strong> Each event upserts one document keyed by its id. Replaying an event is harmless, which is what makes the stream safe to retry.</li>
-  <li><strong>Version guard.</strong> Write the source version into the document and reject a write older than what is already indexed, so out-of-order events cannot resurrect stale content.</li>
-  <li><strong>Deletes as tombstones.</strong> Mark the document deleted, keep it out of results, and let the segment merge reclaim the space. A hard delete is a rebuild or a merge away, not an instant operation.</li>
-  <li><strong>Bulk and near-real-time.</strong> Batch writes for throughput, with a refresh interval that sets how fast a change becomes searchable. Say the interval, because it is the freshness promise.</li>
-  <li><strong>Rebuild path.</strong> A full reindex from the database, runnable into a new index and swapped in by alias, so a schema change or a corruption has a clean escape.</li>
-  <li><strong>Query side.</strong> Filters before scoring where possible, cursor pagination rather than deep offsets, and a cap on the result window.</li>
+<h2>2. Requirements, and the numbers that fall out of them</h2>
+<h3>Functional</h3>
+<ul>
+  <li>Full-text search over a title, a description and a few structured fields, with relevance ranking rather than just matching.</li>
+  <li>Filters on structured fields (category, price range, in stock) combined with the text query.</li>
+  <li>Create, update and delete a document, where an update can change every field including the ones that are indexed.</li>
+  <li>Paginate results, and sort by relevance or by a field.</li>
+  <li>Change the index's shape (add an analyser, add a field) without a maintenance window.</li>
+</ul>
+
+<h3>Non-functional, with the number that makes it real</h3>
+<table>
+  <tr><th>Property</th><th>Target</th><th>What the number means</th></tr>
+  <tr><td>Corpus</td><td>40 million documents, 4 KB of text each</td><td>160 GB of raw text, before any index structure.</td></tr>
+  <tr><td>Write rate</td><td>200 document changes per second, peak 800</td><td>17 million changes a day, which is 43% of the corpus rewritten daily. Price and stock churn is what makes this a write-heavy search problem.</td></tr>
+  <tr><td>Query rate</td><td>300 searches per second, p99 200ms</td><td>At 6 shards per search that is 1,800 shard queries a second, which is the number that sizes the cluster.</td></tr>
+  <tr><td>Freshness</td><td>p95 visible within 5 seconds</td><td>The lag budget. It is spent in one place, and section 6 does the arithmetic.</td></tr>
+  <tr><td>Deletes</td><td>Visible gone within 5 seconds</td><td>"Gone" means absent from results, not absent from disk. Those are different promises with very different costs.</td></tr>
+  <tr><td>Availability</td><td>99.9% for search, 99.99% for the database</td><td>43 minutes a month for search is fine, because a stale or missing search result is an inconvenience. A missing order is not.</td></tr>
+  <tr><td>Durability of the index</td><td>None beyond a rebuild</td><td>The index can be thrown away. This is a design asset: it lets you take risks with it that you would never take with the database.</td></tr>
+</table>
+
+<h3>Storage, derived</h3>
+<table>
+  <tr><th>Quantity</th><th>Arithmetic</th><th>Result</th></tr>
+  <tr><td>Inverted index size</td><td>160 GB of text x 0.4 (postings, positions, and doc values run at roughly 30 to 50% of raw text for BM25 with positions)</td><td>64 GB on disk</td></tr>
+  <tr><td>With two replicas</td><td>64 GB x 3 copies (one primary, two replicas)</td><td>192 GB of disk</td></tr>
+  <tr><td>Per shard, 6 shards</td><td>6.7M documents, 27 GB per copy</td><td>A shard fits in memory on a 32 GB node with room to spare, which is the point of sharding.</td></tr>
+  <tr><td>Merge headroom</td><td>2x transient during a merge, since old and new segments coexist</td><td>Plan for 60 GB per shard, not 30.</td></tr>
+  <tr><td>Query cost per search</td><td>300 searches/s x 6 shards, each scanning a term posting list of about 20,000 entries</td><td>1,800 x 20,000 = 36 million postings a second across the cluster, which is a normal day for a search engine and impossible for a database scan.</td></tr>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+  <tr><th>Entity</th><th>What it is</th><th>Identity, and why</th></tr>
+  <tr><td><code>document</code></td><td>One searchable thing: the fields, the text, and a version.</td><td><code>(doc_id, version)</code>. The version is what makes a reordered change stream safe.</td></tr>
+  <tr><td><code>segment</code></td><td>An immutable chunk of an index: its own term dictionary, its own postings, its own deleted-doc bitmap. Never modified after it is written.</td><td>A generated name plus a generation number. Immutability is what allows lock-free reads.</td></tr>
+  <tr><td><code>shard</code></td><td>A horizontal slice of the corpus, with one primary that accepts writes and two replicas that serve reads.</td><td>Hash of <code>doc_id</code>. Hashing the id spreads writes evenly; ranging over id would let one hot seller land on one shard.</td></tr>
+  <tr><td><code>alias</code></td><td>A stable name (<code>products</code>) pointing at one concrete index version.</td><td>The swap is atomic, which is how a reindex has no downtime.</td></tr>
+  <tr><td><code>change</code></td><td>One row from the change stream: id, version, operation, payload.</td><td>A monotonically increasing offset, so a consumer can resume and its lag is measurable.</td></tr>
+</table>
+
+<h2>4. The API</h2>
+<figure class="code"><figcaption>internal indexing API, public search API</figcaption><pre><code>PUT  /internal/index/{doc_id}
+  { "version": 41, "fields": { "title": "...", "price": 1499, "category": "kurti" },
+    "text": "..." }
+  -&gt; 202 accepted        # accepted is the promise. Indexed is a different promise.
+
+DELETE /internal/index/{doc_id}?version=42
+  -&gt; 202 accepted
+
+POST /search
+  { "q": "cotton kurti", "filters": { "category": "kurti", "price_max": 2000 },
+    "size": 24, "from": 0, "sort": "relevance" }
+  -&gt; 200 { "hits": [ { "doc_id": "p_991", "score": 12.4, "highlight": "..." } ],
+            "total": 1432, "took_ms": 34 }
+
+POST /admin/reindex        # build v7 from the database, no downtime
+POST /admin/alias/swap     # products -&gt; v7, atomically
+GET  /admin/lag            # age of the oldest unindexed change, in seconds
+</code></pre></figure>
+<p>The <code>202</code> is the honest status. The write is accepted into a durable queue, and the index catches up within the freshness budget. Returning <code>200</code> and implying the document is searchable would be a lie that only shows up as a support ticket ("I changed the price and it still shows the old one").</p>
+
+<h2>5. The design, in the order you say it out loud</h2>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 540" role="img" aria-label="The indexing path with its latency budget: database commit, change stream, batching, refresh, merge, then the query fan-out, with the stale-index failure marked" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,11.8 Q197.2,12.6 381.0,11.9 Q387.9,12.0 388.0,19.0 Q387.8,38.4 388.0,57.0 Q388.0,64.2 381.0,64.0 Q197.2,64.6 15.0,64.0 Q8.1,64.0 8.0,57.0 Q7.8,38.4 8.0,19.0 Q8.0,12.0 15.0,12.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,11.8 Q197.2,12.6 381.0,11.9 Q387.9,12.0 388.0,19.0 Q387.8,38.4 388.0,57.0 Q388.0,64.2 381.0,64.0 Q197.2,64.6 15.0,64.0 Q8.1,64.0 8.0,57.0 Q7.8,38.4 8.0,19.0 Q8.0,12.0 15.0,12.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="198.0" y="28.0">1 Commit to the database</text><text class="dg-s" x="198.0" y="43.0">the only source of truth</text><text class="dg-s" x="198.0" y="58.0">the index can always be rebuilt</text></g><g class="dg-node"><path class="dg-box" d="M15.0,87.8 Q197.6,88.1 381.0,87.7 Q387.7,88.0 388.0,95.0 Q387.3,113.3 388.0,133.0 Q388.0,140.0 381.0,140.0 Q197.6,140.1 15.0,140.0 Q8.3,140.0 8.0,133.0 Q7.3,113.3 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,87.8 Q197.6,88.1 381.0,87.7 Q387.7,88.0 388.0,95.0 Q387.3,113.3 388.0,133.0 Q388.0,140.0 381.0,140.0 Q197.6,140.1 15.0,140.0 Q8.3,140.0 8.0,133.0 Q7.3,113.3 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="198.0" y="104.0">2 Change stream</text><text class="dg-s" x="198.0" y="119.0">CDC from the WAL or an outbox</text><text class="dg-s" x="198.0" y="134.0">ordered per document id</text></g><g class="dg-node"><path class="dg-box" d="M15.0,164.6 Q199.2,163.1 381.0,163.9 Q388.2,164.0 388.0,171.0 Q388.4,191.4 388.0,209.0 Q388.0,215.7 381.0,216.0 Q199.2,215.1 15.0,216.0 Q7.8,216.0 8.0,209.0 Q8.4,191.4 8.0,171.0 Q8.0,164.0 15.0,164.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,164.6 Q199.2,163.1 381.0,163.9 Q388.2,164.0 388.0,171.0 Q388.4,191.4 388.0,209.0 Q388.0,215.7 381.0,216.0 Q199.2,215.1 15.0,216.0 Q7.8,216.0 8.0,209.0 Q8.4,191.4 8.0,171.0 Q8.0,164.0 15.0,164.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="198.0" y="180.0">3 Indexer batches</text><text class="dg-s" x="198.0" y="195.0">500 docs or 200ms, whichever first</text><text class="dg-s" x="198.0" y="210.0">drops stale versions by id</text></g><g class="dg-node"><path class="dg-box" d="M15.0,239.4 Q196.8,239.1 381.0,239.9 Q388.4,240.0 388.0,247.0 Q388.9,264.5 388.0,285.0 Q388.0,291.6 381.0,292.0 Q196.8,291.1 15.0,292.0 Q7.6,292.0 8.0,285.0 Q8.9,264.5 8.0,247.0 Q8.0,240.0 15.0,240.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,239.4 Q196.8,239.1 381.0,239.9 Q388.4,240.0 388.0,247.0 Q388.9,264.5 388.0,285.0 Q388.0,291.6 381.0,292.0 Q196.8,291.1 15.0,292.0 Q7.6,292.0 8.0,285.0 Q8.9,264.5 8.0,247.0 Q8.0,240.0 15.0,240.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="198.0" y="256.0">4 Refresh</text><text class="dg-s" x="198.0" y="271.0">buffer becomes a segment</text><text class="dg-s" x="198.0" y="286.0">searchable, still in memory</text></g><g class="dg-node"><path class="dg-box" d="M15.0,316.5 Q199.0,317.1 381.0,315.8 Q387.5,316.0 388.0,323.0 Q386.8,343.2 388.0,361.0 Q388.0,368.4 381.0,368.0 Q199.0,369.1 15.0,368.0 Q8.5,368.0 8.0,361.0 Q6.8,343.2 8.0,323.0 Q8.0,316.0 15.0,316.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,316.5 Q199.0,317.1 381.0,315.8 Q387.5,316.0 388.0,323.0 Q386.8,343.2 388.0,361.0 Q388.0,368.4 381.0,368.0 Q199.0,369.1 15.0,368.0 Q8.5,368.0 8.0,361.0 Q6.8,343.2 8.0,323.0 Q8.0,316.0 15.0,316.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="198.0" y="332.0">5 Merge</text><text class="dg-s" x="198.0" y="347.0">small segments rewritten into one</text><text class="dg-s" x="198.0" y="362.0">background, bandwidth hungry</text></g><g class="dg-node"><path class="dg-box" d="M15.0,391.6 Q198.0,392.5 381.0,391.6 Q388.0,392.0 388.0,399.0 Q387.9,418.6 388.0,437.0 Q388.0,444.2 381.0,444.0 Q198.0,444.5 15.0,444.0 Q8.0,444.0 8.0,437.0 Q7.9,418.6 8.0,399.0 Q8.0,392.0 15.0,392.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,391.6 Q198.0,392.5 381.0,391.6 Q388.0,392.0 388.0,399.0 Q387.9,418.6 388.0,437.0 Q388.0,444.2 381.0,444.0 Q198.0,444.5 15.0,444.0 Q8.0,444.0 8.0,437.0 Q7.9,418.6 8.0,399.0 Q8.0,392.0 15.0,392.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="198.0" y="408.0">6 Query fans out</text><text class="dg-s" x="198.0" y="423.0">6 shards, top 100 each</text><text class="dg-s" x="198.0" y="438.0">merged, then fields fetched</text></g><path class="dg-edge" d="M198.0,64.0 Q198.0,76.0 198.0,87.0"/><path class="dg-edge dg-head" d="M198.0,87.0 L194.5,79.2 M198.0,87.0 L201.5,79.2" fill="none"/><text class="dg-num" x="212.0" y="72.0" style="text-anchor:start">4 ms</text><path class="dg-edge" d="M198.0,140.0 Q198.0,152.0 198.0,163.0"/><path class="dg-edge dg-head" d="M198.0,163.0 L194.5,155.2 M198.0,163.0 L201.5,155.2" fill="none"/><text class="dg-num" x="212.0" y="148.0" style="text-anchor:start">50 ms</text><path class="dg-edge" d="M198.0,216.0 Q198.0,228.0 198.0,239.0"/><path class="dg-edge dg-head" d="M198.0,239.0 L194.5,231.2 M198.0,239.0 L201.5,231.2" fill="none"/><text class="dg-num" x="212.0" y="224.0" style="text-anchor:start">200 ms</text><path class="dg-edge" d="M198.0,292.0 Q198.0,304.0 198.0,315.0"/><path class="dg-edge dg-head" d="M198.0,315.0 L194.5,307.2 M198.0,315.0 L201.5,307.2" fill="none"/><text class="dg-num" x="212.0" y="300.0" style="text-anchor:start">1,000 ms</text><path class="dg-edge" d="M198.0,368.0 Q198.0,380.0 198.0,391.0"/><path class="dg-edge dg-head" d="M198.0,391.0 L194.5,383.2 M198.0,391.0 L201.5,383.2" fill="none"/><text class="dg-num" x="212.0" y="376.0" style="text-anchor:start">hours</text><path class="dg-edge dg-fail" d="M388.0,114.0 Q396.0,114.0 403.0,114.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M403.0,114.0 L395.2,117.5 M403.0,114.0 L395.2,110.5" fill="none"/><path class="dg-edge dg-fail" d="M404,114.0 L404,466.0" stroke-dasharray="5 4" fill="none"/><path class="dg-edge dg-fail" d="M404.0,466.0 Q376.0,466.0 349.0,466.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M349.0,466.0 L356.8,462.5 M349.0,466.0 L356.8,469.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,441.4 Q172.7,441.7 331.0,441.9 Q338.0,442.0 338.0,449.0 Q337.9,465.1 338.0,481.0 Q338.0,487.9 331.0,488.0 Q172.7,487.7 15.0,488.0 Q8.0,488.0 8.0,481.0 Q7.9,465.1 8.0,449.0 Q8.0,442.0 15.0,442.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,441.4 Q172.7,441.7 331.0,441.9 Q338.0,442.0 338.0,449.0 Q337.9,465.1 338.0,481.0 Q338.0,487.9 331.0,488.0 Q172.7,487.7 15.0,488.0 Q8.0,488.0 8.0,481.0 Q7.9,465.1 8.0,449.0 Q8.0,442.0 15.0,442.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="173.0" y="462.5">the index falls behind and nothing says so</text><text class="dg-s" x="173.0" y="477.5">alert on the age of the oldest change, not on queue depth</text></g><text x="8.0" y="508.0" style="font-size:11px;text-anchor:start;fill:#1f5f4f" font-weight="620">50 + 200 + 1,000 = 1.25 s of the 5 s budget, so 3.7 s of backlog is allowed.</text><text x="8.0" y="524.0" style="font-size:11px;text-anchor:start;fill:#5b616e">The budget is spent in one place, the refresh interval, and that is a deliberate trade.</text></svg><figcaption>Write path down the middle, with each hop's cost on the arrow. The dashed line is the failure that has no error message: the change stream stops, and searches quietly serve yesterday. The read path is the last box, because it is the cheap half.</figcaption></figure>
+<ol class="steps">
+  <li><strong>The write lands in the database and nowhere else.</strong> The application writes the row, commits, and returns. It does not call the search cluster. If it did, a search outage would become a checkout outage, and the index would become a second source of truth by accident.</li>
+  <li><strong>A change stream carries the write out.</strong> Either a logical replication stream from the database's write-ahead log, or an outbox table written in the same transaction as the row (the same pattern as the payment ledger). The stream is ordered per document id, which is the only ordering the indexer needs.</li>
+  <li><strong>The indexer batches.</strong> It reads up to 500 changes or waits 200ms, whichever comes first, groups by document id, keeps only the highest version, and writes once per document. This is the step that turns a burst of 800 writes a second into a manageable stream of bulk requests, and the version check is what stops an old update from overwriting a new one.</li>
+  <li><strong>The shard buffers, then refreshes.</strong> An indexed document goes into an in-memory buffer and a write-ahead log on the shard. Once a second, the buffer is turned into a new segment and made searchable. Before that moment the document is durable but invisible, which is exactly the trade: durability is immediate, visibility is eventual.</li>
+  <li><strong>Merges run in the background.</strong> Small segments are rewritten into larger ones, which is what keeps query time from degrading as the segment count grows, and what finally removes deleted documents from disk.</li>
+  <li><strong>A query fans out and merges.</strong> The coordinator sends the query to one copy of each shard, each returns its top 100 by score, the coordinator merges them into the global top 24 and fetches the stored fields for those 24. Then the application loads the full documents from the database by id.</li>
 </ol>
+<p class="small">Notice what is not in that list: no distributed transaction, no two-phase commit, no lock across the database and the index. The two systems are joined by an ordered log and a version number, which is the cheapest correct thing available.</p>
 
-<h2>3. Trade-offs worth saying out loud</h2>
+<h2>6. Deep dive: staleness is a budget, not a bug</h2>
+<p>Every search system is stale. The question the interviewer is really asking is whether you know where the staleness comes from and how much of it you have spent.</p>
+<p>The 5-second budget, broken down:</p>
 <table>
-  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
-  <tr><td>Near-real-time refresh (1s)</td><td>Changes visible in about a second</td><td>Small segments, more merges, more CPU</td><td>Ingest rate high and freshness can be 30s: refresh less often</td></tr>
-  <tr><td>Batch refresh (30s or more)</td><td>Bigger segments, cheaper and faster queries</td><td>A longer staleness window the product must accept</td><td>Users expect their edit to appear immediately</td></tr>
-  <tr><td>Soft delete with tombstones</td><td>Fast, no rewrite, and reversible</td><td>Space and query-time filtering until a merge</td><td>Deleted volume is a large share: force a merge or rebuild</td></tr>
-  <tr><td>Hard delete with a rebuild</td><td>Space is reclaimed immediately and truly</td><td>Expensive, and needs a full pass</td><td>Compliance requires the bytes to be gone, not hidden</td></tr>
-  <tr><td>Index as the read model for search only</td><td>Clear ownership: the database stays truth</td><td>Two systems to keep in step, and a lag to explain</td><td>Never: the alternative is the index becoming a second database</td></tr>
+  <tr><th>Hop</th><th>Cost</th><th>Where it comes from, and what it would take to shrink</th></tr>
+  <tr><td>Commit to change stream</td><td>50ms</td><td>The log is read continuously. Shrinking it means reading the WAL directly instead of a poller, which saves maybe 30ms and costs a lot of operational sharp edges.</td></tr>
+  <tr><td>Indexer batch window</td><td>200ms</td><td>A deliberate wait to build a bigger bulk request. Smaller batches mean lower lag and more requests per second to the cluster.</td></tr>
+  <tr><td>Refresh interval</td><td>1,000ms</td><td>One segment per shard per second. This is the big one and the one you can change, at a cost described below.</td></tr>
+  <tr><td>Queue backlog under load</td><td>up to 3,700ms</td><td>The slack. If the indexer falls behind, this is the budget that absorbs it, and the alert is on consuming it.</td></tr>
 </table>
+<p>So the design spends 1.25 seconds of its 5 and keeps 3.7 as headroom for a burst. That is the sentence to say: <em>the budget is 5 seconds, the pipeline costs 1.25, and the rest is the queue's shock absorber.</em></p>
 
-<h2>4. What breaks</h2>
-<table class="checklist">
-  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
-  <tr>
-    <td data-label="What breaks">A CDC event is missed and a document stays stale in the index forever.</td>
-    <td data-label="Prevent">A version stamp on every write plus a periodic sweep comparing counts and checksums per shard.</td>
-    <td data-label="Detect">Document count and a sampled checksum of recent ids, compared against the database on a schedule.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Events arrive out of order and an old version overwrites a newer one.</td>
-    <td data-label="Prevent">Version-guarded writes: reject a document whose source version is older than the indexed one.</td>
-    <td data-label="Detect">Rejected stale writes counted, which should be non-zero during reordering and never rising.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A deleted item keeps appearing in results because the tombstone is filtered incorrectly.</td>
-    <td data-label="Prevent">Filter deleted documents in the query itself, and never rely on the merge to have happened.</td>
-    <td data-label="Detect">A test that deletes and searches immediately; a sampled audit of served ids against the deleted set.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Tombstones accumulate, the index grows, and queries slow down without an obvious cause.</td>
-    <td data-label="Prevent">Track deleted-document ratio and force a merge or a rebuild past a threshold.</td>
-    <td data-label="Detect">Deleted-document ratio per index, alerted, alongside segment count.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A mapping change requires a reindex and there is no safe way to do it live.</td>
-    <td data-label="Prevent">Write to a new index and swap an alias, so the old index keeps serving until the new one is ready.</td>
-    <td data-label="Detect">A rehearsed reindex in staging with a timed cutover, and a documented rollback.</td>
-  </tr>
-</table>
+<h3>Why not refresh every 100 milliseconds?</h3>
+<p>Because a refresh creates a segment, and segments are the thing merges have to clean up. A shard taking 2,000 writes a second with a 100ms refresh produces 10 segments a second, 864,000 a day. Each one has a term dictionary, a doc-value column set, and file handles. Query time degrades roughly with the number of segments, because each segment is scored separately and then merged.</p>
+<p>At a 1-second refresh the same shard produces 86,400 segments a day, and the merge policy keeps the live count near 20 by merging as it goes. That is the trade: freshness bought with segment count, segment count paid for in merge I/O and query latency.</p>
 
-<h2>5. Numbers to quote</h2>
-<table>
-  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
-  <tr><td>Refresh interval</td><td>1 second near-real-time, 30 seconds batched</td><td>It is the freshness promise, so it belongs in the answer</td></tr>
-  <tr><td>Documents</td><td>100M, tens of GB of text</td><td>Sets shard count and the cost of a rebuild</td></tr>
-  <tr><td>Shard size</td><td>10 to 50 GB per shard</td><td>Too many small shards costs query fan-out; too few big ones costs rebuild time</td></tr>
-  <tr><td>Result window</td><td>First 10k results only</td><td>Deep paging is a scan, so it gets capped</td></tr>
-  <tr><td>Rebuild time</td><td>Hours for 100M, so it is planned, not improvised</td><td>That is why the alias swap exists</td></tr>
-</table>
+<h3>The alert that matters</h3>
+<p>Alert on the <em>age</em> of the oldest unindexed change, not on the queue depth. Depth is normal under load: 50,000 queued changes during a sale is a healthy pipeline working through a burst. An age of 40 seconds during a quiet period is a broken consumer. Only age distinguishes those two, and only age tells you what a searcher actually experiences.</p>
+<p>The metric is cheap to produce: the indexer records the timestamp of the newest change it has fully applied, per shard, and the exporter reports <code>now - that timestamp</code>.</p>
 
-<h2>6. What changes at 10x, and what breaks first</h2>
+<h2>7. Deep dive: immutable segments, deletes and merges</h2>
+<p>An index is stored in segments, and a segment is written once and never changed. This is not an implementation detail, it is the reason search is fast: a reader can hold a segment open with no locks, because nothing will modify it. It is also the reason deletes are strange.</p>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 392" role="img" aria-label="Immutable segments: the in-memory buffer, small segments, the merge that rewrites them, and a delete living as a tombstone until the merge" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,10.2 Q211.6,11.0 405.0,10.4 Q412.2,10.0 412.0,17.0 Q412.6,31.2 412.0,47.0 Q412.0,54.4 405.0,54.0 Q211.6,55.0 15.0,54.0 Q7.8,54.0 8.0,47.0 Q8.6,31.2 8.0,17.0 Q8.0,10.0 15.0,10.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,10.2 Q211.6,11.0 405.0,10.4 Q412.2,10.0 412.0,17.0 Q412.6,31.2 412.0,47.0 Q412.0,54.4 405.0,54.0 Q211.6,55.0 15.0,54.0 Q7.8,54.0 8.0,47.0 Q8.6,31.2 8.0,17.0 Q8.0,10.0 15.0,10.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="210.0" y="29.5">in-memory buffer</text><text class="dg-s" x="210.0" y="44.5">refreshed once a second</text></g><path class="dg-edge" d="M210.0,54.0 Q210.0,64.0 210.0,73.0"/><path class="dg-edge dg-head" d="M210.0,73.0 L206.5,65.2 M210.0,73.0 L213.5,65.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,77.9 Q56.7,78.1 97.0,78.0 Q103.6,78.0 104.0,85.0 Q103.1,100.0 104.0,115.0 Q104.0,122.0 97.0,122.0 Q56.7,122.1 15.0,122.0 Q8.4,122.0 8.0,115.0 Q7.1,100.0 8.0,85.0 Q8.0,78.0 15.0,78.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,77.9 Q56.7,78.1 97.0,78.0 Q103.6,78.0 104.0,85.0 Q103.1,100.0 104.0,115.0 Q104.0,122.0 97.0,122.0 Q56.7,122.1 15.0,122.0 Q8.4,122.0 8.0,115.0 Q7.1,100.0 8.0,85.0 Q8.0,78.0 15.0,78.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="56.0" y="97.5">S1</text><text class="dg-s" x="56.0" y="112.5">1,000 docs</text></g><g class="dg-node"><path class="dg-box" d="M115.0,78.6 Q156.4,77.6 197.0,78.0 Q204.3,78.0 204.0,85.0 Q204.7,98.6 204.0,115.0 Q204.0,121.8 197.0,122.0 Q156.4,121.6 115.0,122.0 Q107.7,122.0 108.0,115.0 Q108.7,98.6 108.0,85.0 Q108.0,78.0 115.0,78.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M115.0,78.6 Q156.4,77.6 197.0,78.0 Q204.3,78.0 204.0,85.0 Q204.7,98.6 204.0,115.0 Q204.0,121.8 197.0,122.0 Q156.4,121.6 115.0,122.0 Q107.7,122.0 108.0,115.0 Q108.7,98.6 108.0,85.0 Q108.0,78.0 115.0,78.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="156.0" y="97.5">S2</text><text class="dg-s" x="156.0" y="112.5">400 docs</text></g><g class="dg-node"><path class="dg-box" d="M215.0,78.0 Q256.7,77.3 297.0,78.4 Q303.6,78.0 304.0,85.0 Q303.0,100.4 304.0,115.0 Q304.0,121.7 297.0,122.0 Q256.7,121.3 215.0,122.0 Q208.4,122.0 208.0,115.0 Q207.0,100.4 208.0,85.0 Q208.0,78.0 215.0,78.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M215.0,78.0 Q256.7,77.3 297.0,78.4 Q303.6,78.0 304.0,85.0 Q303.0,100.4 304.0,115.0 Q304.0,121.7 297.0,122.0 Q256.7,121.3 215.0,122.0 Q208.4,122.0 208.0,115.0 Q207.0,100.4 208.0,85.0 Q208.0,78.0 215.0,78.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="256.0" y="97.5">S3</text><text class="dg-s" x="256.0" y="112.5">60 docs</text></g><g class="dg-node"><path class="dg-box" d="M315.0,78.6 Q356.9,77.3 397.0,77.5 Q404.0,78.0 404.0,85.0 Q404.0,100.0 404.0,115.0 Q404.0,121.7 397.0,122.0 Q356.9,121.3 315.0,122.0 Q308.0,122.0 308.0,115.0 Q308.0,100.0 308.0,85.0 Q308.0,78.0 315.0,78.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M315.0,78.6 Q356.9,77.3 397.0,77.5 Q404.0,78.0 404.0,85.0 Q404.0,100.0 404.0,115.0 Q404.0,121.7 397.0,122.0 Q356.9,121.3 315.0,122.0 Q308.0,122.0 308.0,115.0 Q308.0,100.0 308.0,85.0 Q308.0,78.0 315.0,78.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="356.0" y="97.5">S4</text><text class="dg-s" x="356.0" y="112.5">12 docs</text></g><path class="dg-edge" d="M56.0,122.0 Q56.0,134.0 56.0,145.0"/><path class="dg-edge dg-head" d="M56.0,145.0 L52.5,137.2 M56.0,145.0 L59.5,137.2" fill="none"/><path class="dg-edge" d="M156.0,122.0 Q156.0,134.0 156.0,145.0"/><path class="dg-edge dg-head" d="M156.0,145.0 L152.5,137.2 M156.0,145.0 L159.5,137.2" fill="none"/><path class="dg-edge" d="M256.0,122.0 Q256.0,134.0 256.0,145.0"/><path class="dg-edge dg-head" d="M256.0,145.0 L252.5,137.2 M256.0,145.0 L259.5,137.2" fill="none"/><path class="dg-edge" d="M356.0,122.0 Q356.0,134.0 356.0,145.0"/><path class="dg-edge dg-head" d="M356.0,145.0 L352.5,137.2 M356.0,145.0 L359.5,137.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,150.2 Q208.8,150.8 405.0,149.6 Q412.4,150.0 412.0,157.0 Q413.1,170.7 412.0,187.0 Q412.0,194.3 405.0,194.0 Q208.8,194.8 15.0,194.0 Q7.6,194.0 8.0,187.0 Q9.1,170.7 8.0,157.0 Q8.0,150.0 15.0,150.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,150.2 Q208.8,150.8 405.0,149.6 Q412.4,150.0 412.0,157.0 Q413.1,170.7 412.0,187.0 Q412.0,194.3 405.0,194.0 Q208.8,194.8 15.0,194.0 Q7.6,194.0 8.0,187.0 Q9.1,170.7 8.0,157.0 Q8.0,150.0 15.0,150.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="210.0" y="169.5">merge: the small ones are rewritten into one</text><text class="dg-s" x="210.0" y="184.5">a delete becomes a dropped row here, and only here</text></g><path class="dg-edge" d="M210.0,194.0 Q210.0,204.0 210.0,213.0"/><path class="dg-edge dg-head" d="M210.0,213.0 L206.5,205.2 M210.0,213.0 L213.5,205.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,217.7 Q209.6,216.9 405.0,218.2 Q411.8,218.0 412.0,225.0 Q411.4,239.8 412.0,255.0 Q412.0,261.6 405.0,262.0 Q209.6,260.9 15.0,262.0 Q8.2,262.0 8.0,255.0 Q7.4,239.8 8.0,225.0 Q8.0,218.0 15.0,218.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,217.7 Q209.6,216.9 405.0,218.2 Q411.8,218.0 412.0,225.0 Q411.4,239.8 412.0,255.0 Q412.0,261.6 405.0,262.0 Q209.6,260.9 15.0,262.0 Q8.2,262.0 8.0,255.0 Q7.4,239.8 8.0,225.0 Q8.0,218.0 15.0,218.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="210.0" y="237.5">S5: 1,472 documents, tombstones gone</text><text class="dg-s" x="210.0" y="252.5">one segment, one term dictionary, one pass to score</text></g><path class="dg-edge" d="M210.0,262.0 Q210.0,272.0 210.0,281.0"/><path class="dg-edge dg-head" d="M210.0,281.0 L206.5,273.2 M210.0,281.0 L213.5,273.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,286.2 Q209.7,285.7 405.0,286.1 Q412.1,286.0 412.0,293.0 Q412.2,308.5 412.0,325.0 Q412.0,331.9 405.0,332.0 Q209.7,331.7 15.0,332.0 Q7.9,332.0 8.0,325.0 Q8.2,308.5 8.0,293.0 Q8.0,286.0 15.0,286.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,286.2 Q209.7,285.7 405.0,286.1 Q412.1,286.0 412.0,293.0 Q412.2,308.5 412.0,325.0 Q412.0,331.9 405.0,332.0 Q209.7,331.7 15.0,332.0 Q7.9,332.0 8.0,325.0 Q8.2,308.5 8.0,293.0 Q8.0,286.0 15.0,286.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="210.0" y="306.5">a delete is a marker until then</text><text class="dg-s" x="210.0" y="321.5">40M docs with 5% deleted = 2M dead docs still on disk</text></g><text x="8.0" y="350.0" style="font-size:11px;text-anchor:start;fill:#5b616e">Refreshing every second on a shard with 2,000 writes/s leaves 7,200 segments a day</text><text x="8.0" y="366.0" style="font-size:11px;text-anchor:start;fill:#5b616e">unless merges keep up, which is why the refresh interval is a design decision and not a default.</text></svg><figcaption>Immutable segments are why an index cannot be edited in place, why a delete costs disk until a merge, and why a merge is the thing that quietly eats your I/O budget.</figcaption></figure>
+<h3>What a delete actually does</h3>
+<p>Deleting a document sets a bit in the segment's deleted-document bitmap. The document is skipped at query time and its text still occupies disk. The space is reclaimed only when the segment is merged into a new one, and the merge copies the live documents forward and drops the dead ones.</p>
+<p>So there are two different promises, and you should say which one you are making:</p>
 <ul>
-  <li><strong>First to break: merges.</strong> Ten times the updates means constant segment merging, which competes with queries for CPU. The fix is a longer refresh interval and bigger bulk batches.</li>
-  <li><strong>Then the rebuild.</strong> A 10x corpus takes the better part of a day to rebuild, so the rebuild has to be incremental or parallel, and the alias swap becomes mandatory rather than nice.</li>
-  <li><strong>Then shard fan-out.</strong> More shards means every query touches more of them, so query latency grows with shard count unless routing keys cut it down.</li>
-  <li><strong>What does not change:</strong> the projection rule. The database is still the truth, and the index is still rebuildable.</li>
+  <li><strong>Gone from results:</strong> immediate, within the refresh interval. Cheap. This is what a user means by deleted.</li>
+  <li><strong>Gone from disk:</strong> at the next merge, which might be hours. This is what a compliance officer means by deleted, and if that is the requirement you force a merge on demand and pay for it.</li>
+</ul>
+<p>The number that makes this concrete: 40 million documents with 5% deleted leaves 2 million dead documents occupying disk, which at 4 KB of text and 40% index overhead is about 11 GB of paid-for nothing. A merge policy that triggers at 30% deleted documents keeps that bounded.</p>
+
+<h3>Write amplification, which nobody mentions until it hurts</h3>
+<p>A merge rewrites live documents. With a merge factor of 10 (merge ten similar-sized segments into one), each document is rewritten once per level, and the number of levels is <code>log10(N)</code>. For 6.7 million documents in a shard that is about 6.8, so 7 rewrites over the corpus's life.</p>
+<figure class="code"><figcaption>per shard, per day</figcaption><pre><code>changes per day per shard     2.9M  (17.3M / 6)
+bytes written once            2.9M x 4 KB = 11.5 GB
+rewritten 7 times             11.5 GB x 7 = 80 GB of segment I/O
+at 300 MB/s sustained         about 4.5 minutes of pure disk time
+headroom on a shared node     fine, until a merge storm coincides with a query spike</code></pre></figure>
+<p>That last line is the operational reality. A merge is background work that competes with queries for the same disk. Cap the merge rate explicitly (a throttle, in MB/s) and accept a slightly higher segment count, rather than letting merges saturate the disk during a traffic peak and take the query latency with them.</p>
+
+<h2>8. Deep dive: reindexing 40 million documents without downtime</h2>
+<p>Sooner or later you change the analyser, add a field, or discover the mapping is wrong. You cannot change a live index's shape, so you build a second one and move traffic to it.</p>
+<ol class="steps">
+  <li><strong>Create <code>products_v7</code></strong> with the new mapping, empty. The alias <code>products</code> still points at v6.</li>
+  <li><strong>Dual-write.</strong> The indexer now writes every change to both v6 and v7. New data is correct in both from this moment on.</li>
+  <li><strong>Backfill the past.</strong> Read the database in id order, 5,000 documents per bulk request, and write to v7 only. 40 million documents at 5,000 per request is 8,000 requests; at 4 requests a second that is 2,000 seconds, about 33 minutes. Say the number; it is what turns "we reindex overnight" into "we reindex during lunch".</li>
+  <li><strong>Wait for lag to reach zero.</strong> Not "wait an hour". The condition is measurable: the v7 indexer's newest applied change equals the newest change in the stream, and the backfill cursor has passed the end.</li>
+  <li><strong>Swap the alias.</strong> One atomic operation. Searches move to v7 on the next request.</li>
+  <li><strong>Keep v6 for 24 hours.</strong> Disk cost is 2x during the window, which is why the plan needs 60 GB free per shard and not 30. If p99 latency or relevance looks wrong, swap back in one operation.</li>
+</ol>
+<p>Two details that show you have done it: the backfill must read the database, not the old index, because the old index has the old mapping's losses in it; and the dual-write must be switched on <em>before</em> the backfill starts, or the documents changed during the backfill will be wrong in the new index.</p>
+
+<h2>9. Failure behaviour, component by component</h2>
+<table class="checklist">
+  <tr><th>Component</th><th>When it fails</th><th>What the system does</th></tr>
+  <tr>
+    <td data-label="Component">Change stream consumer</td>
+    <td data-label="When it fails">Stops, or falls hours behind.</td>
+    <td data-label="What the system does">Searches keep working on stale data. The alert is on the age of the oldest unapplied change. Restart resumes from the stored offset, so nothing is lost.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Indexer</td>
+    <td data-label="When it fails">Dies mid-batch.</td>
+    <td data-label="What the system does">The batch is not committed, the offset is not advanced, the batch replays. Because every write carries a version, replaying is harmless.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Shard primary</td>
+    <td data-label="When it fails">Node dies.</td>
+    <td data-label="What the system does">A replica is promoted, writes pause for seconds, the indexer retries with backoff. Any documents accepted but not yet replicated are recovered from the change stream, because the stream is the durable copy of intent.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Shard replica</td>
+    <td data-label="When it fails">Slow or unreachable.</td>
+    <td data-label="What the system does">The coordinator skips it after a timeout and queries the other copy. Adaptive replica selection sends fewer queries to a slow node, so one bad node does not become a bad p99.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Coordinator</td>
+    <td data-label="When it fails">Times out on one shard.</td>
+    <td data-label="What the system does">Returns partial results with a flag rather than failing the whole query. A search that returns 5 of 6 shards is better than an error page, and the response says so.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Merge</td>
+    <td data-label="When it fails">Falls behind under write load.</td>
+    <td data-label="What the system does">Segment count grows, query latency rises, deletes stay on disk longer. This is a slow degradation, not an outage, so it needs a dashboard on segment count per shard, not an alert.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Disk</td>
+    <td data-label="When it fails">Fills up.</td>
+    <td data-label="What the system does">Shards go read-only, indexing stops, and the index freezes at the current state. Hard limit, so it needs an alert at 75% and a hard cap on merge headroom.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Whole cluster</td>
+    <td data-label="When it fails">Unavailable.</td>
+    <td data-label="What the system does">The application degrades: category browse and filters from the database, text search disabled with a visible notice. The index being down must never mean the site is down.</td>
+  </tr>
+</table>
+
+<h2>10. Trade-offs, and the signal to switch</h2>
+<div class="pair">
+  <h3>Refresh every second vs every 30 seconds</h3>
+  <p><strong>1 second.</strong> Near-real-time, which is what sellers expect when they change a price. Costs 86,400 segments a day per shard to merge, and more merge I/O.</p>
+  <p><strong>30 seconds.</strong> A thirtieth of the segment churn, so far cheaper merges and steadier latency. Costs a seller who edits a price and sees the old one for half a minute.</p>
+  <p class="switch"><strong>Switch signal:</strong> if the product has a "your change is live" promise, or an inventory check that must not oversell, pay for 1 second. If search is over content that changes weekly, 30 seconds and a smaller cluster.</p>
+</div>
+<div class="pair">
+  <h3>Delete as a tombstone vs rewrite the segment now</h3>
+  <p><strong>Tombstone.</strong> A bit flip, milliseconds, no I/O. Costs disk and query time until the merge.</p>
+  <p><strong>Rewrite now.</strong> Space returns immediately and results cannot leak a deleted document. Costs a full segment rewrite per delete, which at 200 deletes a second is impossible.</p>
+  <p class="switch"><strong>Switch signal:</strong> a legal requirement that the text be gone from disk within a stated window. Then you force a merge on the affected segments and accept the I/O spike, and you say so out loud as a compliance cost rather than pretending the tombstone is a delete.</p>
+</div>
+<div class="pair">
+  <h3>One index for everyone vs one per tenant</h3>
+  <p><strong>Shared.</strong> Cheap, one cluster, easy to operate, and every shard is well filled. Costs you the ability to give one tenant a different mapping, and makes a per-tenant rebuild a filtered job.</p>
+  <p><strong>Per tenant.</strong> Full isolation, independent mappings, and a noisy tenant cannot affect another's latency. Costs a fixed overhead per tenant (each index has shards, and a shard has a memory floor) which becomes ruinous below a few thousand documents per tenant.</p>
+  <p class="switch"><strong>Switch signal:</strong> when a tenant needs its own analyser or its own retention, or when one tenant's corpus is bigger than the rest combined. Otherwise shared with a mandatory tenant filter, and a routing key so a tenant's documents land on the same subset of shards.</p>
+</div>
+<div class="pair">
+  <h3>Search engine vs the database you already have</h3>
+  <p><strong>Database full-text search.</strong> Postgres with a GIN index does ranking and filters, has no second system to operate, and is transactionally consistent with the data. Costs you relevance tuning, and query cost grows with the corpus in a way that does not shard gracefully.</p>
+  <p><strong>Dedicated engine.</strong> Inverted index, BM25, aggregations, and sharding built in. Costs a second stateful system, a change stream, and a staleness budget.</p>
+  <p class="switch"><strong>Switch signal:</strong> under about a million documents with simple ranking, the database is the right answer and saying so is a mark of judgement. Move when query latency crosses 200ms, when you need relevance tuning, or when you need aggregations the database cannot do in one pass.</p>
+</div>
+<div class="pair">
+  <h3>Keyword index vs vector index</h3>
+  <p><strong>Keyword (BM25).</strong> Exact terms, explainable ranking, cheap to update, and a query for "kurti" finds the word kurti. Costs you synonyms and typos unless you add analysis.</p>
+  <p><strong>Vector.</strong> Semantic matches ("something for a wedding" finds a lehenga). Costs an embedding model in the write path, much more memory (a 768-dimension float vector is 3 KB per document, so 40M documents is 120 GB of vectors alone), and ranking that is hard to explain to a seller.</p>
+  <p class="switch"><strong>Switch signal:</strong> hybrid is the real answer at scale: BM25 for recall on the words, vectors for the queries that have no words in common with the document. Start keyword-only, add vectors when you can measure that semantic queries are failing.</p>
+</div>
+
+<h2>11. The arithmetic on one page</h2>
+<figure class="code"><figcaption>sizing the cluster from the requirements</figcaption><pre><code>corpus                 40M docs x 4 KB          = 160 GB text
+index at 40% of text                             = 64 GB
+3 copies (primary + 2)                           = 192 GB
+2x merge headroom                                = 384 GB of disk to buy
+6 shards, 32 GB RAM nodes, 64 GB disk each       = 6 nodes + 1 coordinator
+
+queries                300/s x 6 shards         = 1,800 shard queries/s
+per shard query        20,000 postings scored    ~ 5 ms CPU
+per node               300 queries/s x 5 ms      = 1.5 cores busy, of 8
+replicas double that                             = comfortable, 2 replicas for failover not for load
+
+writes                 800/s peak, batched at 500 = 1.6 bulk requests/s
+per bulk request       500 docs x 4 KB           = 2 MB, 40 ms to index
+refresh                once a second per shard    = the whole 1 s lag</code></pre></figure>
+<p>Two conclusions fall out. First, this cluster is sized by memory and disk, not by CPU: the query load is nothing, and the reason to have six shards is that 64 GB of index does not fit in one node's RAM. Second, the freshness budget is dominated by one configured number, so if the interviewer pushes on "can you make it faster", the answer is a specific trade rather than a vague promise.</p>
+
+<h2>12. What the interviewer is listening for</h2>
+<ul>
+  <li><strong>"The index is a projection."</strong> Everything else follows from it, including why the database is read after the search.</li>
+  <li><strong>You separate accepted from searchable.</strong> A <code>202</code> and a freshness budget is a much stronger answer than pretending indexing is synchronous.</li>
+  <li><strong>You explain why deletes are expensive.</strong> Immutable segments and tombstones, and the two different promises ("gone from results" and "gone from disk").</li>
+  <li><strong>You give a lag budget with the hops in it.</strong> Not "near real time" but "50 plus 200 plus 1,000 milliseconds, so 3.7 seconds of headroom".</li>
+  <li><strong>You can reindex without downtime.</strong> Dual-write, backfill from the database, wait for lag to hit zero, swap an alias. In that order.</li>
+  <li><strong>You know the second system is a cost.</strong> Saying "under a million documents I would use Postgres" shows judgement about when not to build.</li>
+  <li><strong>You keep search off the critical path.</strong> A search outage degrades the site; it must not stop an order.</li>
 </ul>
 
-<h2>7. What an interviewer asks</h2>
+<h2>13. Follow-ups they will push with</h2>
 <div class="qa">
-  <p class="q">How do you delete a document from an index?</p>
-  <p class="a">Mark it deleted and filter it out of queries, then let the segment merge reclaim the space. An index is built from immutable segments, so an in-place delete is not a thing. If the bytes must genuinely be gone, that is a rebuild or a forced merge, and it is worth saying which one the requirement needs.</p>
+  <p class="q">A document is updated twice in the same second. How do you know the second one wins?</p>
+  <p class="a">Every write carries a version that increases with each change to that document, and the indexer keeps the highest version per id within a batch and refuses an external version lower than the one it already has. That check lives on the shard, not only in the indexer, because a retried bulk request can arrive after a newer one. Without it, a reordered stream produces a document that reverts to an older state and stays that way until the next edit.</p>
 </div>
 <div class="qa">
-  <p class="q">How do you handle out-of-order updates?</p>
-  <p class="a">Every document carries the source version, and a write older than the indexed version is rejected. That makes the stream order-insensitive, which matters because retries and partitions both reorder events.</p>
+  <p class="q">How does paging work, and why does page 1000 hurt?</p>
+  <p class="a">Each shard returns its top <code>from + size</code> results, and the coordinator merges them, so page 1,000 of 24 results means each of six shards scored and returned 24,024 documents. That is why deep paging is a scan and not a jump. The fix is search-after with a sort cursor: the client sends the last score and id, every shard starts from there, and the cost is constant per page. Say the number: 24,024 per shard at page 1,000 versus 24 at page 1.</p>
 </div>
 <div class="qa">
-  <p class="q">Why not write to the index directly and skip the database?</p>
-  <p class="a">Because then the index is the source of truth, and it cannot be rebuilt, audited or transactionally updated. Search indexes are good at querying text and bad at being a system of record.</p>
+  <p class="q">What happens if the change stream drops an event?</p>
+  <p class="a">The document stays stale and nothing reports it, which is the worst kind of failure. Two nets: a nightly job that re-reads documents changed in the last 24 hours from the database and compares versions, and the reindex path, which is always available because the index is derived. The net catches the drift, the rebuild fixes it. What I would not do is claim the stream is reliable: at-least-once with gaps during failover is the realistic contract.</p>
+</div>
+<div class="qa">
+  <p class="q">Add a filter on "in stock" that must never show an out-of-stock item.</p>
+  <p class="a">A filter on a field inside the index is only as fresh as the index, so at a 1-second refresh it can be up to a few seconds wrong, which is enough to oversell a single unit. So this specific filter is checked at read time against the database for the 24 candidates on the page, not trusted from the index. The general rule: the index narrows, the database decides. That is a one-line answer that shows you understand where truth lives.</p>
+</div>
+<div class="qa">
+  <p class="q">What is your p99 latency made of?</p>
+  <p class="a">Fan-out to the slowest of six shards, because the coordinator waits for all of them: about 5ms of CPU per shard, so a p99 near 15 to 20ms from queueing and tail variance, plus field fetch and JSON. The dominant risk is not compute, it is one slow node, which is why adaptive replica selection and a per-shard timeout matter more than faster hardware.</p>
+</div>
+<div class="qa">
+  <p class="q">You have 40 million documents and 200 changes a second. Would you shard by document id or by tenant?</p>
+  <p class="a">By document id for even spread, unless there is a tenant whose corpus dwarfs the others, in which case routing by tenant keeps their queries on their own shards and lets you give them their own hardware. The cost of routing by tenant is hot shards when one tenant is much larger, so it needs a fallback: large tenants get their own index, small ones share.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>The database is the truth and the index is a projection that can always be rebuilt. Changes flow through CDC or an outbox, each event is an idempotent upsert keyed by document id, and every write carries a source version so out-of-order events cannot resurrect stale content. Deletes are tombstones filtered at query time, with the space reclaimed at a merge, and a hard delete means a rebuild. Freshness is the refresh interval, so I state it as a promise. At ten times the volume merges and the rebuild time break first, which is why the index is written to a new index and swapped by alias.</p>
+  <p>The index is a projection of the database, so it can be stale, it can be rebuilt, and it never answers authoritatively: search finds candidates, the database answers. Writes go to the database, out through a change stream, into an indexer that batches and keeps the highest version per id, into an in-memory buffer, and become searchable on a one-second refresh. That refresh is where the freshness budget is spent: 50 plus 200 plus 1,000 milliseconds of a 5-second budget, with the rest as queue headroom. Segments are immutable, so a delete is a tombstone until a merge reclaims it, and merges are throttled because they compete with queries for disk. Reindexing is dual-write, backfill from the database at 5,000 documents a request, wait for lag to hit zero, swap an alias. Alert on the age of the oldest unindexed change, never on queue depth.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="21" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-uploads.html"><span>Previous</span>20. Design a file upload and processing pipeline</a><a class="next" href="d-payments.html"><span>Next</span>22. Design an idempotent payment flow</a></nav>

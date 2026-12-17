@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design a notification system</title>
-<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<p class="sidebar-title">Course <span>75 lessons &middot; 1059 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -31,121 +31,297 @@
 <details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
 <details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
 <details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="74"><span class="num">74</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="75"><span class="num">75</span> Key technologies</a></li></ol></details>
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 25 of 73 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> design fan-out with preferences and say what a duplicate notification costs.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 25 of 75 &middot; 23 min</p><p class="cando"><strong>You should be able to</strong> decide who should be told, guarantee they are told once, and say honestly whether it arrived.</p></div>
 <h1>Design a notification system</h1>
 <p class="lede">Notifications look like a fan-out problem and turn out to be a preferences and trust problem. The hard parts are not sending the message: they are deciding who should get it, making sure they get it once, and knowing whether it arrived.</p>
-
-<div class="plain">
-  <p class="eyebrow">In plain words</p>
-  <p>Something happens, and some people want to know. You look at what each person has asked for, remove anyone who opted out or is asleep, make sure you are not sending the same thing twice, and then send it on the channel they chose.</p>
-  <p>A duplicate notification is a small betrayal: it tells the user the system does not know what it already did. So deduplication and preferences are not features on top of the design, they are the design.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>The question behind the question</li>
+    <li>Requirements, and the numbers that fall out of them</li>
+    <li>Core entities</li>
+    <li>The API</li>
+    <li>The design, in the order you say it out loud</li>
+    <li>Deep dive: materialise now or resolve on open</li>
+    <li>Deep dive: three filters, and what exactly once means per user</li>
+    <li>Deep dive: quiet hours, timezones and the 9am wave</li>
+    <li>Deep dive: sent, delivered, and why the difference is the product</li>
+    <li>Failure behaviour, component by component</li>
+    <li>Trade-offs, and the signal to switch</li>
+    <li>The arithmetic on one page</li>
+    <li>What the interviewer is listening for</li>
+    <li>Follow-ups they will push with</li>
+  </ol>
 </div>
 
-<figure class="diagram"><svg class="dg" viewBox="0 0 420 464" role="img" aria-label="Notifications: event, preferences, dedupe, fan-out, delivery" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Event</text><text class="dg-s" x="119.0" y="53.5">something happened</text><text class="dg-n" x="244.0" y="31.0">The event is not the</text><text class="dg-n" x="244.0" y="43.0">notification: many events are</text><text class="dg-n" x="244.0" y="55.0">not worth one</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Preferences</text><text class="dg-s" x="119.0" y="129.5">per user, per channel, per type</text><text class="dg-n" x="244.0" y="107.0">Quiet hours and opt-outs are</text><text class="dg-n" x="244.0" y="119.0">a legal requirement, not a</text><text class="dg-n" x="244.0" y="131.0">nicety</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Dedupe</text><text class="dg-s" x="119.0" y="205.5">one notification per event per user</text><text class="dg-n" x="244.0" y="183.0">A duplicate notification is a</text><text class="dg-n" x="244.0" y="195.0">trust cost, not a cosmetic</text><text class="dg-n" x="244.0" y="207.0">one</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">Fan-out</text><text class="dg-s" x="119.0" y="281.5">per channel, independent</text><text class="dg-n" x="244.0" y="259.0">Push, mail and SMS have</text><text class="dg-n" x="244.0" y="271.0">different failure modes and</text><text class="dg-n" x="244.0" y="283.0">different costs</text></g><path class="dg-edge" d="M119.0,296.0 Q111.1,309.2 117.4,319.0"/><path class="dg-edge dg-head" d="M117.4,319.0 L117.2,310.5 M117.4,319.0 L111.0,313.5"/><g class="dg-node"><path class="dg-box" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="344.5">Deliver</text><text class="dg-s" x="119.0" y="357.5">provider call, with a receipt</text><text class="dg-n" x="244.0" y="335.0">A send is not a delivery;</text><text class="dg-n" x="244.0" y="347.0">only the receipt is</text></g><path class="dg-edge" d="M119.0,372.0 Q111.3,384.7 117.4,394.9"/><path class="dg-edge dg-head" d="M117.4,394.9 L117.4,386.4 M117.4,394.9 L111.1,389.3"/><g class="dg-node"><path class="dg-box" d="M13.3,397.8 Q119.4,398.3 225.5,397.8 Q234.5,397.8 234.5,406.8 Q234.2,422.4 234.5,438.0 Q234.5,447.0 225.5,447.0 Q119.4,447.2 13.3,447.0 Q4.3,447.0 4.3,438.0 Q3.5,422.4 4.3,406.8 Q4.3,397.8 13.3,397.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.3,397.8 Q119.4,398.3 225.5,397.8 Q234.5,397.8 234.5,406.8 Q234.2,422.4 234.5,438.0 Q234.5,447.0 225.5,447.0 Q119.4,447.2 13.3,447.0 Q4.3,447.0 4.3,438.0 Q3.5,422.4 4.3,406.8 Q4.3,397.8 13.3,397.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="420.5">Reconcile</text><text class="dg-s" x="119.0" y="433.5">bounces, retries, suppression</text><text class="dg-n" x="244.0" y="411.0">A hard bounce that keeps</text><text class="dg-n" x="244.0" y="423.0">getting mail ruins the</text><text class="dg-n" x="244.0" y="435.0">sender's reputation</text></g></svg><figcaption>An event is not a notification. Preferences and dedupe sit between the event and the fan-out, and the receipt is what separates "sent" from "delivered".</figcaption></figure>
-
-<h2>1. Requirements and scale</h2>
+<h2>1. The question behind the question</h2>
+<p>"Something happens in our product and ten million people might want to know. Build the notification system. Don't spam them, don't send the same thing twice, and tell me whether it arrived."</p>
+<p>It looks like a fan-out problem. It is a preferences and trust problem with a fan-out attached, and the interviewer is testing four things:</p>
 <ul>
-  <li><strong>Channels.</strong> Push, email, SMS, in-app. Each has a different cost, a different latency and a different failure mode.</li>
-  <li><strong>Volume.</strong> Say 10M events a day, fanning out to 50M notifications at peak, which is thousands per second.</li>
-  <li><strong>Guarantee.</strong> At-least-once per channel, with dedupe so the user sees it once. For SMS and email, a duplicate is money, not just annoyance.</li>
-  <li><strong>Preferences.</strong> Per user, per channel, per category, plus quiet hours and a global unsubscribe that must be honoured within seconds.</li>
-  <li><strong>Compliance.</strong> Unsubscribe and suppression are legal requirements in most jurisdictions, and a hard bounce that keeps getting mail damages the sending reputation.</li>
+  <li><strong>Do you treat the notification as a product decision?</strong> An event is not a notification. Most events are not worth one, and the system has to be able to say no on the user's behalf.</li>
+  <li><strong>Do you know what a duplicate costs?</strong> A repeated push tells the user the system does not know what it already did. It is a small betrayal, and it is why deduplication is not an optimisation bolted on at the end.</li>
+  <li><strong>Do you separate sent from delivered?</strong> A provider accepting a message is not a phone buzzing. Only a receipt is delivery, and receipts arrive late, out of order, and sometimes never.</li>
+  <li><strong>Can you handle a fan-out that is 30 times the average?</strong> Fifty million notifications a day is 580 a second. A campaign to ten million users in ten minutes is 16,667 a second. The average is a lie and the peak is the design.</li>
 </ul>
 
-<h2>2. The design</h2>
-<ol>
-  <li><strong>Event in.</strong> The producer emits a typed event with an id, not a rendered message. Rendering happens per channel and per locale.</li>
-  <li><strong>Audience resolution.</strong> Who should receive this: followers, subscribers, one user. This is a query, and its size decides whether the fan-out is synchronous or a job.</li>
-  <li><strong>Preference and suppression filter.</strong> Remove opted-out, quiet-hours and suppressed addresses before anything is rendered or sent. Filtering after sending is a legal problem.</li>
-  <li><strong>Dedupe.</strong> Key on event id, user id and channel, with a window. The dedupe record is written before the send, so a retry finds it and stops.</li>
-  <li><strong>Fan-out per channel.</strong> Independent queues per channel, because email is slow and SMS is expensive and push is cheap. One channel's outage must not block another.</li>
-  <li><strong>Deliver, and record the receipt.</strong> A send is a request; the provider's callback is the delivery. Store both, and treat a missing receipt as an unknown, not a success.</li>
-  <li><strong>Handle bounces and complaints.</strong> A hard bounce goes on the suppression list immediately; a complaint unsubscribes. This loop protects the sender reputation, which is the asset everything else depends on.</li>
+<h2>2. Requirements, and the numbers that fall out of them</h2>
+<h3>Functional</h3>
+<ul>
+  <li>Consume an event (an order shipped, a comment on your post, a digest is ready) and decide who should hear about it, on which channel.</li>
+  <li>Per-user preferences: per channel, per notification type, plus quiet hours and a language.</li>
+  <li>Channels: push (mobile), email, SMS, and in-app. Each has its own provider, cost and failure mode.</li>
+  <li>Track the outcome of every send: accepted, delivered, bounced, failed, opened.</li>
+  <li>Suppress addresses that hard bounce, and honour unsubscribe immediately, everywhere.</li>
+</ul>
+
+<h3>Non-functional, with the number that makes it real</h3>
+<table>
+  <tr><th>Property</th><th>Target</th><th>What the number means</th></tr>
+  <tr><td>Volume</td><td>50 million notifications a day</td><td>580 a second average. Two thirds are in-app and free, which is why the cost conversation is not about the total.</td></tr>
+  <tr><td>Campaign peak</td><td>10 million recipients in 10 minutes</td><td>16,667 a second, 29 times the average. Either the system absorbs that or a campaign is a self-inflicted outage.</td></tr>
+  <tr><td>Push latency</td><td>p95 under 5 seconds from event</td><td>A comment notification that arrives in a minute is a different product from one that arrives in five seconds.</td></tr>
+  <tr><td>Email latency</td><td>Under 60 seconds to the provider</td><td>Email is store-and-forward; the provider's own delivery is not in your control and you should not promise it.</td></tr>
+  <tr><td>Duplicates</td><td>Zero per (user, event, channel)</td><td>Enforced by a dedupe key with a 7-day window, because retries live for 48 hours and a replay within a week should still collapse.</td></tr>
+  <tr><td>Frequency cap</td><td>3 marketing notifications per user per day</td><td>A product rule with a legal shadow: in several jurisdictions a promotional message needs consent and a working unsubscribe.</td></tr>
+  <tr><td>Quiet hours</td><td>Nothing promotional 21:00 to 09:00 local</td><td>Requires a stored timezone per user, not an offset, because offsets change with daylight saving.</td></tr>
+  <tr><td>Cost</td><td>Email $0.0004, SMS $0.008, push about $0</td><td>An SMS is 20 times an email, so the channel decision is a budget decision and belongs in the policy layer, not the provider adapter.</td></tr>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+  <tr><th>Entity</th><th>What it is</th><th>Identity, and why</th></tr>
+  <tr><td><code>event</code></td><td>A thing that happened: type, actor, subject, payload, and the audience rule.</td><td><code>event_id</code>, generated once by the producer. Every retry reuses it, which is what makes the whole pipeline idempotent.</td></tr>
+  <tr><td><code>template</code></td><td>The words, per channel and per locale, with a version.</td><td><code>(template_id, version)</code>. The version is in the dedupe key, so editing copy does not resend yesterday's notification.</td></tr>
+  <tr><td><code>notification</code></td><td>One decision: this user, this event, this channel, this state.</td><td><code>(user_id, event_id, channel)</code>, unique. This unique index is the dedupe.</td></tr>
+  <tr><td><code>preference</code></td><td>Per user, per type, per channel: on, off, or digest.</td><td><code>(user_id, type, channel)</code>. Absent means the default, so defaults live in code and overrides in data.</td></tr>
+  <tr><td><code>endpoint</code></td><td>A device token, an email address, a phone number, with its state.</td><td><code>endpoint_id</code>, unique per (user, kind, value). Devices get replaced, so endpoints expire.</td></tr>
+  <tr><td><code>attempt</code></td><td>One provider call: request id, response, timestamp.</td><td><code>attempt_id</code>, plus the provider's message id for receipt matching.</td></tr>
+  <tr><td><code>receipt</code></td><td>What the provider says happened, and when.</td><td><code>(provider_message_id, kind)</code>, unique, because receipts are delivered more than once.</td></tr>
+  <tr><td><code>suppression</code></td><td>An address that must never be mailed again: hard bounce, complaint, unsubscribe.</td><td>The address itself, hashed. Checked at send time, not at queue time.</td></tr>
+</table>
+
+<h2>4. The API</h2>
+<figure class="code"><figcaption>one write endpoint, because producers should not think about channels</figcaption><pre><code>POST /v1/events
+  Idempotency-Key: evt_01J8...            # the producer's event id, reused on retry
+  { "type": "order.shipped",
+    "actor": "u_88", "subject": "o_5521",
+    "audience": { "kind": "user", "id": "u_991" },     # or a segment for a campaign
+    "data": { "order_no": "5521", "eta": "2026-12-20" },
+    "priority": "transactional" }                     # transactional bypasses the cap
+  -&gt; 202 { "event_id": "evt_01J8..." }
+
+PUT  /v1/users/{user_id}/preferences
+  { "type": "marketing", "channel": "sms", "value": "off" }
+  -&gt; 200 { "effective": "off", "source": "user" }
+
+POST /webhooks/provider/{provider}          # receipts, signed, stored then processed
+GET  /v1/notifications/{id}                 # state: queued, sent, delivered, bounced
+</code></pre></figure>
+<p>The <code>priority</code> field is the one that matters. A transactional message (your order shipped, your password changed) is not subject to the marketing cap and must never be delayed behind a campaign. Two classes of traffic, two queues, and the split is declared by the producer rather than guessed by the system.</p>
+
+<h2>5. The design, in the order you say it out loud</h2>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 620" role="img" aria-label="The notification path: event, template, policy, dedupe, chunked fan-out, per channel queues, provider call and receipt, with the drop and defer exits marked" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,11.9 Q114.3,12.2 213.0,11.5 Q220.2,12.0 220.0,19.0 Q220.5,38.1 220.0,57.0 Q220.0,64.1 213.0,64.0 Q114.3,64.2 15.0,64.0 Q7.8,64.0 8.0,57.0 Q8.5,38.1 8.0,19.0 Q8.0,12.0 15.0,12.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,11.9 Q114.3,12.2 213.0,11.5 Q220.2,12.0 220.0,19.0 Q220.5,38.1 220.0,57.0 Q220.0,64.1 213.0,64.0 Q114.3,64.2 15.0,64.0 Q7.8,64.0 8.0,57.0 Q8.5,38.1 8.0,19.0 Q8.0,12.0 15.0,12.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="28.0">1 An event arrives</text><text class="dg-s" x="114.0" y="43.0">something happened</text><text class="dg-s" x="114.0" y="58.0">not yet a message</text></g><g class="dg-node"><path class="dg-box" d="M15.0,88.0 Q113.4,87.5 213.0,88.0 Q220.3,88.0 220.0,95.0 Q220.7,112.6 220.0,133.0 Q220.0,139.8 213.0,140.0 Q113.4,139.5 15.0,140.0 Q7.7,140.0 8.0,133.0 Q8.7,112.6 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,88.0 Q113.4,87.5 213.0,88.0 Q220.3,88.0 220.0,95.0 Q220.7,112.6 220.0,133.0 Q220.0,139.8 213.0,140.0 Q113.4,139.5 15.0,140.0 Q7.7,140.0 8.0,133.0 Q8.7,112.6 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="104.0">2 Render the template</text><text class="dg-s" x="114.0" y="119.0">per channel, per locale</text><text class="dg-s" x="114.0" y="134.0">versioned, hashable</text></g><g class="dg-node"><path class="dg-box" d="M15.0,164.1 Q113.7,162.8 213.0,164.1 Q219.7,164.0 220.0,171.0 Q219.3,190.1 220.0,209.0 Q220.0,215.5 213.0,216.0 Q113.7,214.8 15.0,216.0 Q8.3,216.0 8.0,209.0 Q7.3,190.1 8.0,171.0 Q8.0,164.0 15.0,164.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,164.1 Q113.7,162.8 213.0,164.1 Q219.7,164.0 220.0,171.0 Q219.3,190.1 220.0,209.0 Q220.0,215.5 213.0,216.0 Q113.7,214.8 15.0,216.0 Q8.3,216.0 8.0,209.0 Q7.3,190.1 8.0,171.0 Q8.0,164.0 15.0,164.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="180.0">3 Policy</text><text class="dg-s" x="114.0" y="195.0">preferences, quiet hours</text><text class="dg-s" x="114.0" y="210.0">frequency cap</text></g><g class="dg-node"><path class="dg-box" d="M15.0,240.4 Q112.8,239.5 213.0,240.0 Q220.3,240.0 220.0,247.0 Q220.6,265.6 220.0,285.0 Q220.0,291.8 213.0,292.0 Q112.8,291.5 15.0,292.0 Q7.7,292.0 8.0,285.0 Q8.6,265.6 8.0,247.0 Q8.0,240.0 15.0,240.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,240.4 Q112.8,239.5 213.0,240.0 Q220.3,240.0 220.0,247.0 Q220.6,265.6 220.0,285.0 Q220.0,291.8 213.0,292.0 Q112.8,291.5 15.0,292.0 Q7.7,292.0 8.0,285.0 Q8.6,265.6 8.0,247.0 Q8.0,240.0 15.0,240.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="256.0">4 Dedupe</text><text class="dg-s" x="114.0" y="271.0">key per user, event, channel</text><text class="dg-s" x="114.0" y="286.0">collapses a repeat</text></g><g class="dg-node"><path class="dg-box" d="M15.0,316.2 Q114.1,315.7 213.0,316.3 Q220.4,316.0 220.0,323.0 Q220.9,340.8 220.0,361.0 Q220.0,367.9 213.0,368.0 Q114.1,367.7 15.0,368.0 Q7.6,368.0 8.0,361.0 Q8.9,340.8 8.0,323.0 Q8.0,316.0 15.0,316.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,316.2 Q114.1,315.7 213.0,316.3 Q220.4,316.0 220.0,323.0 Q220.9,340.8 220.0,361.0 Q220.0,367.9 213.0,368.0 Q114.1,367.7 15.0,368.0 Q7.6,368.0 8.0,361.0 Q8.9,340.8 8.0,323.0 Q8.0,316.0 15.0,316.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="332.0">5 Fan out in chunks</text><text class="dg-s" x="114.0" y="347.0">500 recipients a batch</text><text class="dg-s" x="114.0" y="362.0">retry per chunk</text></g><g class="dg-node"><path class="dg-box" d="M15.0,392.1 Q114.6,391.5 213.0,392.1 Q220.0,392.0 220.0,399.0 Q219.9,417.6 220.0,437.0 Q220.0,443.8 213.0,444.0 Q114.6,443.5 15.0,444.0 Q8.0,444.0 8.0,437.0 Q7.9,417.6 8.0,399.0 Q8.0,392.0 15.0,392.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,392.1 Q114.6,391.5 213.0,392.1 Q220.0,392.0 220.0,399.0 Q219.9,417.6 220.0,437.0 Q220.0,443.8 213.0,444.0 Q114.6,443.5 15.0,444.0 Q8.0,444.0 8.0,437.0 Q7.9,417.6 8.0,399.0 Q8.0,392.0 15.0,392.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="408.0">6 Per channel queue</text><text class="dg-s" x="114.0" y="423.0">push, mail and SMS</text><text class="dg-s" x="114.0" y="438.0">independent failure</text></g><g class="dg-node"><path class="dg-box" d="M15.0,468.2 Q114.0,468.3 213.0,468.3 Q219.9,468.0 220.0,475.0 Q219.7,495.3 220.0,513.0 Q220.0,520.1 213.0,520.0 Q114.0,520.3 15.0,520.0 Q8.1,520.0 8.0,513.0 Q7.7,495.3 8.0,475.0 Q8.0,468.0 15.0,468.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,468.2 Q114.0,468.3 213.0,468.3 Q219.9,468.0 220.0,475.0 Q219.7,495.3 220.0,513.0 Q220.0,520.1 213.0,520.0 Q114.0,520.3 15.0,520.0 Q8.1,520.0 8.0,513.0 Q7.7,495.3 8.0,475.0 Q8.0,468.0 15.0,468.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="114.0" y="484.0">7 Call and record</text><text class="dg-s" x="114.0" y="499.0">provider, then a receipt</text><text class="dg-s" x="114.0" y="514.0">sent is not delivered</text></g><path class="dg-edge" d="M114.0,64.0 Q114.0,76.0 114.0,87.0"/><path class="dg-edge dg-head" d="M114.0,87.0 L110.5,79.2 M114.0,87.0 L117.5,79.2" fill="none"/><path class="dg-edge" d="M114.0,140.0 Q114.0,152.0 114.0,163.0"/><path class="dg-edge dg-head" d="M114.0,163.0 L110.5,155.2 M114.0,163.0 L117.5,155.2" fill="none"/><path class="dg-edge" d="M114.0,216.0 Q114.0,228.0 114.0,239.0"/><path class="dg-edge dg-head" d="M114.0,239.0 L110.5,231.2 M114.0,239.0 L117.5,231.2" fill="none"/><path class="dg-edge" d="M114.0,292.0 Q114.0,304.0 114.0,315.0"/><path class="dg-edge dg-head" d="M114.0,315.0 L110.5,307.2 M114.0,315.0 L117.5,307.2" fill="none"/><path class="dg-edge" d="M114.0,368.0 Q114.0,380.0 114.0,391.0"/><path class="dg-edge dg-head" d="M114.0,391.0 L110.5,383.2 M114.0,391.0 L117.5,383.2" fill="none"/><path class="dg-edge" d="M114.0,444.0 Q114.0,456.0 114.0,467.0"/><path class="dg-edge dg-head" d="M114.0,467.0 L110.5,459.2 M114.0,467.0 L117.5,459.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M257.0,166.7 Q328.6,166.7 401.0,167.1 Q408.0,167.0 408.0,174.0 Q407.9,191.4 408.0,206.0 Q408.0,212.9 401.0,213.0 Q328.6,212.7 257.0,213.0 Q250.0,213.0 250.0,206.0 Q249.9,191.4 250.0,174.0 Q250.0,167.0 257.0,167.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M257.0,166.7 Q328.6,166.7 401.0,167.1 Q408.0,167.0 408.0,174.0 Q407.9,191.4 408.0,206.0 Q408.0,212.9 401.0,213.0 Q328.6,212.7 257.0,213.0 Q250.0,213.0 250.0,206.0 Q249.9,191.4 250.0,174.0 Q250.0,167.0 257.0,167.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="329.0" y="180.0">cap hit or asleep</text><text class="dg-s" x="329.0" y="195.0">drop, or defer to</text><text class="dg-s" x="329.0" y="210.0">09:00 local</text></g><path class="dg-edge dg-fail" d="M220.0,190.0 Q235.0,190.0 249.0,190.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M249.0,190.0 L241.2,193.5 M249.0,190.0 L241.2,186.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M257.0,243.6 Q327.6,243.7 401.0,243.4 Q408.1,243.0 408.0,250.0 Q408.2,265.1 408.0,282.0 Q408.0,289.3 401.0,289.0 Q327.6,289.7 257.0,289.0 Q249.9,289.0 250.0,282.0 Q250.2,265.1 250.0,250.0 Q250.0,243.0 257.0,243.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M257.0,243.6 Q327.6,243.7 401.0,243.4 Q408.1,243.0 408.0,250.0 Q408.2,265.1 408.0,282.0 Q408.0,289.3 401.0,289.0 Q327.6,289.7 257.0,289.0 Q249.9,289.0 250.0,282.0 Q250.2,265.1 250.0,250.0 Q250.0,243.0 257.0,243.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="329.0" y="256.0">same key again</text><text class="dg-s" x="329.0" y="271.0">drop it and count it</text><text class="dg-s" x="329.0" y="286.0">silence is cheaper</text></g><path class="dg-edge dg-fail" d="M220.0,266.0 Q235.0,266.0 249.0,266.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M249.0,266.0 L241.2,269.5 M249.0,266.0 L241.2,262.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M257.0,471.0 Q328.4,470.0 401.0,471.1 Q407.8,471.0 408.0,478.0 Q407.5,493.5 408.0,510.0 Q408.0,516.6 401.0,517.0 Q328.4,516.0 257.0,517.0 Q250.2,517.0 250.0,510.0 Q249.5,493.5 250.0,478.0 Q250.0,471.0 257.0,471.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M257.0,471.0 Q328.4,470.0 401.0,471.1 Q407.8,471.0 408.0,478.0 Q407.5,493.5 408.0,510.0 Q408.0,516.6 401.0,517.0 Q328.4,516.0 257.0,517.0 Q250.2,517.0 250.0,510.0 Q249.5,493.5 250.0,478.0 Q250.0,471.0 257.0,471.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="329.0" y="484.0">no receipt</text><text class="dg-s" x="329.0" y="499.0">retry 3 times, then</text><text class="dg-s" x="329.0" y="514.0">mark it unknown</text></g><path class="dg-edge dg-fail" d="M220.0,494.0 Q235.0,494.0 249.0,494.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M249.0,494.0 L241.2,497.5 M249.0,494.0 L241.2,490.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,555.5 Q207.4,554.9 401.0,556.2 Q407.7,556.0 408.0,563.0 Q407.2,580.2 408.0,599.0 Q408.0,605.6 401.0,606.0 Q207.4,604.9 15.0,606.0 Q8.3,606.0 8.0,599.0 Q7.2,580.2 8.0,563.0 Q8.0,556.0 15.0,556.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,555.5 Q207.4,554.9 401.0,556.2 Q407.7,556.0 408.0,563.0 Q407.2,580.2 408.0,599.0 Q408.0,605.6 401.0,606.0 Q207.4,604.9 15.0,606.0 Q8.3,606.0 8.0,599.0 Q7.2,580.2 8.0,563.0 Q8.0,556.0 15.0,556.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="208.0" y="578.5">A duplicate costs trust. A missing one costs a sale</text><text class="dg-s" x="208.0" y="593.5">so every ambiguous case resolves towards silence</text></g></svg><figcaption>Seven boxes, three exits. The filters sit before the fan-out because dropping one notification is cheap and unsending a million is impossible. The last box is the tie-break rule for every judgement call on this page.</figcaption></figure>
+<ol class="steps">
+  <li><strong>The event arrives once.</strong> The producer sends an event id and reuses it on every retry, so the pipeline can be idempotent from the first step. The event says what happened; it does not say what to send.</li>
+  <li><strong>The template renders per channel.</strong> Push is a title and 100 characters, email is HTML and a plain-text alternative, SMS is 160 characters and costs money per segment. One template per channel, versioned, because the copy differs by an order of magnitude.</li>
+  <li><strong>Policy decides who may be told.</strong> For each candidate recipient: is this type enabled on this channel, is it inside quiet hours, has the cap been reached today, is the address suppressed. This is where most of the product lives, and it is a pure function over stored state, which makes it testable.</li>
+  <li><strong>Dedupe collapses repeats.</strong> The unique index on <code>(user_id, event_id, channel)</code> is the mechanism. A second attempt to insert the same triple does nothing, and the attempt is counted, because a rising duplicate count is a signal that something upstream is retrying.</li>
+  <li><strong>Fan out in chunks.</strong> A campaign to ten million users becomes 20,000 chunks of 500. Each chunk is a unit of retry: a failed chunk is retried whole, and its notifications are deduped on insert, so a retried chunk cannot double-send.</li>
+  <li><strong>Each channel has its own queue and workers.</strong> A push provider having a bad hour must not delay email. Separate queues also let you size and rate-limit each channel against its own provider limit, which is a hard number, not a suggestion.</li>
+  <li><strong>The provider call records an attempt, and a receipt follows.</strong> The call returns an id; the receipt comes back minutes or hours later through a webhook. Only the receipt means delivered.</li>
 </ol>
 
-<h2>3. Trade-offs worth saying out loud</h2>
+<h2>6. Deep dive: materialise now or resolve on open</h2>
+<p>There are two ways to fan out, and the choice is arithmetic, not taste.</p>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 430" role="img" aria-label="Two fan-out models compared: materialise a row per recipient at event time, or resolve the audience when the user opens the app" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,9.8 Q211.4,9.3 405.0,10.4 Q411.8,10.0 412.0,17.0 Q411.5,33.6 412.0,47.0 Q412.0,53.7 405.0,54.0 Q211.4,53.3 15.0,54.0 Q8.2,54.0 8.0,47.0 Q7.5,33.6 8.0,17.0 Q8.0,10.0 15.0,10.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,9.8 Q211.4,9.3 405.0,10.4 Q411.8,10.0 412.0,17.0 Q411.5,33.6 412.0,47.0 Q412.0,53.7 405.0,54.0 Q211.4,53.3 15.0,54.0 Q8.2,54.0 8.0,47.0 Q7.5,33.6 8.0,17.0 Q8.0,10.0 15.0,10.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="210.0" y="29.5">One event, 10 million eligible recipients</text><text class="dg-s" x="210.0" y="44.5">the number that decides everything below</text></g><path class="dg-edge" d="M110.0,54.0 Q110.0,69.0 110.0,83.0"/><path class="dg-edge dg-head" d="M110.0,83.0 L106.5,75.2 M110.0,83.0 L113.5,75.2" fill="none"/><path class="dg-edge" d="M310.0,54.0 Q310.0,69.0 310.0,83.0"/><path class="dg-edge dg-head" d="M310.0,83.0 L306.5,75.2 M310.0,83.0 L313.5,75.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,88.4 Q105.5,86.8 197.0,87.8 Q204.3,88.0 204.0,95.0 Q204.8,136.9 204.0,177.0 Q204.0,183.5 197.0,184.0 Q105.5,182.8 15.0,184.0 Q7.7,184.0 8.0,177.0 Q8.8,136.9 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,88.4 Q105.5,86.8 197.0,87.8 Q204.3,88.0 204.0,95.0 Q204.8,136.9 204.0,177.0 Q204.0,183.5 197.0,184.0 Q105.5,182.8 15.0,184.0 Q7.7,184.0 8.0,177.0 Q8.8,136.9 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="106.0" y="118.5">Materialise now</text><text class="dg-s" x="106.0" y="133.5">10M rows x 200 B = 2 GB</text><text class="dg-s" x="106.0" y="148.5">at 20k inserts/s = 500 s</text><text class="dg-s" x="106.0" y="163.5">per user state, auditable</text></g><g class="dg-node"><path class="dg-box" d="M223.0,88.1 Q312.6,87.4 405.0,87.9 Q412.2,88.0 412.0,95.0 Q412.4,134.6 412.0,177.0 Q412.0,183.8 405.0,184.0 Q312.6,183.4 223.0,184.0 Q215.8,184.0 216.0,177.0 Q216.4,134.6 216.0,95.0 Q216.0,88.0 223.0,88.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M223.0,88.1 Q312.6,87.4 405.0,87.9 Q412.2,88.0 412.0,95.0 Q412.4,134.6 412.0,177.0 Q412.0,183.8 405.0,184.0 Q312.6,183.4 223.0,184.0 Q215.8,184.0 216.0,177.0 Q216.4,134.6 216.0,95.0 Q216.0,88.0 223.0,88.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="314.0" y="118.5">Resolve on open</text><text class="dg-s" x="314.0" y="133.5">1 row written, 0 per user</text><text class="dg-s" x="314.0" y="148.5">a query must merge</text><text class="dg-s" x="314.0" y="163.5">no per user state</text></g><path class="dg-edge" d="M106.0,184.0 Q106.0,199.0 106.0,213.0"/><path class="dg-edge dg-head" d="M106.0,213.0 L102.5,205.2 M106.0,213.0 L109.5,205.2" fill="none"/><path class="dg-edge" d="M314.0,184.0 Q314.0,199.0 314.0,213.0"/><path class="dg-edge dg-head" d="M314.0,213.0 L310.5,205.2 M314.0,213.0 L317.5,205.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,217.7 Q105.4,218.8 197.0,217.8 Q203.6,218.0 204.0,225.0 Q202.9,258.5 204.0,295.0 Q204.0,302.3 197.0,302.0 Q105.4,302.8 15.0,302.0 Q8.4,302.0 8.0,295.0 Q6.9,258.5 8.0,225.0 Q8.0,218.0 15.0,218.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,217.7 Q105.4,218.8 197.0,217.8 Q203.6,218.0 204.0,225.0 Q202.9,258.5 204.0,295.0 Q204.0,302.3 197.0,302.0 Q105.4,302.8 15.0,302.0 Q8.4,302.0 8.0,295.0 Q6.9,258.5 8.0,225.0 Q8.0,218.0 15.0,218.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="106.0" y="242.5">Costs a spike</text><text class="dg-s" x="106.0" y="257.5">one 500 s write burst</text><text class="dg-s" x="106.0" y="272.5">and 2 GB of storage</text><text class="dg-s" x="106.0" y="287.5">for a campaign nobody opens</text></g><g class="dg-node"><path class="dg-box" d="M223.0,218.5 Q313.3,219.1 405.0,218.3 Q412.0,218.0 412.0,225.0 Q412.1,261.4 412.0,295.0 Q412.0,302.5 405.0,302.0 Q313.3,303.1 223.0,302.0 Q216.0,302.0 216.0,295.0 Q216.1,261.4 216.0,225.0 Q216.0,218.0 223.0,218.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M223.0,218.5 Q313.3,219.1 405.0,218.3 Q412.0,218.0 412.0,225.0 Q412.1,261.4 412.0,295.0 Q412.0,302.5 405.0,302.0 Q313.3,303.1 223.0,302.0 Q216.0,302.0 216.0,295.0 Q216.1,261.4 216.0,225.0 Q216.0,218.0 223.0,218.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="314.0" y="242.5">Costs a slow read</text><text class="dg-s" x="314.0" y="257.5">every inbox open pays</text><text class="dg-s" x="314.0" y="272.5">the merge cost</text><text class="dg-s" x="314.0" y="287.5">forever, not once</text></g><g class="dg-node"><path class="dg-box" d="M15.0,320.4 Q210.8,319.0 405.0,319.9 Q412.1,320.0 412.0,327.0 Q412.2,341.9 412.0,359.0 Q412.0,365.6 405.0,366.0 Q210.8,365.0 15.0,366.0 Q7.9,366.0 8.0,359.0 Q8.2,341.9 8.0,327.0 Q8.0,320.0 15.0,320.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,320.4 Q210.8,319.0 405.0,319.9 Q412.1,320.0 412.0,327.0 Q412.2,341.9 412.0,359.0 Q412.0,365.6 405.0,366.0 Q210.8,365.0 15.0,366.0 Q7.9,366.0 8.0,359.0 Q8.2,341.9 8.0,327.0 Q8.0,320.0 15.0,320.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="210.0" y="340.5">Small audience or per user state: materialise</text><text class="dg-s" x="210.0" y="355.5">everyone and a timestamp: resolve on open</text></g><text x="8.0" y="396.0" style="font-size:11px;text-anchor:start;fill:#5b616e">At 10M recipients the write burst is the whole database for eight minutes.</text><text x="8.0" y="411.0" style="font-size:11px;text-anchor:start;fill:#5b616e">At 500 recipients the burst is nothing, and per user state is worth having.</text></svg><figcaption>Both models are correct at different sizes. The failure is picking one by taste: a 10 million row fan-out is a database outage scheduled by a marketing calendar, and a read-at-open inbox is a query nobody can optimise later.</figcaption></figure>
+<p><strong>Materialise now</strong> writes one row per recipient when the event happens. It gives you per-user state (read, dismissed, snoozed), an auditable record of exactly what was sent to whom, and a fan-out that is easy to reason about. It costs a write burst proportional to the audience.</p>
+<p><strong>Resolve on open</strong> writes one row for the event and computes each user's inbox when they open the app, by merging the events that apply to them. It costs nothing at event time and everything at read time, forever, and it makes "did we already show this?" a question you answer per request rather than per row.</p>
+<p>The numbers for a ten million recipient campaign: 10 million rows at 200 bytes is 2 GB, and at a batched 20,000 inserts a second that is 500 seconds, more than eight minutes of the primary database's write capacity. That is an outage with a marketing calendar. For a 500 recipient audience the same code is 25 milliseconds and the per-user state is worth having.</p>
+<p>So the rule is a threshold, not a preference: materialise when the audience is small or when per-user state matters, resolve at read time when the audience is effectively everyone and the state is a timestamp. Most real systems end up with both, chosen by audience size, and the threshold is a configuration value with a test around it.</p>
+
+<h2>7. Deep dive: three filters, and what exactly once means per user</h2>
+<p>"Don't send it twice" is three different rules wearing one sentence. Say them separately, because each has its own window and its own failure.</p>
 <table>
-  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
-  <tr><td>Fan-out synchronously at event time</td><td>Simple, low latency, one code path</td><td>A big audience makes the event handler slow and fragile</td><td>Audience size crosses a few thousand</td></tr>
-  <tr><td>Fan-out as a queued job</td><td>Any audience size, retries, and independent channels</td><td>Latency, plus a queue to operate and monitor</td><td>Never, past the first few thousand recipients</td></tr>
-  <tr><td>Dedupe window of minutes</td><td>Stops retries and double events producing two notifications</td><td>A genuinely repeated event inside the window is suppressed</td><td>The product has legitimate repeats: then key on content, not just event id</td></tr>
-  <tr><td>Digest instead of immediate</td><td>Fewer notifications, higher tolerance from users</td><td>Latency, and a batch job that must be idempotent</td><td>Users are unsubscribing from volume</td></tr>
-  <tr><td>One queue for all channels</td><td>Simplest to build</td><td>A slow email provider delays push for everyone</td><td>Immediately: channels need separate queues</td></tr>
+  <tr><th>Filter</th><th>Rule</th><th>Window</th><th>What it prevents</th></tr>
+  <tr><td>Dedupe</td><td>One notification per (user, event, channel, template version)</td><td>7 days</td><td>The same event processed twice by a retry, a replay, or two consumers.</td></tr>
+  <tr><td>Collapse</td><td>If a similar notification went out in the last 60 seconds, fold it in ("3 people liked your post")</td><td>60 seconds</td><td>A burst of small events becoming a burst of small pushes.</td></tr>
+  <tr><td>Cap</td><td>At most 3 marketing notifications per user per day, and none in quiet hours</td><td>24 hours, local</td><td>The system being technically correct and socially wrong.</td></tr>
 </table>
+<p>The dedupe key is a hash of <code>(event_id, user_id, channel, template_version)</code>. The template version is in there deliberately: without it, fixing a typo in the copy and re-sending a campaign would be silently blocked by yesterday's keys.</p>
 
-<h2>4. What breaks</h2>
-<table class="checklist">
-  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
-  <tr>
-    <td data-label="What breaks">A retried event sends the same notification twice and the user notices.</td>
-    <td data-label="Prevent">Dedupe key on event, user and channel, written before the send.</td>
-    <td data-label="Detect">Duplicate-suppression count, plus a per-user notification count against the expected rate.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Someone unsubscribes and keeps receiving mail, which is a compliance problem, not an annoyance.</td>
-    <td data-label="Prevent">Suppression check in the send path itself, not in the producer, and a cache with a short TTL on the suppression list.</td>
-    <td data-label="Detect">A test that unsubscribes and asserts no send; a periodic audit of sends against the suppression list.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Hard bounces keep getting mail and the sending domain's reputation collapses, so real mail stops landing.</td>
-    <td data-label="Prevent">Bounce and complaint handling on the first occurrence, with permanent suppression.</td>
-    <td data-label="Detect">Bounce rate and complaint rate per domain, alerted well below the provider's thresholds.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A quiet-hours bug sends at 3am and the user turns notifications off entirely.</td>
-    <td data-label="Prevent">Quiet hours evaluated in the user's own timezone, in the send path, with the decision recorded.</td>
-    <td data-label="Detect">Send volume by local hour; a spike at an odd hour is the signal.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">One provider outage blocks every channel because they share a queue.</td>
-    <td data-label="Prevent">A queue and a worker pool per channel, with independent retry policies.</td>
-    <td data-label="Detect">Per-channel queue depth and provider error rate, alerted separately.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">"Sent" is recorded as delivered and nobody knows the push never arrived.</td>
-    <td data-label="Prevent">Store the send and the provider receipt as separate states, with a timeout that marks unknown as unknown.</td>
-    <td data-label="Detect">Delivery rate per channel from receipts, not from sends.</td>
-  </tr>
-</table>
+<h3>Why the cap window has to slide, not reset at midnight</h3>
+<p>A fixed daily counter resets at midnight. A user can therefore receive three notifications at 23:59 and three more at 00:01, which is six in two minutes and within every rule. At a 3-per-day cap that is a 2x overshoot exactly at the boundary, and it is the most common bug in this subsystem.</p>
+<p>The fix is a sliding window: keep the timestamps of the last few sends per user per class in Redis, drop anything older than 24 hours, and count what remains. The memory cost is small, and the key can be capped at the maximum the rule allows, so it holds at most three entries plus a TTL of 24 hours.</p>
 
-<h2>5. Numbers to quote</h2>
-<table>
-  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
-  <tr><td>Events per day</td><td>10M, fanning to about 50M notifications</td><td>The fan-out ratio is what sizes the queues</td></tr>
-  <tr><td>Dedupe window</td><td>5 to 60 minutes</td><td>Long enough to catch retries, short enough not to swallow real repeats</td></tr>
-  <tr><td>Channel cost order</td><td>Push cheapest, email next, SMS by far the most expensive</td><td>Why the channel choice is a product decision with a bill attached</td></tr>
-  <tr><td>Quiet hours</td><td>Evaluated in the user's timezone</td><td>A server-timezone quiet hour is worse than none</td></tr>
-  <tr><td>Bounce thresholds</td><td>Well under the provider's limits</td><td>Reputation is the asset, and it degrades faster than it recovers</td></tr>
-</table>
+<h3>What "exactly once" can honestly mean</h3>
+<p>The pipeline is at least once end to end: the event queue redelivers, the fan-out chunk retries, the provider retries. The dedupe index makes the <em>decision</em> exactly once per user per channel. That is the strongest promise available, and it is enough, because the user experiences the decision, not the delivery attempt.</p>
+<p>The one case it does not cover: a send the provider accepted whose response was lost. The retry then sends a second copy, and the dedupe index cannot help because the first copy did happen. The mitigation is provider-side idempotency, where the provider accepts a request id and refuses a duplicate, which most push and email providers offer. If yours does not, you accept a very small duplicate rate and you say so rather than claiming zero.</p>
 
-<h2>6. What changes at 10x, and what breaks first</h2>
+<h2>8. Deep dive: quiet hours, timezones and the 9am wave</h2>
+<p>Quiet hours look trivial and are not, for two reasons: timezones change, and holding messages until morning creates a traffic wave bigger than any campaign.</p>
+<p><strong>Store an IANA timezone, not an offset.</strong> "UTC+5:30" is wrong twice a year for anyone who observes daylight saving, and a stored offset silently sends at the wrong local hour for months. Store <code>Asia/Kolkata</code> and let the library resolve the offset per instant.</p>
+<p><strong>Then do the wave arithmetic.</strong> Take ten million users with 30% in one timezone. At 09:00 local, every promotional message deferred overnight for that group becomes eligible at the same instant: three million notifications in one minute, 50,000 a second. That is three times the peak the system was sized for, caused entirely by the rule that was meant to be polite.</p>
+<p>The fix is a release window with jitter:</p>
 <ul>
-  <li><strong>First to break: audience resolution.</strong> Ten times the events with big audiences makes the "who gets this" query the heaviest thing in the system, so it needs its own store and its own cache.</li>
-  <li><strong>Then dedupe storage.</strong> Ten times the notifications means ten times the keys inside the window, so the window and the storage become a capacity decision.</li>
-  <li><strong>Then provider limits.</strong> Push, email and SMS providers all rate limit, so at ten times the volume the system has to shape traffic and queue it rather than send it.</li>
-  <li><strong>What does not change:</strong> preferences and suppression in the send path. Those stay where the sending happens, at any scale.</li>
+  <li><strong>Spread the release</strong> over 30 minutes from the quiet-hours end, so 3 million messages become 1,667 a second instead of 50,000.</li>
+  <li><strong>Jitter per user</strong> by a stable hash of the user id, so the order is reproducible and a user's notifications do not all land in the same second.</li>
+  <li><strong>Cap the release rate</strong> globally, and let the deferral queue grow if it must: being 40 minutes late is invisible, and a 50,000 per second spike is an outage.</li>
+  <li><strong>Keep a deadline.</strong> A deferred notification older than about 12 hours is usually not worth sending. Expire it rather than delivering stale news at 3pm.</li>
+</ul>
+<p class="small">That is the kind of deep dive that wins this interview: a rule everyone agrees with, followed to its arithmetic, where the arithmetic turns out to be a self-inflicted traffic spike.</p>
+
+<h2>9. Deep dive: sent, delivered, and why the difference is the product</h2>
+<p>Four states, and only one of them is what the user experiences:</p>
+<table>
+  <tr><th>State</th><th>What it means</th><th>Who tells you</th></tr>
+  <tr><td>Queued</td><td>Accepted by our pipeline, not yet attempted.</td><td>Us. The only state we fully control.</td></tr>
+  <tr><td>Sent</td><td>The provider accepted the request and gave us an id.</td><td>The provider's synchronous response. This is not delivery.</td></tr>
+  <tr><td>Delivered</td><td>The device or mailbox acknowledged it.</td><td>A receipt, minutes to hours later. Absence of a receipt is not proof of failure.</td></tr>
+  <tr><td>Bounced</td><td>Permanent failure: the address does not exist, the token is dead.</td><td>A receipt of kind bounce. Hard bounces must suppress immediately.</td></tr>
+</table>
+<p>Three operational facts follow, and each one is a follow-up question waiting to happen:</p>
+<ul>
+  <li><strong>Hard versus soft bounce.</strong> A hard bounce is permanent and the address must be suppressed on the first one. A soft bounce is temporary (a full mailbox, a provider greylisting) and is retried. Treating a soft bounce as hard deletes real users; treating a hard bounce as soft ruins your sending reputation.</li>
+  <li><strong>Reputation is a shared asset.</strong> A bounce rate above roughly 2% and a complaint rate above 0.1% will get a sending domain throttled or blocked by mailbox providers, which affects every user, not the one bad address. That is why suppression is checked at send time and not only at queue time: an address can bounce in the seconds between queueing and sending.</li>
+  <li><strong>Token hygiene.</strong> Push tokens expire when an app is reinstalled or the OS rotates them. A provider returning "unregistered" is a hard bounce for that endpoint, and the endpoint is disabled. Sending to dead tokens is how a push provider starts rate-limiting you.</li>
+</ul>
+<p>The number to have ready: at 50 million notifications a day, a 0.5% hard bounce rate is 250,000 bounces a day. If those addresses are not suppressed, the next send to each of them is another bounce, and within a week the domain's reputation is gone. Suppression is not bookkeeping, it is the thing that keeps the channel open.</p>
+
+<h2>10. Failure behaviour, component by component</h2>
+<table class="checklist">
+  <tr><th>Component</th><th>When it fails</th><th>What the system does</th></tr>
+  <tr>
+    <td data-label="Component">Event consumer</td>
+    <td data-label="When it fails">Crashes mid-batch.</td>
+    <td data-label="What the system does">Redelivers. The dedupe index on (user, event, channel) makes the second pass a no-op, and the duplicate counter records it.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Preference store</td>
+    <td data-label="When it fails">Unavailable.</td>
+    <td data-label="What the system does">Fails closed for marketing, fails open for transactional. Sending a promotion to someone who opted out is a legal problem; delaying a password reset is an inconvenience.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Dedupe store</td>
+    <td data-label="When it fails">Unavailable.</td>
+    <td data-label="What the system does">Pauses the pipeline rather than sending without it, because without it every retry becomes a duplicate. This is the one place where stopping is the right answer.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Push provider</td>
+    <td data-label="When it fails">5xx or slow.</td>
+    <td data-label="What the system does">Circuit breaker, then fall back to in-app only, and record the notification as undelivered on push. Never silently retry for hours: a push that arrives four hours late is noise.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Email provider</td>
+    <td data-label="When it fails">Rate limits or an outage.</td>
+    <td data-label="What the system does">Queue with backoff up to the expiry window, then expire. A second provider for failover is a real option and costs an integration, a second reputation to warm, and a decision about which one sends.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">SMS provider</td>
+    <td data-label="When it fails">Out of credit or throttled.</td>
+    <td data-label="What the system does">Degrade to email if the type allows it, and alert, because SMS is the channel used for one-time codes and those must not fail quietly.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Receipt webhook</td>
+    <td data-label="When it fails">Dropped or duplicated.</td>
+    <td data-label="What the system does">Unique on (provider_message_id, kind), so a duplicate is a no-op. A missing receipt leaves the state at sent, which is honest and is why sent is a separate state.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Campaign scheduler</td>
+    <td data-label="When it fails">Double-submits a campaign.</td>
+    <td data-label="What the system does">The campaign has an id, chunks derive their dedupe keys from it, and a second submit collides on every insert. A campaign cannot be sent twice even if the button is clicked twice.</td>
+  </tr>
+</table>
+
+<h2>11. Trade-offs, and the signal to switch</h2>
+<div class="pair">
+  <h3>One pipeline for all channels vs one per channel</h3>
+  <p><strong>One pipeline.</strong> One place for preferences, dedupe and policy, so the rules cannot disagree between email and push. Costs a shared fate: a slow email provider can back up everything unless the queues are separated at the last step.</p>
+  <p><strong>One per channel.</strong> Independent scaling and failure. Costs duplicated policy logic, which is how a user ends up opted out of email but still getting SMS.</p>
+  <p class="switch"><strong>Switch signal:</strong> keep one policy layer and separate queues per channel. Split further only when a channel has its own team and its own release cadence, and even then share the preference store.</p>
+</div>
+<div class="pair">
+  <h3>Digest vs immediate</h3>
+  <p><strong>Immediate.</strong> The notification is timely, which is the whole point of a notification. Costs a push per event, so a busy thread becomes ten pushes.</p>
+  <p><strong>Digest.</strong> One message per hour or per day. Costs timeliness, and needs a scheduler plus per-user aggregation state.</p>
+  <p class="switch"><strong>Switch signal:</strong> let the user choose, and default by type. A comment on your post is immediate; "5 people liked your photo" is a digest, because nobody needs that at 2am. The collapse window is the cheap version: fold within 60 seconds and send once.</p>
+</div>
+<div class="pair">
+  <h3>Our own sender vs a provider</h3>
+  <p><strong>Own sender.</strong> Full control, no per-message fee, and you learn more than you wanted about SPF, DKIM, DMARC, IP warming and feedback loops. Costs a deliverability engineer.</p>
+  <p><strong>Provider.</strong> A warmed shared reputation, bounce handling, and a dashboard. Costs per message, and a dependency whose outage is your outage.</p>
+  <p class="switch"><strong>Switch signal:</strong> nobody should build an email sender before roughly a million messages a month. Above that, the per-message fee starts to justify the engineering, and only if you have someone who will own deliverability as a job.</p>
+</div>
+<div class="pair">
+  <h3>Dedupe in the database vs in Redis</h3>
+  <p><strong>Database unique index.</strong> Durable, transactional with the notification row, and auditable. Costs a write per notification, which at 16,667 a second during a campaign is real but affordable when batched.</p>
+  <p><strong>Redis SETNX with a TTL.</strong> Fast and cheap, with natural expiry. Costs durability: a restart without persistence forgets keys and the retries become duplicates.</p>
+  <p class="switch"><strong>Switch signal:</strong> use the database for the decision that matters (the notification row) and Redis only as a fast pre-check in front of it. Never the other way round.</p>
+</div>
+
+<h2>12. The arithmetic on one page</h2>
+<figure class="code"><figcaption>sizing from the peak, not the average</figcaption><pre><code>average      50,000,000 / 86,400              = 580/s
+campaign     10,000,000 / 600 s                = 16,667/s   (29x the average)
+9am wave     3,000,000 deferred / 60 s         = 50,000/s   (3x the campaign)
+=&gt; size for 17k/s and spread the wave over 30 minutes to stay under it.
+
+fan-out write    10M rows x 200 B              = 2 GB
+                 20,000 inserts/s batched      = 500 s
+storage/day      50M x 200 B                   = 10 GB/day = 3.6 TB/year
+
+dedupe keys      50M x 60 B (key + TTL index)  = 3 GB live at 7 days
+                 7-day window, TTL eviction    = steady state, not growing
+
+email cost       20M x $0.0004                 = $8,000/month
+sms cost         1M x $0.008                   = $8,000/month for a twentieth of the volume
+push cost        free at this volume, but the provider caps at 1,000/s per app
+=&gt; SMS is the budget, and the channel choice belongs in policy.</code></pre></figure>
+<p>Two conclusions. The system is sized by a campaign, not by a day, so the campaign path has to be rate-limited by design rather than discovered in production. And SMS at 20 times the unit cost of email is a product decision that has to be made in the policy layer, where a type-to-channel mapping can change without touching a provider integration.</p>
+
+<h2>13. What the interviewer is listening for</h2>
+<ul>
+  <li><strong>"An event is not a notification."</strong> The system's first job is to decide not to send.</li>
+  <li><strong>You separate the three filters.</strong> Dedupe, collapse and cap are different rules with different windows, and you can name each.</li>
+  <li><strong>You know the peak is not the average.</strong> 580 a second is nothing; 16,667 a second is the design.</li>
+  <li><strong>You separate sent from delivered.</strong> Only a receipt is delivery, and you have a state for "sent, no receipt".</li>
+  <li><strong>You put quiet hours and the cap in the policy layer</strong>, not in the provider adapter, and you can say why: they are product rules that change without redeploying the sending code.</li>
+  <li><strong>You did the 9am arithmetic.</strong> A polite rule creates a 50,000 a second spike, and the fix is a jittered release window.</li>
+  <li><strong>You treat suppression as a hard gate.</strong> Hard bounce, complaint, unsubscribe: checked at send time, honoured everywhere, with the reputation argument attached.</li>
+  <li><strong>You know the honest limit.</strong> At least once delivery, exactly once decision, and a small duplicate rate if the provider has no idempotency.</li>
 </ul>
 
-<h2>7. What an interviewer asks</h2>
+<h2>14. Follow-ups they will push with</h2>
 <div class="qa">
-  <p class="q">How do you avoid sending the same notification twice?</p>
-  <p class="a">A dedupe key on event id, user id and channel, written before the send inside the same step, so a retry finds it and stops. It is the same idea as an idempotency key in payments, applied to an effect the user can see.</p>
+  <p class="q">A user says they got the same push four times. Where do you look?</p>
+  <p class="a">In order: the notification table for that user and event, which tells me whether four rows exist or one row was delivered four times. Four rows means the dedupe key was not applied, usually because the event id was regenerated per attempt upstream. One row means the provider or the device delivered a duplicate, which is a provider idempotency question. The distinction takes one query and it decides which team gets the bug.</p>
 </div>
 <div class="qa">
-  <p class="q">Where do preferences get applied?</p>
-  <p class="a">In the send path, after audience resolution and before rendering, and with a cached suppression list with a short TTL so an unsubscribe takes effect in seconds. Applying them earlier is faster but wrong, because it can be bypassed by another path.</p>
+  <p class="q">How do you send a campaign to ten million users without taking the database down?</p>
+  <p class="a">Three things. Fan out in chunks of 500 written to a queue, not rows inserted one at a time from a single job. Rate-limit the fan-out itself to a configured number of notifications per second, so the campaign finishes in twenty minutes rather than eight minutes of saturated writes. And route campaign traffic through a separate write path from transactional traffic, so even a badly behaved campaign cannot delay an order notification.</p>
 </div>
 <div class="qa">
-  <p class="q">How do you know a notification was delivered?</p>
-  <p class="a">Only from the provider's receipt. A send is a request, so I store send and receipt as separate states, and a missing receipt becomes unknown rather than success. That distinction is what makes the delivery-rate number trustworthy.</p>
+  <p class="q">A user turns off all notifications, then complains they missed an order update. What happened?</p>
+  <p class="a">Preferences are stored per type and channel, so "all off" for marketing should not have switched off transactional. If they really did switch off everything, the in-app inbox is still the record: the notification exists as a row and is visible when they open the app, which is why in-app is the fallback and why the fan-out materialises a row even when no push is sent. The design has to have a place where a message exists even when it was not pushed.</p>
+</div>
+<div class="qa">
+  <p class="q">How would you add a new channel, say WhatsApp?</p>
+  <p class="a">A new template variant, a new entry in the channel enum, a new provider adapter behind the same interface, and a new queue with its own rate limit. The policy layer needs a preference type for it and a default, and the cost table needs a number so the channel choice is deliberate. Nothing in the fan-out or dedupe code changes, because the dedupe key already includes the channel.</p>
+</div>
+<div class="qa">
+  <p class="q">Where does the audience for a campaign get resolved, and what if a user is added mid-campaign?</p>
+  <p class="a">Resolved once at submit time into a snapshot, because a campaign is a statement about a moment. Users added after the snapshot are not in it, and that is documented behaviour rather than a bug. Resolving live during the fan-out means the audience differs between chunk 1 and chunk 20,000, which makes the campaign impossible to audit or to resume after a failure.</p>
+</div>
+<div class="qa">
+  <p class="q">What is the single most important metric on the dashboard?</p>
+  <p class="a">Delivered divided by sent, per channel, over the last hour. It is the one number that catches a provider outage, a reputation problem, a dead token population and a broken template at once. Duplicate rate and opt-out rate are the next two, because one is a bug and the other is the leading indicator that the product is annoying people.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>An event is not a notification. The event goes through audience resolution, then preferences and suppression, then a dedupe key on event, user and channel written before the send, then a fan-out with one queue per channel because email and SMS and push fail differently. Preferences and suppression live in the send path so no path can bypass them, and quiet hours are evaluated in the user's own timezone. Delivery is only known from the provider's receipt, so send and receipt are separate states. At ten times the volume audience resolution and provider rate limits break first.</p>
+  <p>An event is not a notification: the pipeline's first job is deciding not to send. Event in, template rendered per channel, policy applied (preferences, quiet hours, frequency cap), dedupe on a key of user, event, channel and template version with a seven-day window, then a fan-out in chunks of 500 into per-channel queues with their own rate limits, then a provider call and a receipt. Dedupe, collapse and cap are three rules with three windows, and the cap has to slide or it lets six through at midnight. Fifty million a day is 580 a second, but a campaign is 16,667 and the 9am quiet-hours release is 50,000, so the system is sized by the peak and the release is jittered over half an hour. Sent is not delivered: only a receipt is, and hard bounces suppress immediately or the sending domain is gone within a week.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="25" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-scraping.html"><span>Previous</span>24. Design a scraping fleet with proxies and bans</a><a class="next" href="s-cdn.html"><span>Next</span>26. Design a CDN</a></nav>

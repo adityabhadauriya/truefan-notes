@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design an idempotent payment flow</title>
-<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>73 lessons &middot; 941 min</span></p>
+<p class="sidebar-title">Course <span>75 lessons &middot; 1059 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -31,116 +31,352 @@
 <details class="mod"><summary><span class="modn">11</span> Python</summary><ol><li><a href="python.html" data-lesson="60"><span class="num">60</span> Python for this job</a></li></ol></details>
 <details class="mod"><summary><span class="modn">12</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="61"><span class="num">61</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="62"><span class="num">62</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="63"><span class="num">63</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="64"><span class="num">64</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="65"><span class="num">65</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="66"><span class="num">66</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="67"><span class="num">67</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="68"><span class="num">68</span> Scalability and efficiency</a></li></ol></details>
 <details class="mod"><summary><span class="modn">13</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="69"><span class="num">69</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="70"><span class="num">70</span> The question bank</a></li><li><a href="cards.html" data-lesson="71"><span class="num">71</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="72"><span class="num">72</span> The demo script</a></li><li><a href="room.html" data-lesson="73"><span class="num">73</span> What to say in the room</a></li></ol></details>
+<details class="mod"><summary><span class="modn">14</span> Reference</summary><ol><li><a href="numbers.html" data-lesson="74"><span class="num">74</span> Numbers to know</a></li><li><a href="tech.html" data-lesson="75"><span class="num">75</span> Key technologies</a></li></ol></details>
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 22 of 73 &middot; 16 min</p><p class="cando"><strong>You should be able to</strong> make a retried payment safe and prove it with a ledger.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 6 &middot; System designs &middot; Lesson 22 of 75 &middot; 28 min</p><p class="cando"><strong>You should be able to</strong> make a retried payment safe, prove it with a ledger, and say what happens when nobody knows whether the money moved.</p></div>
 <h1>Design an idempotent payment flow</h1>
-<p class="lede">Money makes retries dangerous, and every network makes retries necessary. The design is a key chosen before the first attempt, a ledger that only ever appends, and a reconcile job that assumes something went wrong.</p>
-
-<div class="plain">
-  <p class="eyebrow">In plain words</p>
-  <p>A payment request can time out after the money has already moved. If you retry blindly you charge twice; if you never retry you lose the sale. Neither is acceptable, so the request carries a unique key, and both your system and the provider treat a repeat of that key as the same payment.</p>
-  <p>Then you keep a ledger: every movement is a new row, never an edit. The balance is a sum of rows. When something is unclear, the reconcile job compares your ledger against the provider's and finds the difference before the customer does.</p>
+<p class="lede">Money makes retries dangerous, and every network makes retries necessary. The design is a key chosen before the first attempt, a record written before the call leaves, a ledger that only ever appends, and a job that assumes something went wrong.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>The question behind the question</li>
+    <li>Requirements, and the numbers that fall out of them</li>
+    <li>Core entities</li>
+    <li>The API</li>
+    <li>The design, in the order you say it out loud</li>
+    <li>Deep dive: the idempotency record</li>
+    <li>Deep dive: the ledger, and the one transaction</li>
+    <li>Deep dive: reconcile, the job that assumes you were wrong</li>
+    <li>Failure behaviour, component by component</li>
+    <li>Trade-offs, and the signal to switch</li>
+    <li>The arithmetic on one page</li>
+    <li>What the interviewer is listening for</li>
+    <li>Follow-ups they will push with</li>
+  </ol>
 </div>
 
-<figure class="diagram"><svg class="dg" viewBox="0 0 420 388" role="img" aria-label="An idempotent payment: the key, the ledger, and the reconcile" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Client sends a key</text><text class="dg-s" x="119.0" y="53.5">one per purchase attempt</text><text class="dg-n" x="244.0" y="31.0">The key is the whole trick:</text><text class="dg-n" x="244.0" y="43.0">it is chosen before the first</text><text class="dg-n" x="244.0" y="55.0">try</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Server records intent</text><text class="dg-s" x="119.0" y="129.5">key to state, unique index</text><text class="dg-n" x="244.0" y="107.0">The unique constraint is what</text><text class="dg-n" x="244.0" y="119.0">makes a duplicate impossible</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Call the provider</text><text class="dg-s" x="119.0" y="205.5">with the same key</text><text class="dg-n" x="244.0" y="183.0">The provider dedupes on its</text><text class="dg-n" x="244.0" y="195.0">side too, so both ends are</text><text class="dg-n" x="244.0" y="207.0">safe</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">Ledger entry</text><text class="dg-s" x="119.0" y="281.5">double entry, append only</text><text class="dg-n" x="244.0" y="259.0">Balance is derived, never</text><text class="dg-n" x="244.0" y="271.0">overwritten</text></g><path class="dg-edge" d="M119.0,296.0 Q111.1,309.2 117.4,319.0"/><path class="dg-edge dg-head" d="M117.4,319.0 L117.2,310.5 M117.4,319.0 L111.0,313.5"/><g class="dg-node"><path class="dg-box" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M11.8,321.1 Q118.3,320.2 224.7,321.1 Q233.7,321.1 233.7,330.1 Q232.8,346.8 233.7,363.4 Q233.7,372.4 224.7,372.4 Q118.3,371.8 11.8,372.4 Q2.8,372.4 2.8,363.4 Q3.4,346.8 2.8,330.1 Q2.8,321.1 11.8,321.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="344.5">Reconcile</text><text class="dg-s" x="119.0" y="357.5">scheduled, provider against ledger</text><text class="dg-n" x="244.0" y="335.0">The reconcile job is what</text><text class="dg-n" x="244.0" y="347.0">finds the money that moved</text><text class="dg-n" x="244.0" y="359.0">twice</text></g></svg><figcaption>The key is chosen by the client before the first attempt, and the unique index on it is what makes a duplicate impossible. The reconcile step is not optional: it is how a system with two sources of truth stays honest.</figcaption></figure>
+<h2>1. The question behind the question</h2>
+<p>The interviewer says: "We take card payments from buyers and pay out to sellers. Build the payment API. It has to be correct."</p>
+<p>What is being tested is not your knowledge of a payment provider's SDK. It is whether you understand three things that are true of every system that touches money:</p>
+<ol>
+  <li><strong>The network is unreliable and the money is not.</strong> A request can time out after the charge succeeded. The caller cannot tell those two cases apart, so the design has to survive not knowing.</li>
+  <li><strong>A duplicate charge is worse than a failed payment.</strong> A failed payment costs a sale and an apology. A duplicate charge costs a refund, a support ticket, a chargeback fee, and the customer's belief that you are careless. When you must choose, you choose to fail closed.</li>
+  <li><strong>You do not own the truth.</strong> The card network and the payment service provider (PSP: the company that talks to the card networks for you, for example Razorpay or Stripe) hold the authoritative record of whether money moved. Your database holds your <em>belief</em> about it. The job of this design is to keep the belief and the truth from drifting, and to notice within a day when they do.</li>
+</ol>
+<p>Everything below follows from those three. If you say them out loud in the first two minutes, the rest of the interview becomes a conversation about mechanics instead of a quiz.</p>
 
-<h2>1. Requirements and scale</h2>
+<h2>2. Requirements, and the numbers that fall out of them</h2>
+<p>Say the numbers before the design, because they are what turn opinions into decisions. A marketplace with 5 million payments a day is a different system from one with 5 thousand.</p>
+
+<h3>Functional</h3>
 <ul>
-  <li><strong>Correctness first.</strong> No double charge, no lost charge, and every state change attributable to a key.</li>
-  <li><strong>Exactly-once effects on an at-least-once network.</strong> That phrase is the whole design constraint, and it belongs in the answer.</li>
-  <li><strong>Volume.</strong> Say 500 payments per second at peak, which is high enough that the ledger is a write-heavy system.</li>
-  <li><strong>Latency.</strong> The user is waiting, so the authorise path targets a few hundred milliseconds, with the provider as the floor.</li>
-  <li><strong>Audit.</strong> Every row immutable, every state transition timestamped, nothing deleted.</li>
+  <li>Charge a saved card. The card number never enters our systems: the client sends a <strong>token</strong> (a reference the PSP gave us when the card was first entered, which stands in for the number) and we send the token onward.</li>
+  <li>Refund in full or in part, possibly many times against one payment.</li>
+  <li>Authorise now, capture later, for anything that ships or is consumed after the order (a hotel night, a physical parcel).</li>
+  <li>Tell the merchant what happened, and accept asynchronous events from the PSP when the answer arrives out of band.</li>
+  <li>Reconcile daily: prove that our record and the PSP's settlement file agree.</li>
 </ul>
 
-<h2>2. The design</h2>
-<ol>
-  <li><strong>Client generates the key.</strong> A UUID per purchase attempt, sent with the request. If the client cannot be trusted to do this, the server derives one from the cart and a session, but it must be stable across retries.</li>
-  <li><strong>Record intent first.</strong> Insert the payment row with the key and a unique index, in state <code>created</code>. If the insert conflicts, this is a retry: return the existing row's state instead of charging again.</li>
-  <li><strong>Call the provider with the same key.</strong> Providers support an idempotency key, so their side deduplicates too. Both ends protected is the point.</li>
-  <li><strong>Append to the ledger.</strong> A double-entry ledger: every movement is two rows, debit and credit, append only. Balances are derived, never stored as an editable number.</li>
-  <li><strong>State machine, not booleans.</strong> <code>created → authorised → captured → settled</code>, with <code>failed</code> and <code>refunded</code> as explicit states. A payment in an unknown state is a bug, and the machine makes it visible.</li>
-  <li><strong>Reconcile on a schedule.</strong> Pull the provider's view for the day, match by key, and flag anything that differs: charged but not recorded, recorded but not charged, amount mismatch. This is what catches the timeout that happened after the money moved.</li>
-  <li><strong>Webhooks as the source of truth for asynchronous outcomes.</strong> Verify the signature, deduplicate by event id, and apply the same state machine.</li>
+<h3>Non-functional, with the number that makes it real</h3>
+<table>
+  <tr><th>Property</th><th>Target</th><th>What the number means</th></tr>
+  <tr><td>No double charge</td><td>Zero, by construction</td><td>Not "rare". Enforced by a unique constraint, tested by running every handler twice.</td></tr>
+  <tr><td>API latency</td><td>p99 250ms excluding the PSP</td><td>The PSP's own p99 is around 180ms, so our own work gets a 70ms budget: two writes and a call setup.</td></tr>
+  <tr><td>Availability of the write path</td><td>99.99%</td><td>52.6 minutes of downtime a year (525,600 minutes x 0.0001). Enough for two failovers and no more, so every failover has to be short.</td></tr>
+  <tr><td>Durability</td><td>Survives the loss of one availability zone</td><td>Synchronous replica in a second zone, commit acknowledged only after both have it. Costs about 1ms per write, which is why it is only on the money tables.</td></tr>
+  <tr><td>Audit retention</td><td>7 years, immutable</td><td>Driven by tax and card-network rules, not by taste. It is the reason the ledger is append-only rather than a table you update.</td></tr>
+  <tr><td>Card data</td><td>Never stored, never logged</td><td>PCI DSS scope. If a card number touches your server you inherit an audit regime; tokenisation keeps you in the lightest tier (SAQ-A-EP).</td></tr>
+  <tr><td>Amounts</td><td>Integer minor units</td><td>Paise, cents. Never a float: 0.1 + 0.2 is not 0.3 in binary floating point, and a rounding error in a ledger is a support ticket that cannot be argued away.</td></tr>
+</table>
+
+<h3>Scale, derived</h3>
+<table>
+  <tr><th>Quantity</th><th>Arithmetic</th><th>Result</th></tr>
+  <tr><td>Average payment rate</td><td>5,000,000 / 86,400 seconds</td><td>58 per second</td></tr>
+  <tr><td>Peak rate</td><td>58 x 6 (a festival sale peaks at 5 to 10 times the average; 6 is conservative)</td><td>350 per second</td></tr>
+  <tr><td>Client retries</td><td>2% of calls, because mobile clients time out and retry</td><td>100,000 duplicate requests a day that must not charge twice</td></tr>
+  <tr><td>Ledger rows</td><td>4 rows per payment (debit receivable, credit payable, and two for the fee)</td><td>20 million rows a day</td></tr>
+  <tr><td>Ledger storage</td><td>20M rows x 400 bytes with indexes</td><td>8 GB a day, 2.9 TB a year</td></tr>
+  <tr><td>Concurrent requests at peak</td><td>350 per second x 0.25 seconds in flight</td><td>88 concurrent, so a 40-connection pool on each of 3 instances is enough</td></tr>
+</table>
+<p class="small">Those last two lines are the kind of thing that separates a candidate who has run a system from one who has read about one. A payment API at 5 million a day is not a scale problem at all. It is a correctness problem with a modest amount of traffic attached, and saying so is a good answer.</p>
+
+<h2>3. Core entities</h2>
+<p>Six tables carry the whole design. Name them and what identifies each one, and the interviewer can see the shape of your data model before you draw anything.</p>
+<table>
+  <tr><th>Entity</th><th>What it is</th><th>Identity</th></tr>
+  <tr><td><code>payment</code></td><td>One intent to move money: amount, currency, merchant, state, PSP reference.</td><td><code>payment_id</code>, a sortable unique id (ULID) generated by us, not the PSP.</td></tr>
+  <tr><td><code>payment_attempt</code></td><td>One call to the PSP. A payment can have several attempts, and each is a row.</td><td><code>attempt_id</code>, plus the idempotency key sent to the PSP.</td></tr>
+  <tr><td><code>ledger_entry</code></td><td>One side of one movement: an account, a direction, an amount. Append only.</td><td><code>(entry_id, sequence)</code>, where sequence orders entries per account.</td></tr>
+  <tr><td><code>idempotency_record</code></td><td>The key, a hash of the request body, the state of the work, and the exact response bytes to replay.</td><td><code>(merchant_id, key)</code>, with a unique index. This is the concurrency control.</td></tr>
+  <tr><td><code>psp_event</code></td><td>An inbound webhook, stored before it is processed.</td><td><code>psp_event_id</code>, unique, so a redelivered event is a no-op.</td></tr>
+  <tr><td><code>outbox</code></td><td>The event we publish to the rest of the company ("payment captured"), written in the same transaction as the state change.</td><td><code>event_id</code>, published at least once, consumed idempotently.</td></tr>
+</table>
+<p>The relationship that matters: one <code>payment</code> has many <code>payment_attempt</code> rows, and exactly one of them ends up associated with the money that actually moved. The attempts are how you reconstruct what happened when the answer is unclear, which is the whole game.</p>
+
+<h2>4. The API</h2>
+<p>Three endpoints and one webhook. Note what is required rather than optional, because the required header is the design.</p>
+<figure class="code"><figcaption>the whole surface</figcaption><pre><code>POST /v1/payments
+  Idempotency-Key: 7f3c1e42-...        # required. 422 if missing.
+  { "amount_minor": 149900, "currency": "INR",
+    "merchant_id": "m_8842", "card_token": "tok_9fA...",
+    "capture": "automatic" }            # or "manual"
+  -&gt; 201 { "payment_id": "pay_01J...", "state": "AUTHORISED", "psp_ref": "..." }
+  -&gt; 200 same body, replayed from the idempotency record
+  -&gt; 409 { "state": "IN_FLIGHT" }       # the same key is being worked on right now
+  -&gt; 422 { "error": "key_reused_with_different_body" }
+
+POST /v1/payments/{payment_id}/refunds
+  Idempotency-Key: required, and derived from the refund request, not the payment
+  { "amount_minor": 50000, "reason": "returned" }
+
+GET  /v1/payments/{payment_id}          # read from our row, never from the PSP
+
+POST /webhooks/psp                      # signature verified, body stored, then processed
+</code></pre></figure>
+<p>Two decisions are visible in that block. First, the key is a <strong>header on the write</strong>, not a field in the body, because it is metadata about the attempt and not part of the payment. Second, a replayed request returns <code>200</code> with the original body while a fresh one returns <code>201</code>, so a client can tell the difference without reading a log.</p>
+
+<h2>5. The design, in the order you say it out loud</h2>
+<p>Follow one payment through. Each step names what is durable after it, because that is what decides what survives a crash.</p>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 628" role="img" aria-label="The write path for a payment: idempotency gate, write-ahead intent, one transaction for state and ledger, and the three exits that are not the happy path" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,13.9 Q125.1,13.1 233.0,14.0 Q239.9,14.0 240.0,21.0 Q239.8,42.2 240.0,61.0 Q240.0,67.6 233.0,68.0 Q125.1,67.1 15.0,68.0 Q8.1,68.0 8.0,61.0 Q7.8,42.2 8.0,21.0 Q8.0,14.0 15.0,14.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,13.9 Q125.1,13.1 233.0,14.0 Q239.9,14.0 240.0,21.0 Q239.8,42.2 240.0,61.0 Q240.0,67.6 233.0,68.0 Q125.1,67.1 15.0,68.0 Q8.1,68.0 8.0,61.0 Q7.8,42.2 8.0,21.0 Q8.0,14.0 15.0,14.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="31.0">1 Client sends a request</text><text class="dg-s" x="124.0" y="46.0">POST /v1/payments</text><text class="dg-s" x="124.0" y="61.0">Idempotency-Key: one per intent</text></g><g class="dg-node"><path class="dg-box" d="M15.0,91.8 Q124.5,92.2 233.0,92.2 Q239.5,92.0 240.0,99.0 Q238.8,118.1 240.0,139.0 Q240.0,146.1 233.0,146.0 Q124.5,146.2 15.0,146.0 Q8.5,146.0 8.0,139.0 Q6.8,118.1 8.0,99.0 Q8.0,92.0 15.0,92.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,91.8 Q124.5,92.2 233.0,92.2 Q239.5,92.0 240.0,99.0 Q238.8,118.1 240.0,139.0 Q240.0,146.1 233.0,146.0 Q124.5,146.2 15.0,146.0 Q8.5,146.0 8.0,139.0 Q6.8,118.1 8.0,99.0 Q8.0,92.0 15.0,92.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="109.0">2 Idempotency gate</text><text class="dg-s" x="124.0" y="124.0">INSERT (merchant, key)</text><text class="dg-s" x="124.0" y="139.0">unique index decides, not a SELECT</text></g><g class="dg-node"><path class="dg-box" d="M15.0,169.9 Q122.8,169.3 233.0,170.1 Q239.6,170.0 240.0,177.0 Q238.9,197.1 240.0,217.0 Q240.0,223.7 233.0,224.0 Q122.8,223.3 15.0,224.0 Q8.4,224.0 8.0,217.0 Q6.9,197.1 8.0,177.0 Q8.0,170.0 15.0,170.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,169.9 Q122.8,169.3 233.0,170.1 Q239.6,170.0 240.0,177.0 Q238.9,197.1 240.0,217.0 Q240.0,223.7 233.0,224.0 Q122.8,223.3 15.0,224.0 Q8.4,224.0 8.0,217.0 Q6.9,197.1 8.0,177.0 Q8.0,170.0 15.0,170.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="187.0">3 Write-ahead intent</text><text class="dg-s" x="124.0" y="202.0">payment row + attempt row</text><text class="dg-s" x="124.0" y="217.0">committed before the call leaves</text></g><g class="dg-node"><path class="dg-box" d="M15.0,248.1 Q124.6,248.3 233.0,248.2 Q239.8,248.0 240.0,255.0 Q239.6,274.9 240.0,295.0 Q240.0,302.1 233.0,302.0 Q124.6,302.3 15.0,302.0 Q8.2,302.0 8.0,295.0 Q7.6,274.9 8.0,255.0 Q8.0,248.0 15.0,248.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,248.1 Q124.6,248.3 233.0,248.2 Q239.8,248.0 240.0,255.0 Q239.6,274.9 240.0,295.0 Q240.0,302.1 233.0,302.0 Q124.6,302.3 15.0,302.0 Q8.2,302.0 8.0,295.0 Q7.6,274.9 8.0,255.0 Q8.0,248.0 15.0,248.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="265.0">4 Call the PSP</text><text class="dg-s" x="124.0" y="280.0">same key on every retry</text><text class="dg-s" x="124.0" y="295.0">p99 180ms, timeout 10s</text></g><g class="dg-node"><path class="dg-box" d="M15.0,326.2 Q124.4,325.1 233.0,325.9 Q240.0,326.0 240.0,333.0 Q239.9,351.7 240.0,373.0 Q240.0,379.6 233.0,380.0 Q124.4,379.1 15.0,380.0 Q8.0,380.0 8.0,373.0 Q7.9,351.7 8.0,333.0 Q8.0,326.0 15.0,326.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,326.2 Q124.4,325.1 233.0,325.9 Q240.0,326.0 240.0,333.0 Q239.9,351.7 240.0,373.0 Q240.0,379.6 233.0,380.0 Q124.4,379.1 15.0,380.0 Q8.0,380.0 8.0,373.0 Q7.9,351.7 8.0,333.0 Q8.0,326.0 15.0,326.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="343.0">5 One transaction</text><text class="dg-s" x="124.0" y="358.0">state + 4 ledger rows + outbox</text><text class="dg-s" x="124.0" y="373.0">append only, never an UPDATE</text></g><g class="dg-node"><path class="dg-box" d="M15.0,403.9 Q125.5,405.0 233.0,404.5 Q239.8,404.0 240.0,411.0 Q239.6,430.1 240.0,451.0 Q240.0,458.4 233.0,458.0 Q125.5,459.0 15.0,458.0 Q8.2,458.0 8.0,451.0 Q7.6,430.1 8.0,411.0 Q8.0,404.0 15.0,404.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,403.9 Q125.5,405.0 233.0,404.5 Q239.8,404.0 240.0,411.0 Q239.6,430.1 240.0,451.0 Q240.0,458.4 233.0,458.0 Q125.5,459.0 15.0,458.0 Q8.2,458.0 8.0,451.0 Q7.6,430.1 8.0,411.0 Q8.0,404.0 15.0,404.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="421.0">6 Webhook settles it</text><text class="dg-s" x="124.0" y="436.0">dedupe on the PSP event id</text><text class="dg-s" x="124.0" y="451.0">a webhook is a hint, not truth</text></g><g class="dg-node"><path class="dg-box" d="M15.0,482.0 Q124.3,481.5 233.0,482.5 Q239.6,482.0 240.0,489.0 Q238.9,509.7 240.0,529.0 Q240.0,535.8 233.0,536.0 Q124.3,535.5 15.0,536.0 Q8.4,536.0 8.0,529.0 Q6.9,509.7 8.0,489.0 Q8.0,482.0 15.0,482.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,482.0 Q124.3,481.5 233.0,482.5 Q239.6,482.0 240.0,489.0 Q238.9,509.7 240.0,529.0 Q240.0,535.8 233.0,536.0 Q124.3,535.5 15.0,536.0 Q8.4,536.0 8.0,529.0 Q6.9,509.7 8.0,489.0 Q8.0,482.0 15.0,482.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="499.0">7 Nightly reconcile</text><text class="dg-s" x="124.0" y="514.0">settlement file, 5M lines</text><text class="dg-s" x="124.0" y="529.0">the only place both ends meet</text></g><path class="dg-edge" d="M124.0,68.0 Q124.0,80.0 124.0,91.0"/><path class="dg-edge dg-head" d="M124.0,91.0 L120.5,83.2 M124.0,91.0 L127.5,83.2" fill="none"/><path class="dg-edge" d="M124.0,146.0 Q124.0,158.0 124.0,169.0"/><path class="dg-edge dg-head" d="M124.0,169.0 L120.5,161.2 M124.0,169.0 L127.5,161.2" fill="none"/><path class="dg-edge" d="M124.0,224.0 Q124.0,236.0 124.0,247.0"/><path class="dg-edge dg-head" d="M124.0,247.0 L120.5,239.2 M124.0,247.0 L127.5,239.2" fill="none"/><path class="dg-edge" d="M124.0,302.0 Q124.0,314.0 124.0,325.0"/><path class="dg-edge dg-head" d="M124.0,325.0 L120.5,317.2 M124.0,325.0 L127.5,317.2" fill="none"/><path class="dg-edge" d="M124.0,380.0 Q124.0,392.0 124.0,403.0"/><path class="dg-edge dg-head" d="M124.0,403.0 L120.5,395.2 M124.0,403.0 L127.5,395.2" fill="none"/><path class="dg-edge" d="M124.0,458.0 Q124.0,470.0 124.0,481.0"/><path class="dg-edge dg-head" d="M124.0,481.0 L120.5,473.2 M124.0,481.0 L127.5,473.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M269.0,97.8 Q336.2,97.3 401.0,97.7 Q408.4,98.0 408.0,105.0 Q409.0,119.0 408.0,133.0 Q408.0,139.7 401.0,140.0 Q336.2,139.3 269.0,140.0 Q261.6,140.0 262.0,133.0 Q263.0,119.0 262.0,105.0 Q262.0,98.0 269.0,98.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M269.0,97.8 Q336.2,97.3 401.0,97.7 Q408.4,98.0 408.0,105.0 Q409.0,119.0 408.0,133.0 Q408.0,139.7 401.0,140.0 Q336.2,139.3 269.0,140.0 Q261.6,140.0 262.0,133.0 Q263.0,119.0 262.0,105.0 Q262.0,98.0 269.0,98.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="335.0" y="116.5">same key again</text><text class="dg-s" x="335.0" y="131.5">replay the stored reply</text></g><path class="dg-edge dg-loop" d="M240.0,119.0 Q251.0,119.0 261.0,119.0"/><path class="dg-edge dg-loop dg-head" d="M261.0,119.0 L253.2,122.5 M261.0,119.0 L253.2,115.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M269.0,252.3 Q336.4,251.5 401.0,252.1 Q407.9,252.0 408.0,259.0 Q407.7,276.0 408.0,291.0 Q408.0,297.8 401.0,298.0 Q336.4,297.5 269.0,298.0 Q262.1,298.0 262.0,291.0 Q261.7,276.0 262.0,259.0 Q262.0,252.0 269.0,252.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M269.0,252.3 Q336.4,251.5 401.0,252.1 Q407.9,252.0 408.0,259.0 Q407.7,276.0 408.0,291.0 Q408.0,297.8 401.0,298.0 Q336.4,297.5 269.0,298.0 Q262.1,298.0 262.0,291.0 Q261.7,276.0 262.0,259.0 Q262.0,252.0 269.0,252.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="335.0" y="265.0">no reply in 10s</text><text class="dg-s" x="335.0" y="280.0">state UNKNOWN</text><text class="dg-s" x="335.0" y="295.0">sweeper asks the PSP</text></g><path class="dg-edge dg-fail" d="M240.0,275.0 Q251.0,275.0 261.0,275.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M261.0,275.0 L253.2,278.5 M261.0,275.0 L253.2,271.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M269.0,329.5 Q336.0,329.3 401.0,329.5 Q407.6,330.0 408.0,337.0 Q406.9,352.2 408.0,369.0 Q408.0,375.7 401.0,376.0 Q336.0,375.3 269.0,376.0 Q262.4,376.0 262.0,369.0 Q260.9,352.2 262.0,337.0 Q262.0,330.0 269.0,330.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M269.0,329.5 Q336.0,329.3 401.0,329.5 Q407.6,330.0 408.0,337.0 Q406.9,352.2 408.0,369.0 Q408.0,375.7 401.0,376.0 Q336.0,375.3 269.0,376.0 Q262.4,376.0 262.0,369.0 Q260.9,352.2 262.0,337.0 Q262.0,330.0 269.0,330.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="335.0" y="343.0">txn fails</text><text class="dg-s" x="335.0" y="358.0">attempt row survives</text><text class="dg-s" x="335.0" y="373.0">replay reads it</text></g><path class="dg-edge dg-fail" d="M240.0,353.0 Q251.0,353.0 261.0,353.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M261.0,353.0 L253.2,356.5 M261.0,353.0 L253.2,349.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M15.0,565.8 Q208.3,565.1 401.0,565.7 Q407.7,566.0 408.0,573.0 Q407.2,588.9 408.0,605.0 Q408.0,611.6 401.0,612.0 Q208.3,611.1 15.0,612.0 Q8.3,612.0 8.0,605.0 Q7.2,588.9 8.0,573.0 Q8.0,566.0 15.0,566.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M15.0,565.8 Q208.3,565.1 401.0,565.7 Q407.7,566.0 408.0,573.0 Q407.2,588.9 408.0,605.0 Q408.0,611.6 401.0,612.0 Q208.3,611.1 15.0,612.0 Q8.3,612.0 8.0,605.0 Q7.2,588.9 8.0,573.0 Q8.0,566.0 15.0,566.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="208.0" y="586.5">The rule the whole design rests on</text><text class="dg-s" x="208.0" y="601.5">the record of the attempt is durable before the side effect happens</text></g><text x="8.0" y="622.0" style="font-size:11px;text-anchor:start;fill:#8a4b12" font-weight="620">A timeout is never a failure. It is an unknown, and something has to go and ask.</text></svg><figcaption>The happy path is the left column. The right column is the part that decides the design: a repeat replays, a silence becomes UNKNOWN, and a rolled back transaction leaves a record that can be replayed. Nothing here retries blind.</figcaption></figure>
+<ol class="steps">
+  <li><strong>The client picks the key.</strong> An idempotency key is a value that names one intent, so that repeating the request is the same request. It has to come from the client: only the client knows that the request it is about to send is a retry of the one that timed out. A server-generated key would be a new key on every retry, which is exactly the thing you are trying to prevent.</li>
+  <li><strong>The gate.</strong> Insert <code>(merchant_id, key)</code> into the idempotency table. If the insert succeeds, you own this intent and continue. If it conflicts, someone else already owns it: read the row. If it holds a finished response, replay those exact bytes. If it is still in flight, return <code>409</code> with a retry hint. There is no race here because the unique index is the lock, and a constraint check is atomic in a way that a read followed by a write is not.</li>
+  <li><strong>Write-ahead intent.</strong> In one transaction: insert the <code>payment</code> row in state <code>CREATED</code>, insert a <code>payment_attempt</code> row in state <code>SENDING</code>, commit. Now the intention to call the PSP is on disk before the call leaves. This single line of discipline is what makes every later recovery possible.</li>
+  <li><strong>Call the PSP</strong> with our <code>payment_id</code> as the PSP's idempotency key. If it answers, continue. If it times out, do not decide anything: mark the payment <code>UNKNOWN</code> and let the sweeper resolve it, because a timeout means "I do not know", not "it failed".</li>
+  <li><strong>One transaction for the consequence.</strong> Update the payment state, insert the ledger entries, insert the outbox row, update the idempotency record with the response. One commit. Either all of it happened or none of it did, so there is no state where the money moved and the books disagree.</li>
+  <li><strong>The webhook settles it.</strong> The PSP calls us when authorisation turns into capture, or when a capture is later reversed. Verify the signature, store the event with its id, and only then process it. A redelivered event hits the unique id and does nothing.</li>
+  <li><strong>Reconcile at night.</strong> The PSP sends a settlement file with every movement of the previous day. Compare it against the ledger. This is the only place where both sides of the story are in the same room, and it is not optional.</li>
 </ol>
 
-<h2>3. Trade-offs worth saying out loud</h2>
-<table>
-  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
-  <tr><td>Client-supplied idempotency key</td><td>Retries from the client are safe by construction</td><td>A client can reuse a key for a different purchase, so the payload must be hashed and compared</td><td>Clients are untrusted and buggy: then derive the key server-side</td></tr>
-  <tr><td>Unique index on the key</td><td>The database, not the application, prevents duplicates</td><td>Every write is a potential conflict to handle</td><td>Never: this is the load-bearing part</td></tr>
-  <tr><td>Append-only ledger</td><td>Auditable, replayable, no lost history</td><td>Storage grows forever, and corrections are new rows</td><td>Reporting needs a materialised view: add one, keep the ledger</td></tr>
-  <tr><td>Synchronous provider call</td><td>The user gets an answer immediately</td><td>A slow provider is a slow checkout, and a timeout is ambiguous</td><td>Timeouts dominate: then authorise asynchronously and notify</td></tr>
-  <tr><td>Reconcile daily</td><td>Cheap, and catches the long tail</td><td>Up to a day of unnoticed mismatch</td><td>Mismatch cost is high: reconcile hourly for high-value flows</td></tr>
-</table>
+<h2>6. Deep dive: the idempotency record</h2>
+<p>This is where most candidates stop at "use an idempotency key" and where the interview is won. The record is not a cache. It is a small state machine with its own crash windows.</p>
 
-<h2>4. What breaks</h2>
-<table class="checklist">
-  <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
-  <tr>
-    <td data-label="What breaks">The provider call times out after the charge succeeded, the client retries, and the customer pays twice.</td>
-    <td data-label="Prevent">The same idempotency key on the retry, plus a unique index that turns the second attempt into a read.</td>
-    <td data-label="Detect">Duplicate-key hits, and the reconcile job's count of charges without a matching ledger row.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">The write to your database fails after the charge, so the money moved and nothing recorded it.</td>
-    <td data-label="Prevent">Record intent before the call, so the row exists in <code>created</code> and can be resolved by the provider's answer or by reconcile.</td>
-    <td data-label="Detect">Payments stuck in <code>created</code> or <code>authorised</code> past the p99, alerted with their keys.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A webhook arrives twice, or out of order, and the state machine moves backwards.</td>
-    <td data-label="Prevent">Deduplicate by event id, and make transitions monotonic: a state can only advance.</td>
-    <td data-label="Detect">Rejected-transition count, and events whose timestamp precedes the current state's.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">A retried request reuses the key with a different amount, and the system treats it as the same payment.</td>
-    <td data-label="Prevent">Store a hash of the payload with the key and reject a mismatch loudly.</td>
-    <td data-label="Detect">Key-reuse-with-different-payload count, which should be zero and alerted on.</td>
-  </tr>
-  <tr>
-    <td data-label="What breaks">Refunds and partial captures break the balance because the ledger was a mutable column.</td>
-    <td data-label="Prevent">Double-entry rows for every movement, with refunds and partial captures as their own entries.</td>
-    <td data-label="Detect">A nightly invariant check: sum of debits equals sum of credits, per account and overall.</td>
-  </tr>
-</table>
-
-<h2>5. Numbers to quote</h2>
-<table>
-  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
-  <tr><td>Idempotency key lifetime</td><td>At least 24 hours at the provider</td><td>Retries after a network partition can be minutes or hours late</td></tr>
-  <tr><td>Reconcile window</td><td>Daily for standard flows, hourly for high value</td><td>Mismatch detection time is a business decision</td></tr>
-  <tr><td>Peak rate</td><td>500 payments per second</td><td>Makes the ledger a write-heavy system, which shapes storage</td></tr>
-  <tr><td>Authorise latency</td><td>A few hundred ms, provider-bound</td><td>You cannot be faster than the provider, so budget around it</td></tr>
-  <tr><td>Invariant</td><td>Debits equal credits, always</td><td>One query that catches a whole class of corruption</td></tr>
-</table>
-
-<h2>6. What changes at 10x, and what breaks first</h2>
+<h3>What is in the row</h3>
+<figure class="code"><figcaption>idempotency_record</figcaption><pre><code>merchant_id     text      -- scope, because two merchants can pick the same key
+key             text      -- client supplied, opaque to us
+request_hash    bytea     -- sha256 of the canonical body, to catch key reuse
+state           text      -- IN_FLIGHT | DONE | FAILED_RETRYABLE
+response_status int       -- 201, 409, 422
+response_body   bytea     -- the exact bytes, replayed verbatim
+created_at      timestamptz
+expires_at      timestamptz  -- created_at + 24 hours
+UNIQUE (merchant_id, key)
+</code></pre></figure>
+<p>Four properties matter, and each one has a reason:</p>
 <ul>
-  <li><strong>First to break: the reconcile job's runtime.</strong> Ten times the payments is ten times the API pages, so reconcile goes from minutes to hours and needs partitioning by provider account.</li>
-  <li><strong>Then the ledger's write path.</strong> Append-only means it grows without bound, so it gets partitioned by time and the reporting layer reads a materialised view.</li>
-  <li><strong>Then webhook volume.</strong> At ten times the events, dedupe storage and signature verification become real costs, so events get batched and the dedupe window is bounded.</li>
-  <li><strong>What does not change:</strong> the key. Exactly-once effects stay a property of the key and the unique index, at any scale.</li>
+  <li><strong>Scoped to the merchant.</strong> Without the scope, merchant A could guess or collide with merchant B's key and read back a response that is not theirs. That is a data leak wearing an idempotency hat.</li>
+  <li><strong>Hashed body.</strong> If the same key arrives with a different body, that is a client bug and it must be a <code>422</code>, not a silent replay of the old response. Silently replaying means the client thinks it charged 1,499 rupees when it actually charged 499.</li>
+  <li><strong>Stored response bytes.</strong> Not a reconstructed response from the payment row. Reconstructing seems cleaner and is a trap: the second call must return exactly what the first one returned, including fields that have since changed.</li>
+  <li><strong>Twenty-four hours.</strong> Long enough for every realistic client retry and for support to replay a request by hand. Short enough that the table stays small: 5.1M rows a day at 300 bytes is 1.5 GB, and the TTL keeps the live set at about one day's worth.</li>
 </ul>
 
-<h2>7. What an interviewer asks</h2>
+<h3>The crash in the middle</h3>
+<p>The interesting case is a process that dies between step 3 and step 5. The key is in the table, the payment row exists, the attempt row says <code>SENDING</code>, and nobody knows whether the PSP got the call.</p>
+<p>The wrong answer, which is also the common one, is to retry the PSP call after a timeout and trust that the key makes it safe. That is fine only if the PSP honours idempotency keys, which most modern ones do and some older ones do not. The right answer does not depend on that at all:</p>
+<ol class="steps">
+  <li>A sweeper runs every 30 seconds and finds attempts in <code>SENDING</code> older than 60 seconds.</li>
+  <li>For each, it calls the PSP's lookup endpoint with our reference and asks a question, not a request: <em>did you ever see this?</em></li>
+  <li>If the PSP says yes, the sweeper applies the same transaction from step 5 and the payment completes.</li>
+  <li>If the PSP says no, the attempt is marked failed and the client's retry with the same key starts a fresh attempt.</li>
+  <li>If the PSP cannot answer, the attempt stays in <code>SENDING</code> and an alert fires on the age. Nothing is guessed.</li>
+</ol>
+<p>Sixty seconds is the threshold because the PSP's own p99.9 for a charge is well under 30 seconds, so an attempt older than a minute is not slow, it is orphaned. The sweeper interval is half that, so an orphan waits at most 90 seconds before someone asks about it.</p>
+<p class="small">Say the number out loud and then say why it is that number. An interviewer who hears "60 seconds because the PSP's p99.9 is under 30" learns that you size thresholds from measurements; one who hears "60 seconds" learns nothing.</p>
+
+<h2>7. Deep dive: the ledger, and the one transaction</h2>
+<p>A ledger is the record of every movement of money, written so that the total is always zero. It is not a table of balances. The difference is the whole point:</p>
+<ul>
+  <li>A balance you update is a number that can be wrong. An <code>UPDATE balance = balance - 100</code> that runs twice, or that loses a race with another writer, leaves a wrong number and no way to find out what it should have been.</li>
+  <li>A ledger you append to is a set of facts. The balance is <code>SUM(amount)</code> over the rows, so if a row is wrong you can see which row, and the sum is reproducible by anyone with the table.</li>
+</ul>
+<p>Every payment writes at least two rows that sum to zero: the buyer's receivable account is debited, the seller's payable account is credited. The platform fee writes two more. That is the four rows in the arithmetic above.</p>
+<figure class="code"><figcaption>ledger_entry, and the constraint that keeps it honest</figcaption><pre><code>entry_id     bigserial
+txn_id       uuid       -- one payment or refund, shared by its rows
+account      text       -- buyer_receivable:m_8842, seller_payable:s_119
+direction    char(1)    -- 'D' or 'C'
+amount_minor bigint
+currency     char(3)
+created_at   timestamptz
+sequence     bigint     -- per account, monotonic, for replay order
+
+-- append only, enforced by the database rather than by good manners:
+REVOKE UPDATE, DELETE ON ledger_entry FROM app;
+-- and the invariant, checked at commit time:
+CONSTRAINT balanced CHECK (SUM(amount_minor) FILTER (WHERE direction='D')
+                         = SUM(amount_minor) FILTER (WHERE direction='C'));</code></pre></figure>
+<p>That <code>CHECK</code> is not valid PostgreSQL as written, and saying so is better than pretending. In practice you enforce the invariant with a deferred constraint trigger that fires at commit, or with a nightly check that compares the two sums per <code>txn_id</code> and alerts. What matters in the interview is that you name the invariant and say where it is enforced, because an invariant nobody checks is a wish.</p>
+
+<h3>Why the state change and the ledger are one transaction</h3>
+<p>If the payment row says <code>CAPTURED</code> and the ledger has no rows, you have money that moved and no record of where it went. If the ledger has rows and the payment row says <code>SENT</code>, you have books that disagree with your own state machine. Both are recoverable by hand, and both cost a day of an engineer's time and a nervous conversation with finance.</p>
+<p>One transaction removes the whole class. The cost is that the transaction is a little longer and holds locks a little longer: four inserts and two updates, measured in single-digit milliseconds. That is the cheapest insurance in the system.</p>
+
+<h3>Why the outbox is in the same transaction</h3>
+<p>Downstream systems (search, notifications, the seller's dashboard, the fraud model) need to know a payment was captured. If you publish to a queue after the commit, a crash in between means the payment is captured and nobody was told. If you publish before the commit, a rollback means you told the world about a payment that did not happen.</p>
+<p>The outbox is a table row written inside the same transaction. A separate relay process reads new rows in order, publishes them, and marks them sent. Delivery is at least once, so every consumer deduplicates on <code>event_id</code>. This is the only pattern in this design that generalises to every other system you will be asked about, and it costs one table and one process.</p>
+
+<h2>8. Deep dive: reconcile, the job that assumes you were wrong</h2>
+<p>Two systems, two records of the same money, and no shared transaction between them. They will disagree. The only question is whether you find out before the customer does.</p>
+<p>The PSP sends a settlement file daily: one line per movement, about 5 million lines and 200 MB for our volume, arriving at 02:00 for the previous day. Reconcile matches on the PSP reference and sorts every row into one of three buckets:</p>
+<table>
+  <tr><th>Bucket</th><th>What it means</th><th>What the job does</th></tr>
+  <tr><td>In our ledger, not in the file</td><td>We think we charged and the PSP has no record. Almost always a call that never left the building.</td><td>Reverses the ledger entry automatically after T+1, and counts it. A spike means the PSP call path is broken.</td></tr>
+  <tr><td>In the file, not in our ledger</td><td>Money moved and we have no record of it. This is the dangerous one.</td><td>Posts the movement from the file, then pages a human. Never silently absorbed, because it means our write path lost something.</td></tr>
+  <tr><td>Both, different amount</td><td>Currency, fee, or a partial capture that we recorded wrongly.</td><td>Pages a human with both numbers. Never auto-resolves: an automatic fix here hides a real bug forever.</td></tr>
+</table>
+<p>The throughput is worth a sentence, because candidates reach for a data platform when a cron job will do. 5 million rows at 15 thousand rows a second in a single process with a prepared statement is 333 seconds, under six minutes, comfortably inside the night. A Postgres table, a unique index on the PSP reference, and a Python script is the honest answer at this size. Reach for Spark when the file is a hundred times bigger, and say what would make you reach.</p>
+<figure class="diagram dg-xl"><svg class="dg" viewBox="0 0 420 470" role="img" aria-label="Payment state machine: created, sent, authorised, captured, settled, with UNKNOWN and FAILED as the two failure exits and who resolves each" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M15.0,13.7 Q124.6,13.0 233.0,13.7 Q240.0,14.0 240.0,21.0 Q239.9,40.5 240.0,61.0 Q240.0,67.6 233.0,68.0 Q124.6,67.0 15.0,68.0 Q8.0,68.0 8.0,61.0 Q7.9,40.5 8.0,21.0 Q8.0,14.0 15.0,14.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,13.7 Q124.6,13.0 233.0,13.7 Q240.0,14.0 240.0,21.0 Q239.9,40.5 240.0,61.0 Q240.0,67.6 233.0,68.0 Q124.6,67.0 15.0,68.0 Q8.0,68.0 8.0,61.0 Q7.9,40.5 8.0,21.0 Q8.0,14.0 15.0,14.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="31.0">CREATED</text><text class="dg-s" x="124.0" y="46.0">row exists, no money moved</text><text class="dg-s" x="124.0" y="61.0">client may retry safely</text></g><g class="dg-node"><path class="dg-box" d="M15.0,88.6 Q125.2,88.2 233.0,88.2 Q240.1,88.0 240.0,95.0 Q240.2,113.8 240.0,135.0 Q240.0,142.1 233.0,142.0 Q125.2,142.2 15.0,142.0 Q7.9,142.0 8.0,135.0 Q8.2,113.8 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M15.0,88.6 Q125.2,88.2 233.0,88.2 Q240.1,88.0 240.0,95.0 Q240.2,113.8 240.0,135.0 Q240.0,142.1 233.0,142.0 Q125.2,142.2 15.0,142.0 Q7.9,142.0 8.0,135.0 Q8.2,113.8 8.0,95.0 Q8.0,88.0 15.0,88.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="105.0">SENT</text><text class="dg-s" x="124.0" y="120.0">one PSP call is out</text><text class="dg-s" x="124.0" y="135.0">key K, attempt row written</text></g><g class="dg-node"><path class="dg-box" d="M15.0,161.7 Q122.9,163.2 233.0,161.6 Q240.2,162.0 240.0,169.0 Q240.6,189.7 240.0,209.0 Q240.0,216.5 233.0,216.0 Q122.9,217.2 15.0,216.0 Q7.8,216.0 8.0,209.0 Q8.6,189.7 8.0,169.0 Q8.0,162.0 15.0,162.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,161.7 Q122.9,163.2 233.0,161.6 Q240.2,162.0 240.0,169.0 Q240.6,189.7 240.0,209.0 Q240.0,216.5 233.0,216.0 Q122.9,217.2 15.0,216.0 Q7.8,216.0 8.0,209.0 Q8.6,189.7 8.0,169.0 Q8.0,162.0 15.0,162.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="179.0">AUTHORISED</text><text class="dg-s" x="124.0" y="194.0">money held, not taken</text><text class="dg-s" x="124.0" y="209.0">expires in 7 days</text></g><g class="dg-node"><path class="dg-box" d="M15.0,235.4 Q124.4,236.1 233.0,235.5 Q239.9,236.0 240.0,243.0 Q239.7,262.7 240.0,283.0 Q240.0,290.0 233.0,290.0 Q124.4,290.1 15.0,290.0 Q8.1,290.0 8.0,283.0 Q7.7,262.7 8.0,243.0 Q8.0,236.0 15.0,236.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,235.4 Q124.4,236.1 233.0,235.5 Q239.9,236.0 240.0,243.0 Q239.7,262.7 240.0,283.0 Q240.0,290.0 233.0,290.0 Q124.4,290.1 15.0,290.0 Q8.1,290.0 8.0,283.0 Q7.7,262.7 8.0,243.0 Q8.0,236.0 15.0,236.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="253.0">CAPTURED</text><text class="dg-s" x="124.0" y="268.0">money moved</text><text class="dg-s" x="124.0" y="283.0">ledger rows in the same txn</text></g><g class="dg-node"><path class="dg-box" d="M15.0,310.2 Q123.3,309.0 233.0,309.5 Q239.9,310.0 240.0,317.0 Q239.7,335.7 240.0,357.0 Q240.0,363.6 233.0,364.0 Q123.3,363.0 15.0,364.0 Q8.1,364.0 8.0,357.0 Q7.7,335.7 8.0,317.0 Q8.0,310.0 15.0,310.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M15.0,310.2 Q123.3,309.0 233.0,309.5 Q239.9,310.0 240.0,317.0 Q239.7,335.7 240.0,357.0 Q240.0,363.6 233.0,364.0 Q123.3,363.0 15.0,364.0 Q8.1,364.0 8.0,357.0 Q7.7,335.7 8.0,317.0 Q8.0,310.0 15.0,310.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="124.0" y="327.0">SETTLED</text><text class="dg-s" x="124.0" y="342.0">in the PSP settlement file</text><text class="dg-s" x="124.0" y="357.0">the books now agree</text></g><path class="dg-edge" d="M124.0,68.0 Q124.0,80.0 124.0,91.0"/><path class="dg-edge dg-head" d="M124.0,91.0 L120.5,83.2 M124.0,91.0 L127.5,83.2" fill="none"/><path class="dg-edge" d="M124.0,142.0 Q124.0,154.0 124.0,165.0"/><path class="dg-edge dg-head" d="M124.0,165.0 L120.5,157.2 M124.0,165.0 L127.5,157.2" fill="none"/><path class="dg-edge" d="M124.0,216.0 Q124.0,228.0 124.0,239.0"/><path class="dg-edge dg-head" d="M124.0,239.0 L120.5,231.2 M124.0,239.0 L127.5,231.2" fill="none"/><path class="dg-edge" d="M124.0,290.0 Q124.0,302.0 124.0,313.0"/><path class="dg-edge dg-head" d="M124.0,313.0 L120.5,305.2 M124.0,313.0 L127.5,305.2" fill="none"/><g class="dg-node"><path class="dg-box" d="M269.0,88.4 Q335.2,89.1 401.0,87.7 Q407.6,88.0 408.0,95.0 Q407.0,115.9 408.0,135.0 Q408.0,142.4 401.0,142.0 Q335.2,143.1 269.0,142.0 Q262.4,142.0 262.0,135.0 Q261.0,115.9 262.0,95.0 Q262.0,88.0 269.0,88.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M269.0,88.4 Q335.2,89.1 401.0,87.7 Q407.6,88.0 408.0,95.0 Q407.0,115.9 408.0,135.0 Q408.0,142.4 401.0,142.0 Q335.2,143.1 269.0,142.0 Q262.4,142.0 262.0,135.0 Q261.0,115.9 262.0,95.0 Q262.0,88.0 269.0,88.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="335.0" y="105.0">FAILED</text><text class="dg-s" x="335.0" y="120.0">declined, no money</text><text class="dg-s" x="335.0" y="135.0">terminal, tell the user</text></g><path class="dg-edge dg-fail" d="M240.0,115.0 Q251.0,115.0 261.0,115.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M261.0,115.0 L253.2,118.5 M261.0,115.0 L253.2,111.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M269.0,161.7 Q335.7,162.2 401.0,162.3 Q407.7,162.0 408.0,169.0 Q407.3,188.7 408.0,209.0 Q408.0,216.1 401.0,216.0 Q335.7,216.2 269.0,216.0 Q262.3,216.0 262.0,209.0 Q261.3,188.7 262.0,169.0 Q262.0,162.0 269.0,162.0 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M269.0,161.7 Q335.7,162.2 401.0,162.3 Q407.7,162.0 408.0,169.0 Q407.3,188.7 408.0,209.0 Q408.0,216.1 401.0,216.0 Q335.7,216.2 269.0,216.0 Q262.3,216.0 262.0,209.0 Q261.3,188.7 262.0,169.0 Q262.0,162.0 269.0,162.0 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="335.0" y="179.0">UNKNOWN</text><text class="dg-s" x="335.0" y="194.0">no reply in 10s</text><text class="dg-s" x="335.0" y="209.0">sweeper asks the PSP</text></g><path class="dg-edge dg-fail" d="M240.0,189.0 Q251.0,189.0 261.0,189.0" stroke-dasharray="5 4"/><path class="dg-edge dg-head dg-fail" d="M261.0,189.0 L253.2,192.5 M261.0,189.0 L253.2,185.5" fill="none"/><g class="dg-node"><path class="dg-box" d="M269.0,235.7 Q335.3,235.7 401.0,236.3 Q407.7,236.0 408.0,243.0 Q407.2,263.0 408.0,283.0 Q408.0,289.9 401.0,290.0 Q335.3,289.7 269.0,290.0 Q262.3,290.0 262.0,283.0 Q261.2,263.0 262.0,243.0 Q262.0,236.0 269.0,236.0 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M269.0,235.7 Q335.3,235.7 401.0,236.3 Q407.7,236.0 408.0,243.0 Q407.2,263.0 408.0,283.0 Q408.0,289.9 401.0,290.0 Q335.3,289.7 269.0,290.0 Q262.3,290.0 262.0,283.0 Q261.2,263.0 262.0,243.0 Q262.0,236.0 269.0,236.0 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="335.0" y="253.0">REFUNDED</text><text class="dg-s" x="335.0" y="268.0">compensating entries</text><text class="dg-s" x="335.0" y="283.0">never a deleted row</text></g><path class="dg-edge dg-loop" d="M240.0,263.0 Q251.0,263.0 261.0,263.0"/><path class="dg-edge dg-loop dg-head" d="M261.0,263.0 L253.2,266.5 M261.0,263.0 L253.2,259.5" fill="none"/><text x="8.0" y="392.0" style="font-size:11px;text-anchor:start;fill:#16181d" font-weight="620">Two states are terminal for the customer and one is terminal for the operator:</text><text x="8.0" y="408.0" style="font-size:11px;text-anchor:start;fill:#5b616e">a payment sits in UNKNOWN until a job asks the PSP what happened, so the</text><text x="8.0" y="423.0" style="font-size:11px;text-anchor:start;fill:#5b616e">alert is on the count and the age of UNKNOWN, not on the error rate.</text><text x="8.0" y="447.0" style="font-size:11px;text-anchor:start;fill:#5b616e">Every arrow is one database transition, and each one is written before</text><text x="8.0" y="462.0" style="font-size:11px;text-anchor:start;fill:#5b616e">the network call it describes, never after.</text></svg><figcaption>Five states on the way through, and two ways to leave the happy path. The dashed arrows are failures; the green arrow is a refund, which is a new pair of ledger rows rather than a reversal of the old ones.</figcaption></figure>
+<p>The state machine is the contract between the API, the webhook and the reconcile job. Every one of them is allowed to move a payment forward along an edge, and none of them is allowed to invent an edge. That is why the transitions are enforced in one place: a single function that takes <code>(payment_id, expected_state, new_state)</code> and fails loudly if the row is not in the state it expected.</p>
+
+<h2>9. Failure behaviour, component by component</h2>
+<p>For each piece, say what happens when it dies. An interviewer who asks "what if X fails" is checking whether you have thought past the diagram, and the answer is always one of three: fail closed, fail open, or park the work and resolve it later.</p>
+<table class="checklist">
+  <tr><th>Component</th><th>When it fails</th><th>What the system does</th></tr>
+  <tr>
+    <td data-label="Component">API gateway</td>
+    <td data-label="When it fails">A node dies mid-request.</td>
+    <td data-label="What the system does">The client's retry carries the same key, hits the idempotency record and replays. A lost response costs a round trip, never a second charge.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Idempotency store</td>
+    <td data-label="When it fails">Unavailable, or the write times out.</td>
+    <td data-label="What the system does">Fails closed with <code>503</code> for writes, and keeps serving reads. Charging without a durable key record is the one failure that cannot be undone.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">PSP, slow</td>
+    <td data-label="When it fails">No response inside 10 seconds.</td>
+    <td data-label="What the system does">State <code>UNKNOWN</code>, response to the client says processing, sweeper resolves within 90 seconds. Never marked failed.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">PSP, down</td>
+    <td data-label="When it fails">5xx or connection refused for minutes.</td>
+    <td data-label="What the system does">Circuit breaker opens, new payments queue as <code>CREATED</code> with a visible "processing" state, retries use the same key with backoff. The customer sees waiting, not failure.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Database primary</td>
+    <td data-label="When it fails">Failover, 20 to 40 seconds.</td>
+    <td data-label="What the system does">In-flight writes error, clients retry the same key, the idempotency record makes that safe. A 30-second failover spends 0.6% of the annual 52.6-minute budget.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Webhook</td>
+    <td data-label="When it fails">Dropped, delayed, or delivered twice.</td>
+    <td data-label="What the system does">Unique event id makes a repeat a no-op. A payment stuck in <code>AUTHORISED</code> past 5 minutes is polled directly. The webhook is an optimisation, not the source of truth.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Ledger write</td>
+    <td data-label="When it fails">Transaction rolls back after the PSP said yes.</td>
+    <td data-label="What the system does">The attempt row is still there with its PSP reference, so the sweeper replays the transaction. This is the reason the attempt is written before the call.</td>
+  </tr>
+  <tr>
+    <td data-label="Component">Reconcile job</td>
+    <td data-label="When it fails">Does not run for a day.</td>
+    <td data-label="What the system does">Nothing breaks immediately, which is exactly why it needs an alert on "last successful run". A silent reconcile is worse than no reconcile.</td>
+  </tr>
+</table>
+
+<h2>10. Trade-offs, and the signal to switch</h2>
+<p>Each of these is a decision with a trigger. The trigger is the part that shows judgement, because anyone can list two options.</p>
+
+<div class="pair">
+  <h3>Client-chosen key vs server-issued token</h3>
+  <p><strong>Client key.</strong> The client generates a UUID per intent. Works with any client, including third parties you do not control. Costs you the need to validate and expire keys, and a careless client can reuse one.</p>
+  <p><strong>Server token.</strong> The client asks for a token first, then sends the payment with it. The server controls the format and lifetime. Costs a round trip before every payment.</p>
+  <p class="switch"><strong>Switch signal:</strong> if you own both ends (one mobile app, one web client), a server-issued token is stronger because the server can refuse a stale or reused one. The moment a third party integrates, you are back to client keys and have to live with it.</p>
+</div>
+
+<div class="pair">
+  <h3>One-step charge vs authorise then capture</h3>
+  <p><strong>One step.</strong> Money moves in one call. Simplest state machine, fastest settlement, two states instead of five.</p>
+  <p><strong>Two steps.</strong> Hold the money, capture when you ship. You can cancel without a refund, and you do not take money for something you cannot deliver.</p>
+  <p class="switch"><strong>Switch signal:</strong> the moment there is a delay between order and delivery, an authorisation hold is the honest model. The hold expires, typically in 7 days, so a longer fulfilment window forces capture-on-ship or a re-authorisation. For instant digital delivery, one step, because a hold you capture one second later buys nothing.</p>
+</div>
+
+<div class="pair">
+  <h3>Idempotency in Postgres vs in Redis</h3>
+  <p><strong>Postgres.</strong> The record is durable, transactional with the effect, and queryable by support. Costs a write to the same database that holds the money, so it inherits its availability.</p>
+  <p><strong>Redis.</strong> Fast and cheap, with a natural TTL. Costs durability: a Redis restart without persistence loses the record, and the next retry charges twice.</p>
+  <p class="switch"><strong>Switch signal:</strong> never for money. Use Redis for deduplicating non-financial events at high volume (a page view, a metric), and use the database whenever losing the record means a duplicate side effect.</p>
+</div>
+
+<div class="pair">
+  <h3>Two-phase commit with the PSP vs outbox</h3>
+  <p><strong>2PC.</strong> Atomic across two systems in theory. In practice the PSP does not participate, the protocol blocks on coordinator failure, and it cannot span an HTTP API.</p>
+  <p><strong>Outbox.</strong> Local transaction, then at-least-once publication with idempotent consumers. Costs eventual consistency downstream and one more table.</p>
+  <p class="switch"><strong>Switch signal:</strong> there is no signal that makes 2PC the right answer across a payment provider. If you hear yourself proposing it, you have misidentified the problem.</p>
+</div>
+
+<div class="pair">
+  <h3>Your own ledger vs the provider's reports</h3>
+  <p><strong>Provider reports.</strong> Free, correct, and enough while you have one currency and no payouts to sellers. Costs you the ability to answer "what do we owe this seller right now" without exporting a CSV.</p>
+  <p><strong>Own ledger.</strong> Double entry, per-account balances, payouts, refunds and fees in one place. Costs a table, an invariant, and someone who understands accounting.</p>
+  <p class="switch"><strong>Switch signal:</strong> the first time you have to pay money out to a third party, or the first time finance asks a question the provider's dashboard cannot answer. Usually around the point where the marketplace has real sellers rather than a handful.</p>
+</div>
+
+<h2>11. The arithmetic on one page</h2>
+<p>One payment, timed end to end, against the 250ms budget. Every number here is the kind you should be able to produce without a calculator getting in the way.</p>
+<figure class="code"><figcaption>one payment, p99 budget</figcaption><pre><code>gateway auth + routing            3 ms
+idempotency insert (commit)       1 ms   local, synchronous replica
+intent transaction (2 inserts)    4 ms
+PSP call                        180 ms   their p99, the dominant term
+consequence transaction           6 ms   4 ledger inserts + 2 updates + outbox
+serialise and respond             2 ms
+----------------------------------------
+total                           196 ms   against a 250 ms budget: 54 ms spare
+
+at 350 payments/s that is 88 in flight at once.
+a 40-connection pool x 3 instances = 120. headroom 36%.</code></pre></figure>
+<p>And the failure budget, which is the other number people forget to compute:</p>
+<figure class="code"><figcaption>99.99% is not a lot of minutes</figcaption><pre><code>a year                    525,600 minutes
+99.99% allows               52.6 minutes down
+one DB failover             30 s = 0.5 min  (1.0% of the budget)
+one bad deploy rollback      4 min          (7.6% of the budget)
+two of each                 9 min          (17% of the budget)
+=> about 4 incidents a year, or the SLO is a fiction.</code></pre></figure>
+<p>That last line is the useful one. It says the design has to avoid incidents rather than recover from them quickly, which is why the idempotency record fails closed and why the reconcile job has an alert on not running: both are cheap ways to not have an incident.</p>
+
+<h2>12. What the interviewer is listening for</h2>
+<ul>
+  <li><strong>You name the unknown.</strong> "Timeout" is not "failure". Saying "I do not know, and here is the job that finds out" is the single strongest signal in this interview.</li>
+  <li><strong>You put the record before the side effect.</strong> Intent committed, then the call. Every recovery story you tell depends on it, and interviewers notice when it is missing.</li>
+  <li><strong>You know what makes the duplicate impossible.</strong> A unique index, not a check-then-write. If you say "check if it exists first", expect the follow-up about two concurrent requests, and expect to lose that point.</li>
+  <li><strong>You separate belief from truth.</strong> Your row is your belief; the settlement file is the truth. Reconcile is the bridge, and it is a scheduled job with an alert, not a nice-to-have.</li>
+  <li><strong>You can size it.</strong> 58 per second average and 350 at peak, 8 GB of ledger a day. It tells the interviewer you would not build a distributed system for this, which is the correct answer.</li>
+  <li><strong>You know what a refund is.</strong> A new pair of entries, not a deleted row, and a sum check that total refunds never exceed the capture.</li>
+  <li><strong>You do not say "exactly once".</strong> You say "at least once delivery, exactly once effects, and here is the key that makes the effect idempotent".</li>
+</ul>
+
+<h2>13. Follow-ups they will push with</h2>
 <div class="qa">
-  <p class="q">Where does the idempotency key come from?</p>
-  <p class="a">The client, before the first attempt, so every retry of that purchase carries the same key. The server also hashes the payload with it, because a client that reuses a key for a different amount must be rejected rather than treated as a duplicate.</p>
+  <p class="q">What if the PSP does not support idempotency keys?</p>
+  <p class="a">Then a blind retry is not safe, and I have to change the recovery path rather than the design. Every attempt carries our own reference in a metadata field the PSP echoes back, and the sweeper queries by that reference before any retry. If the PSP offers no lookup either, the payment stays <code>UNKNOWN</code> until the settlement file arrives, and the client is told "processing" for up to a day. That is a bad experience and it is still better than charging twice.</p>
+  <p class="why">Why this is the right shape of answer: it accepts a real constraint that older providers impose, and it degrades a user experience instead of the invariant.</p>
 </div>
 <div class="qa">
-  <p class="q">What if the database write fails after the provider charged?</p>
-  <p class="a">The intent row was written before the call, so the payment exists in <code>created</code> and the provider's answer resolves it. If even that answer is lost, reconcile matches the provider's charge to the row by key. The rule is that the row exists before the money can move.</p>
+  <p class="q">Two regions, active-active. How does that work?</p>
+  <p class="a">It mostly does not, for payments. Two writers for the same payment means last-write-wins on money, which is not a consistency model I would defend. What I would do instead: route by merchant to a home region, so every payment for a merchant has exactly one writer. Failover moves the home region with a fencing token (a monotonically increasing number that makes the old primary's writes invalid), so a split brain cannot produce two captures. Reads can go anywhere; writes are pinned.</p>
 </div>
 <div class="qa">
-  <p class="q">Why a ledger instead of a balance column?</p>
-  <p class="a">Because a balance column is a single point of silent corruption: two concurrent updates lose one, and there is no history to reconstruct. Append-only double entry means the balance is derived, every change is attributable, and an invariant check can prove the books balance.</p>
+  <p class="q">A customer says they were charged twice. Walk me through finding out.</p>
+  <p class="a">Look up both by the PSP reference and by our payment id. If there are two <code>payment</code> rows, they came from two different idempotency keys, which means the client generated a new key on retry: a client bug, and the fix is in the client plus a refund. If there is one payment row and two ledger transactions, my write path double-posted, which the balance check per <code>txn_id</code> should have caught. If there is one row and two movements in the settlement file, the PSP double-charged and I have their file as evidence for the refund claim. The answer is different in each case, which is why the first question is always "which record shows it".</p>
+</div>
+<div class="qa">
+  <p class="q">How do you test any of this?</p>
+  <p class="a">Three layers. A property test that runs thousands of random operations (charge, retry, refund, webhook, crash) and asserts the ledger invariant and one movement per intent. A chaos test that kills the process between the PSP call and the commit and asserts the sweeper resolves it. And a replay test in staging against the PSP's sandbox that sends the same key a hundred times concurrently and asserts one charge. The concurrency one catches the check-then-write bug that unit tests never see.</p>
+</div>
+<div class="qa">
+  <p class="q">What happens to a payment held in AUTHORISED when the hold expires?</p>
+  <p class="a">The authorisation lapses and no money moves, but our row still says <code>AUTHORISED</code> unless something notices. So there is a job that looks for authorisations older than the hold window minus a day, and either captures them or moves them to <code>EXPIRED</code> and tells the merchant. The failure here is not money moving twice, it is money never moving while everyone thinks it did.</p>
+</div>
+<div class="qa">
+  <p class="q">Why not just make the handler idempotent and skip the key table?</p>
+  <p class="a">You can, if the effect is naturally idempotent, like setting a row to a state. A charge is not: the second call creates a second charge unless something on the PSP side recognises it. So the key is the thing that carries the identity across the network boundary, and the table is where it lives. An idempotent handler is still needed for the webhook and the outbox consumer, where the effect is a local state change.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>Payments get exactly-once effects on an at-least-once network: the client sends an idempotency key before the first attempt, a unique index on that key turns a retry into a read, and the provider deduplicates on the same key. Intent is recorded before the provider call, so a timeout is resolvable. Every movement is an append-only double-entry row, so the balance is derived and every change is attributable. Webhooks are deduplicated and monotonic, and a reconcile job compares the provider's view with the ledger to find the money that moved twice. At ten times the volume the reconcile job and the ledger's growth are what break first.</p>
+  <p>The client sends an idempotency key with every payment, and a unique index on (merchant, key) is what makes a duplicate impossible, not a check-then-write. Before calling the PSP I commit the intent and an attempt row, so a crash leaves something to recover from. A timeout is recorded as UNKNOWN, never as failed, and a sweeper asks the PSP what happened by our reference. The state change, the four ledger rows and the outbox row commit together, so money and books cannot disagree. The ledger is append only, the balance is a sum, and refunds are new entries. At night I reconcile against the settlement file, auto-fix the two safe buckets, and page a human for a mismatch. 5 million payments a day is 58 a second and 350 at peak, which is a correctness problem with modest traffic attached.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="22" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="d-searchindex.html"><span>Previous</span>21. Design a search index with updates and deletes</a><a class="next" href="d-tenant.html"><span>Next</span>23. Design a multi-tenant SaaS</a></nav>
