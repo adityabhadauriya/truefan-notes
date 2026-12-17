@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1100 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1073 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,9 +36,9 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 1 &middot; Start here &middot; Lesson 1 of 83 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> describe the project, the two problems it solves, and what is stubbed.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 1 &middot; Start here &middot; Lesson 1 of 83 &middot; 17 min</p><p class="cando"><strong>You should be able to</strong> describe the project, the two problems it solves, and what is stubbed.</p></div>
 <h1>The project, end to end</h1>
-<p class="lede">If you only read one page, read this one. It covers what the project does, one item walked through from start to finish, and why each piece is there. Then the three numbers, what is real and what is stubbed, and the five questions you should be able to answer about your own work.</p>
+<p class="lede">If you only read one page, read this one. It covers what the project does, one item walked through from start to finish, and why each piece is there. Then come the three numbers, what is real and what is stubbed, and the five questions you should be able to answer about your own work.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
@@ -46,8 +46,8 @@
 </div>
 
 <h2>What problem it solves</h2>
-<p>A brand has a catalogue of products and a marketing campaign to run. It needs a short vertical video for every product, in several languages, and the volume is far too high to shoot or edit by hand. So software has to assemble the video. It reads the product, writes a script, and chooses an avatar (the licensed face and voice that appears in the video). Then it plans the shots, adds subtitles, renders, and checks the result before anyone sees it.</p>
-<p>Two things make that hard, and they are not the writing. The first is money: every video costs something, and a batch of thousands can quietly spend more than the client agreed. The second is trust: a model will happily write a claim the brand is not allowed to make, and nobody is going to watch ten thousand videos to catch it. This project is a pipeline built around those two problems. It produces the video manifests, and in the middle of it sits a budget that refuses to overspend and a checker that refuses to let a bad item through.</p>
+<p>A brand has a catalogue of products and a marketing campaign to run. It needs a short vertical video for every product, in several languages, and the volume is far too high to shoot or edit by hand.</p> <p> So software has to assemble the video. It reads the product, writes a script, and chooses an avatar (the licensed face and voice that appears in the video). Then it plans the shots, adds subtitles, renders, and checks the result before anyone sees it.</p>
+<p>Two things make that hard, and they are not the writing. The first is money: every video costs something, and a batch of thousands can quietly spend more than the client agreed. The second is trust: a model will happily write a claim the brand is not allowed to make, and nobody is going to watch ten thousand videos to catch it.</p> <p> This project is a pipeline built around those two problems. It produces the video manifests, and in the middle of it sits a budget that refuses to overspend and a checker that refuses to let a bad item through.</p>
 
 <h2>One item, start to finish</h2>
 <p>Take one real item from the batch: a 26-second video for a skincare product, in English, with a ceiling of 900 rupees.</p>
@@ -102,25 +102,27 @@
 <h2>Why each piece exists, and what the alternative was</h2>
 
 <h3>Why search the handbook instead of putting it in the prompt</h3>
-<p>The handbook is longer than a prompt should be, it changes, and every claim has to be traceable to a section. Putting it all in the prompt (or using a very long context) means paying for the whole document on every item and still having no citation when someone asks where a claim came from. Retrieval fetches the four or five relevant sections and carries their ids, so a claim can be checked against the exact passage. The alternative is cheaper to build and worse to defend.</p>
+<p>The handbook is longer than a prompt should be, it changes, and every claim has to be traceable to a section. Putting it all in the prompt (or using a very long context) means paying for the whole document on every item. It also leaves no citation when someone asks where a claim came from.</p> <p> Retrieval fetches the four or five relevant sections and carries their ids, so a claim can be checked against the exact passage. The alternative is cheaper to build and worse to defend.</p>
 
 <h3>Why heading-aware chunks rather than equal-sized pieces</h3>
-<p>A policy document has sections with headings. Chop it into equal 500-word pieces and a piece can start halfway through a section, so "the minimum is 500" arrives with no idea it belongs to Payout Policy, and retrieval hands the model a fact with no context. Heading-aware means: cut at the headings first, so each chunk is a whole section, and stick the section path onto the front of the text before it is embedded, so the chunk actually reads "Payout Policy &gt; Minimum threshold. The minimum is 500." The same word means different things in different sections, and "appeals" under moderation is not "appeals" under takedowns. A section longer than the budget is split again inside the section, but the path stays attached, so no piece ever loses where it came from. Cost: a few extra tokens per chunk. Benefit: fewer wrong retrievals.</p>
+<p>A policy document has sections with headings. Chop it into equal 500-word pieces and a piece can start halfway through a section, so "the minimum is 500" arrives with no idea it belongs to Payout Policy, and retrieval hands the model a fact with no context.</p> <p> Heading-aware means you cut at the headings first, so each chunk is a whole section. You also stick the section path onto the front of the text before it is embedded, so the chunk actually reads "Payout Policy &gt; Minimum threshold. The minimum is 500." The same word means different things in different sections, and "appeals" under moderation is not "appeals" under takedowns.</p> <p> A section longer than the budget is split again inside the section, but the path stays attached, so no piece ever loses where it came from. Cost: a few extra tokens per chunk. Benefit: fewer wrong retrievals.</p>
 
 <h3>Why rerank at all</h3>
-<p>Two retrievers (dense and keyword) each return candidates cheaply, and they disagree. A cross-encoder then reads the question and each candidate together, which is far more accurate than comparing two vectors and far too slow to run over the whole corpus. So: retrieve broadly, rerank narrowly, keep the top few. Measured on the labelled set, reranking moved recall@1 from 0.889 to 0.926. Without the measurement, the reranker is just another dependency.</p>
+<p>Two retrievers (dense and keyword) each return candidates cheaply, and they disagree. A cross-encoder then reads the question and each candidate together, which is far more accurate than comparing two vectors and far too slow to run over the whole corpus. So: retrieve broadly, rerank narrowly, keep the top few.</p> <p> Measured on the labelled set, reranking moved recall@1 from 0.889 to 0.926. Without the measurement, the reranker is just another dependency.</p>
 
 <h3>Why a QC loop rather than trusting the model</h3>
-<p>A model cannot reliably police itself, and at this volume nobody watches the output. So the checks are code, they are deterministic, and each failure names the repair it wants: too short means add a scene, a missing disclosure means append the line, an unsupported claim means drop it. Taste is the part that is not checkable, and that goes to a sampled human review with an overturn rate tracked. Trusting the model would remove the only part of the system that can say no.</p>
+<p>A model cannot reliably police itself, and at this volume nobody watches the output. So the checks are code, they are deterministic, and each failure names the repair it wants. Too short means add a scene, a missing disclosure means append the line, an unsupported claim means drop it.</p> <p> Taste is the part that is not checkable, and that goes to a sampled human review with an overturn rate tracked. Trusting the model would remove the only part of the system that can say no.</p>
 
 <h3>Why a queue rather than a cron job</h3>
-<p>A cron job runs a loop; if it dies at item 6,000 you restart and hope. A queue gives each item its own job with retries, so a failure is contained, a run is resumable, and workers can be added without changing the code. In this repo the queue is a thread pool by default and Celery if a broker is present, because the important part is that the unit of work is a pure function of a brief, not which queue carries it.</p>
+<p>A cron job runs a loop; if it dies at item 6,000 you restart and hope. A queue gives each item its own job with retries, so a failure is contained, a run is resumable, and workers can be added without changing the code.</p>
+<p>In this repo the queue is a thread pool by default and Celery if a broker is present. The important part is that the unit of work is a pure function of a brief, not which queue carries it.</p>
 
 <h3>Why a cost ledger rather than counting at the end</h3>
-<p>Counting at the end tells you what you already spent. A ledger charges each stage before it runs, so a charge that would cross the item's ceiling stops the item instead of the batch, and the reason is recorded. That is how an item with a 300 rupee ceiling and a 600 rupee avatar share escalates in one step without rendering anything. Money is held in paise inside the code, because with whole rupees the token cost rounded to zero and the pipeline cheerfully reported the model as free.</p>
+<p>Counting at the end tells you what you already spent. A ledger charges each stage before it runs, so a charge that would cross the item's ceiling stops the item instead of the batch, and the reason is recorded.</p>
+<p>That is how an item with a 300 rupee ceiling and a 600 rupee avatar share escalates in one step without rendering anything. Money is held in paise inside the code, because with whole rupees the token cost rounded to zero and the pipeline cheerfully reported the model as free.</p>
 
 <h3>Why LangGraph rather than a hand-rolled loop</h3>
-<p>Under a few steps with no human in the loop, a while statement with a counter is clearer and I would write it myself. This agent has seven tools, a step cap enforced in the router, and a rule that any mutating tool stops for human approval. That last part is the reason for the library: an interrupt plus a checkpointer means the run resumes exactly where it stopped, and you get the graph as a picture instead of a mental model. The cap still lives in code, never in the prompt.</p>
+<p>Under a few steps with no human in the loop, a while statement with a counter is clearer and I would write it myself. This agent has seven tools, a step cap enforced in the router, and a rule that any mutating tool stops for human approval.</p> <p> That last part is the reason for the library: an interrupt plus a checkpointer means the run resumes exactly where it stopped, and you get the graph as a picture instead of a mental model. The cap still lives in code, never in the prompt.</p>
 
 <h2>The three numbers, and what each one tells you</h2>
 <table>
@@ -142,9 +144,10 @@
 
 <h2>What this project does not do</h2>
 <p>Say this out loud before anyone asks, because overclaiming is the fastest way to lose a room.</p>
-<p>It does not fine-tune a model. There is no training run anywhere in the repo, and the reason is written down as a decision record: <code>docs/model_choices.md</code> explains why retrieval is the right choice for facts that change weekly, what would have to be true for fine-tuning to be the right answer instead, and how that would be evaluated against the retrieval baseline.</p>
-<p>It does not render real video. The default renderer writes a manifest describing exactly what would be rendered; an ffmpeg renderer can turn it into an ugly text-card mp4 to prove the path works. It does not call a real avatar provider either: the avatar is a roster file with licence day rates, which is enough to make the cost and availability decisions real. And the handbook and briefs are synthetic, written to be realistic rather than taken from a client.</p>
-<p>What is real is the part that would be hard at scale: retrieval with citations and a measured recall, a QC gate whose every failure names its repair, a bounded retry loop, a ledger that stops an item before it overspends, a queue that resumes, and an agent whose loop is capped in code.</p>
+<p>It does not fine-tune a model. There is no training run anywhere in the repo, and the reason is written down as a decision record. <code>docs/model_choices.md</code> explains why retrieval is the right choice for facts that change weekly. It also says what would have to be true for fine-tuning to be the right answer instead, and how that would be evaluated against the retrieval baseline.</p>
+<p>It does not render real video. The default renderer writes a manifest describing exactly what would be rendered; an ffmpeg renderer can turn it into an ugly text-card mp4 to prove the path works.</p>
+<p>It does not call a real avatar provider either. The avatar is a roster file with licence day rates, which is enough to make the cost and availability decisions real. And the handbook and briefs are synthetic, written to be realistic rather than taken from a client.</p>
+<p>What is real is the part that would be hard at scale. Retrieval with citations and a measured recall, a QC gate whose every failure names its repair, a bounded retry loop. A ledger that stops an item before it overspends, a queue that resumes, and an agent whose loop is capped in code.</p>
 
 <h2>Run it in three commands</h2>
 <pre><code>make setup      # venv and dependencies
@@ -153,7 +156,8 @@ make pipeline   # the batch: 17 briefs, cost report at the end</code></pre>
 <p>No key is required for any of it. `make info` prints which embedder, reranker and model are live, so you can say which configuration you are demoing rather than letting someone guess.</p>
 
 <h2>Two small things worth opening in the room</h2>
-<p>If they ask how you think about model cost, run <code>python3 lessons/token_cost.py</code>. It counts the corpus and a brief with a rough estimator, then prints what a batch costs at a stated per-token price, with no key and no downloads. The point it makes in ten seconds: at the cheapest current pricing the model is about two paise of a 628.75 rupee video, so anyone optimising prompts to save money is optimising the wrong line.</p>
+<p>If they ask how you think about model cost, run <code>python3 lessons/token_cost.py</code>. It counts the corpus and a brief with a rough estimator, then prints what a batch costs at a stated per-token price, with no key and no downloads.</p>
+<p>The point it makes in ten seconds: at the cheapest current pricing the model is about two paise of a 628.75 rupee video. Anyone optimising prompts to save money is optimising the wrong line.</p>
 <p>If they ask why not fine-tune, the answer is <code>docs/model_choices.md</code>: a decision record with the context, the alternatives, what would change your mind, and what it would cost to be wrong.</p>
 
 <h2>Five questions about your own project, with the answers</h2>
@@ -163,11 +167,11 @@ make pipeline   # the batch: 17 briefs, cost report at the end</code></pre>
 </div>
 <div class="qa">
   <p class="q">Where does the money go?</p>
-  <p class="a">The avatar licence and the render, roughly 98% of it. The model is 2 paise of a 628.75 rupee item, so prompt optimisation is not where the savings are. Avatar reuse is a real saving. First-pass rate is where I would look next, with the caveat that how much it saves depends on how a real renderer bills a repair, which this prototype does not measure.</p>
+  <p class="a">The avatar licence and the render, roughly 98% of it. The model is 2 paise of a 628.75 rupee item, so prompt optimisation is not where the savings are. Avatar reuse is a real saving.</p> <p class="a"> First-pass rate is where I would look next, with the caveat that how much it saves depends on how a real renderer bills a repair, which this prototype does not measure.</p>
 </div>
 <div class="qa">
   <p class="q">How do you know the output is any good?</p>
-  <p class="a">Deterministic checks in code for everything checkable - duration, claim provenance, banned phrases, subtitle length and timing, shot count, avatar fit, disclosure - and a sampled human review with an overturn rate for taste. Retrieval quality is measured separately at recall@1 0.926.</p>
+  <p class="a">Deterministic checks in code for everything checkable: duration, claim provenance, banned phrases, subtitle length and timing, shot count, avatar fit, disclosure. And a sampled human review with an overturn rate for taste. Retrieval quality is measured separately at recall@1 0.926.</p>
 </div>
 <div class="qa">
   <p class="q">What happens when something fails?</p>
@@ -175,7 +179,7 @@ make pipeline   # the batch: 17 briefs, cost report at the end</code></pre>
 </div>
 <div class="qa">
   <p class="q">What is not real yet?</p>
-  <p class="a">The renderer writes a manifest rather than calling a video model, the avatar is a roster file rather than a provider, the writer is deterministic without a key, and the corpus is synthetic. The parts that would be hard to get right at scale - accounting, QC, retries, resumability, retrieval with citations - are the parts that are real.</p>
+  <p class="a">The renderer writes a manifest rather than calling a video model, the avatar is a roster file rather than a provider, the writer is deterministic without a key, and the corpus is synthetic. The parts that would be hard to get right at scale are the parts that are real: accounting, QC, retries, resumability, retrieval with citations.</p>
 </div>
 
 <div class="sixty">
@@ -183,6 +187,10 @@ make pipeline   # the batch: 17 briefs, cost report at the end</code></pre>
   <p>This is a content pipeline whose two hard problems are cost and trust, and it answers both in code: a ledger that charges before a stage runs, and a checker whose every failure names its repair. Everything else is in service of those two.</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="1" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><span></span><a class="next" href="product.html"><span>Next</span>2. The company and its product</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

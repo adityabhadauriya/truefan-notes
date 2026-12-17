@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1100 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1073 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,13 +36,13 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 5 &middot; System design &middot; Lesson 14 of 83 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> ask the right questions before drawing anything.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 5 &middot; System design &middot; Lesson 14 of 83 &middot; 7 min</p><p class="cando"><strong>You should be able to</strong> ask the right questions before drawing anything.</p></div>
 <h1>Answering "design an AI system for X"</h1>
 <p class="lede">The question is never the diagram. It is whether you can find the constraint that bites first and defend a choice under it. This is the order I use out loud, then the same order worked through on the 10,000-video campaign.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>This page is the order in which to answer "design an AI system for X" out loud: six questions first, then metrics, then the drawing, then the model choice, then what breaks. The 10,000-video campaign is worked through in that order, so you can hear how it sounds.</p>
+  <p>This page is the order in which to answer "design an AI system for X" out loud. Six questions first, then metrics, then the drawing, then the model choice, then what breaks. The 10,000-video campaign is worked through in that order, so you can hear how it sounds.</p>
 </div>
 
 <h2>The order, in the room</h2>
@@ -68,14 +68,16 @@
 </table>
 
 <h2>Worked through: a campaign of 10,000 video variants</h2>
-<p><strong>Restate.</strong> A brand has a catalogue of 10,000 products and a campaign to run across languages and channels. Each product needs a short vertical video: script, avatar, shots, voice, subtitles, render, quality check. Marketing reads the output, and a wrong claim in a client's video is a legal problem, not a support ticket.</p>
+<p><strong>Restate.</strong> A brand has a catalogue of 10,000 products and a campaign to run across languages and channels. Each product needs a short vertical video: script, avatar, shots, voice, subtitles, render, quality check.</p> <p> Marketing reads the output, and a wrong claim in a client's video is a legal problem, not a support ticket.</p>
 <p><strong>Constraint.</strong> Cost per shipped video under the client's ceiling, and the batch has to finish before the campaign date. Latency per video is irrelevant, so this is a throughput and cost problem, not a latency problem.</p>
-<p><strong>Metrics.</strong> Product: cost per shipped video, and first-pass rate. System: QC attempts per attempted item, and escalation reasons ranked. If first-pass rate rises, rewrites fall, and on a renderer that re-renders whole items renders fall with them, which is why it is a cost number and not a quality number.</p>
-<p><strong>Pipeline.</strong> Intake and cache the catalogue. One brief per variant: product times language times channel. A cost gate before the expensive stage. A stage runner where each stage is separately cacheable, so a retry re-pays only for what changed. QC with a bounded repair loop, three attempts then a human. Delivery as a manifest with the cost of every stage attached.</p>
-<p><strong>AI core.</strong> Retrieval over the brand handbook so the script can only claim what the handbook supports, plus a deterministic writer as the fallback when no model is available. Not fine-tuning: the policy changes weekly and every claim has to cite. Not an open-ended agent: the stages are known, so a fixed pipeline with a bounded repair loop is cheaper and testable.</p>
-<p><strong>Failures first.</strong> A product page too thin to fill 24 seconds, so the item escalates with a reason rather than padding. A language with no licensed avatar, so it escalates before spending. A budget ceiling below the avatar licence, so the ledger raises before anything renders. A retry that re-renders a video that only needed a subtitle fix, so stages cache on their inputs.</p>
-<p><strong>Numbers.</strong> In this repo: INR 628.75 for a 26 second item inside a 900 rupee ceiling, of which the avatar licence is 600.00 and the model is 2 paise. First-pass 0.529, 0.647 after retries, 1.62 QC attempts per attempted item, 6 escalations of 17. Costs are charged at the rate card in <code>pipeline/cost.py</code>: the avatar and render lines are assumptions, not invoices.</p>
-<p><strong>What I would change at their scale.</strong> Shard the queue by client so one campaign cannot starve another. Pre-render the common variants and render the personalised tail on demand. Move the eval gate in front of prompt and model changes, because at 500K videos a minute a one percent regression is a very large number of bad videos.</p>
+<p><strong>Metrics.</strong> Product: cost per shipped video, and first-pass rate. System: QC attempts per attempted item, and escalation reasons ranked.</p> <p> If first-pass rate rises, rewrites fall. On a renderer that re-renders whole items, renders fall with them, which is why it is a cost number and not a quality number.</p>
+<p><strong>Pipeline.</strong> Intake and cache the catalogue. One brief per variant: product times language times channel. A cost gate before the expensive stage.</p> <p> A stage runner where each stage is separately cacheable, so a retry re-pays only for what changed. QC with a bounded repair loop, three attempts then a human. Delivery as a manifest with the cost of every stage attached.</p>
+<p><strong>AI core.</strong> Retrieval over the brand handbook so the script can only claim what the handbook supports. Plus a deterministic writer as the fallback when no model is available.</p> <p> Not fine-tuning: the policy changes weekly and every claim has to cite. Not an open-ended agent: the stages are known, so a fixed pipeline with a bounded repair loop is cheaper and testable.</p>
+<p><strong>Failures first.</strong> A product page too thin to fill 24 seconds, so the item escalates with a reason rather than padding. A language with no licensed avatar, so it escalates before spending.</p> <p> A budget ceiling below the avatar licence, so the ledger raises before anything renders. A retry that re-renders a video that only needed a subtitle fix, so stages cache on their inputs.</p>
+<p><strong>Numbers.</strong> In this repo a 26 second item costs INR 628.75 inside a 900 rupee ceiling. Of that, the avatar licence is 600.00 and the model is 2 paise. First-pass 0.529, 0.647 after retries, 1.62 QC attempts per attempted item, 6 escalations of 17.</p>
+<p>Costs are charged at the rate card in <code>pipeline/cost.py</code>: the avatar and render lines are assumptions, not invoices.</p>
+<p><strong>What I would change at their scale.</strong> Shard the queue by client so one campaign cannot starve another. Pre-render the common variants and render the personalised tail on demand.</p>
+<p>Move the eval gate in front of prompt and model changes. At 500K videos a minute, a one percent regression is a very large number of bad videos.</p>
 
 <h2>If they push back</h2>
 <ul>
@@ -87,9 +89,13 @@
 
 <div class="sixty">
   <p class="eyebrow">The 60-second version</p>
-  <p>"Six questions first: users, scale, latency, accuracy bar, cost ceiling, retention. Then I say the binding constraint back. Metrics, then pipeline with typed handoffs, then the AI core justified against the cheaper alternative, then what breaks, then the production guards. On 10,000 videos the binding constraint is cost per shipped video, the expensive line is the avatar licence, and the lever is first-pass rate."</p>
+  <p>"Six questions first: users, scale, latency, accuracy bar, cost ceiling, retention. Then I say the binding constraint back. Metrics, then pipeline with typed handoffs, then the AI core justified against the cheaper alternative, then what breaks, then the production guards.</p> <p> On 10,000 videos the binding constraint is cost per shipped video, the expensive line is the avatar licence, and the lever is first-pass rate."</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="14" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="design.html"><span>Previous</span>13. Six worked designs</a><a class="next" href="tradeoffs.html"><span>Next</span>15. Why this over that</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

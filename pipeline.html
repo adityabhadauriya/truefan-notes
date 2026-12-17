@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1100 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1073 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,10 +36,10 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 4 &middot; The video pipeline &middot; Lesson 9 of 83 &middot; 18 min</p><p class="cando"><strong>You should be able to</strong> draw the pipeline and name what breaks at each stage.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 4 &middot; The video pipeline &middot; Lesson 9 of 83 &middot; 9 min</p><p class="cando"><strong>You should be able to</strong> draw the pipeline and name what breaks at each stage.</p></div>
 <h1>Designing a pipeline that makes 10,000 videos</h1>
 <p class="lede">This is the question the job description asks in its own words. A brand has a catalogue of 10,000 products and wants a campaign of variants from it, across languages and channels.</p>
-<p class="lede">So each product has to be read, turned into a script, given an avatar, storyboarded, shot, voiced, subtitled and checked. Anything that fails is regenerated. All of it inside a fixed budget and timeline. Here is how I would answer that, and what in this repo is the working version of the answer.</p>
+<p class="lede">So each product has to be read, turned into a script, given an avatar, storyboarded, shot, voiced, subtitled and checked. Anything that fails is regenerated, all of it inside a fixed budget and timeline. Here is how I would answer that, and what in this repo is the working version of the answer.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
@@ -50,7 +50,8 @@
 
 
 <h2>Start with the shape of the work, not the model</h2>
-<p>Ten thousand items is not one hard problem, it is ten thousand easy problems plus a queue. So the first design decision is that <strong>one item is a pure function of one brief</strong>: no shared mutable state, no "process the batch" step, nothing that only works if everything runs in one process. That single decision gives you concurrency, retries, resumability and per-item cost accounting for free.</p>
+<p>Ten thousand items is not one hard problem, it is ten thousand easy problems plus a queue. So the first design decision is that <strong>one item is a pure function of one brief</strong>. No shared mutable state, no "process the batch" step, nothing that only works if everything runs in one process.</p>
+<p>That single decision gives you concurrency, retries, resumability and per-item cost accounting for free.</p>
 <figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:66</figcaption><pre><code>    def process(self, brief: Brief, on_event=None) -&gt; ItemResult:
         &quot;&quot;&quot;Run one item.
 
@@ -143,7 +144,7 @@
 
     def charge_render(self, seconds: float) -&gt; int:
         return self.charge(&quot;render&quot;, seconds * self.rates.render_per_second * 100)</code></pre></figure>
-<p>In this repo an item costs about INR 600 to 850: mostly the avatar's share of a licence day, then render seconds, then a rupee or two of tokens. Which is the useful surprise in the numbers: <strong>the model is not the expensive part of a video pipeline</strong>. The render and the human are. Optimising the prompt saves pennies; batching renders and reusing an avatar across a client's items saves hundreds.</p>
+<p>In this repo an item costs about INR 600 to 850: mostly the avatar's share of a licence day, then render seconds, then a rupee or two of tokens. Which is the useful surprise in the numbers: <strong>the model is not the expensive part of a video pipeline</strong>.</p> <p> The render and the human are. Optimising the prompt saves pennies; batching renders and reusing an avatar across a client's items saves hundreds.</p>
 
 <h2>QC and regeneration: the part that makes it a pipeline</h2>
 <p>A generator that produces 10,000 videos with no checker produces 10,000 unverified videos. QC states its criteria in code, names the repair for each issue, and the runner applies repairs up to a bounded number of attempts, recording why each attempt failed.</p>
@@ -185,13 +186,17 @@
 </ol>
 
 <h2>What I would measure</h2>
-<p>First-pass QC rate, pass rate after retries, average attempts, cost per shipped item (including the failures you paid for), throughput per minute, escalation reasons ranked, and human-review overturn rate. Five of those six are already printed by this repo's pipeline command.</p>
+<p>First-pass QC rate, pass rate after retries, average attempts, and cost per shipped item (including the failures you paid for). Then throughput per minute, escalation reasons ranked, and human-review overturn rate. Five of those six are already printed by this repo's pipeline command.</p>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>For 10,000 videos I make one item a pure function of one brief, because that gives concurrency, retries and resumability for free, and I make the stages typed records so each one can be tested and swapped. Retrieval supplies the brand's allowed claims and banned phrases, the model writes inside that box, and code decides pass or fail. Budget is a ledger with a per-item ceiling, so a bad item escalates instead of overspending. And the numbers that matter are first-pass rate and cost per shipped video, because retries are paid for in render time.</p>
+  <p>For 10,000 videos I make one item a pure function of one brief, because that gives concurrency, retries and resumability for free. I make the stages typed records so each one can be tested and swapped. Retrieval supplies the brand's allowed claims and banned phrases, the model writes inside that box, and code decides pass or fail.</p> <p> Budget is a ledger with a per-item ceiling, so a bad item escalates instead of overspending. And the numbers that matter are first-pass rate and cost per shipped video, because retries are paid for in render time.</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="9" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="langchain.html"><span>Previous</span>8. LangChain</a><a class="next" href="batch.html"><span>Next</span>10. Batch and queues</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
