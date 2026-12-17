@@ -219,6 +219,22 @@ footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem;
 .checklist .gap { display: block; margin-top: .25rem; color: var(--warn); font-size: .85rem; }
 .checklist .gap::before { content: "not yet: "; font-weight: 650; }
 
+/* On a phone three columns of prose become three slivers. Below 700px each row
+   becomes a card and each cell carries its own label, so the checklist still
+   reads in the order it is meant to be said out loud. */
+@media (max-width: 700px) {
+  .checklist, .checklist tbody, .checklist tr, .checklist td { display: block; width: 100%; }
+  .checklist tr:first-child { display: none; }
+  .checklist tr { border: 0; border-top: 1px solid var(--line); padding: .7rem 0 .2rem; }
+  .checklist td { padding: 0 0 .5rem; font-size: .95rem; }
+  .checklist td::before {
+    content: attr(data-label);
+    display: block; margin-bottom: .1rem;
+    font-size: .68rem; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted); font-weight: 650;
+  }
+}
+
 @media print {
   header.top { position: static; }
   .arch-token { display: none; }

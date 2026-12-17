@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The failure checklist</title>
-<link rel="stylesheet" href="assets/style.css?v=8d841dd1">
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
 <script src="assets/app.js?v=e0298764" defer></script>
 </head>
 <body>
@@ -43,39 +43,39 @@
 <table class="checklist">
   <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
   <tr>
-    <td>The question is ambiguous, so the search finds the wrong section.</td>
-    <td>Rewrite the query against the corpus vocabulary before searching.</td>
-    <td>Abstention rate and thumbs-down tagged "wrong section". <span class="gap">Not built here; a query rewrite step is the next thing I would add.</span></td>
+    <td data-label="What breaks">The question is ambiguous, so the search finds the wrong section.</td>
+    <td data-label="Prevent">Rewrite the query against the corpus vocabulary before searching.</td>
+    <td data-label="Detect">Abstention rate and thumbs-down tagged "wrong section". <span class="gap">Not built here; a query rewrite step is the next thing I would add.</span></td>
   </tr>
   <tr>
-    <td>The question shares no words with the right passage.</td>
-    <td>A dense embedder, not just keywords; measure it rather than assume it.</td>
-    <td>recall@1 on a labelled set, per embedder config: <code>eval/run_eval.py</code> sweeps both.</td>
+    <td data-label="What breaks">The question shares no words with the right passage.</td>
+    <td data-label="Prevent">A dense embedder, not just keywords; measure it rather than assume it.</td>
+    <td data-label="Detect">recall@1 on a labelled set, per embedder config: <code>eval/run_eval.py</code> sweeps both.</td>
   </tr>
   <tr>
-    <td>A fact is split across a chunk boundary.</td>
-    <td>Heading-aware chunks with 40 tokens of overlap, so both sides are retrievable.</td>
-    <td>Per-question misses in the eval report; <code>ingest/chunkers.py</code>.</td>
+    <td data-label="What breaks">A fact is split across a chunk boundary.</td>
+    <td data-label="Prevent">Heading-aware chunks with 40 tokens of overlap, so both sides are retrievable.</td>
+    <td data-label="Detect">Per-question misses in the eval report; <code>ingest/chunkers.py</code>.</td>
   </tr>
   <tr>
-    <td>The reranker prefers fluent wording over the right answer.</td>
-    <td>Retrieve wide (8 from each retriever) and rerank narrow (top 4), so the cheap stage cannot lose the passage.</td>
-    <td>recall@1 before and after the reranker: 0.889 to 0.926 in this repo. If it is flat, delete the reranker.</td>
+    <td data-label="What breaks">The reranker prefers fluent wording over the right answer.</td>
+    <td data-label="Prevent">Retrieve wide (8 from each retriever) and rerank narrow (top 4), so the cheap stage cannot lose the passage.</td>
+    <td data-label="Detect">recall@1 before and after the reranker: 0.889 to 0.926 in this repo. If it is flat, delete the reranker.</td>
   </tr>
   <tr>
-    <td>The middle of a long context is ignored.</td>
-    <td>Four relevant chunks, not forty; retrieval instead of a giant prompt.</td>
-    <td>Faithfulness and fact recall as context grows. <span class="gap">No context-length ablation in this repo yet.</span></td>
+    <td data-label="What breaks">The middle of a long context is ignored.</td>
+    <td data-label="Prevent">Four relevant chunks, not forty; retrieval instead of a giant prompt.</td>
+    <td data-label="Detect">Faithfulness and fact recall as context grows. <span class="gap">No context-length ablation in this repo yet.</span></td>
   </tr>
   <tr>
-    <td>The answer states something the source does not support.</td>
-    <td>Retrieval supplies the claims; the writer may only use retrieved text.</td>
-    <td>Claim-by-claim citation check in <code>rag/citations.py</code>; unsupported claims are printed and counted.</td>
+    <td data-label="What breaks">The answer states something the source does not support.</td>
+    <td data-label="Prevent">Retrieval supplies the claims; the writer may only use retrieved text.</td>
+    <td data-label="Detect">Claim-by-claim citation check in <code>rag/citations.py</code>; unsupported claims are printed and counted.</td>
   </tr>
   <tr>
-    <td>The citation points at a chunk that does not contain the sentence.</td>
-    <td>Cite by chunk id, and verify the sentence against that chunk, not against the whole corpus.</td>
-    <td>Citation precision column in the eval; a failing row names the question.</td>
+    <td data-label="What breaks">The citation points at a chunk that does not contain the sentence.</td>
+    <td data-label="Prevent">Cite by chunk id, and verify the sentence against that chunk, not against the whole corpus.</td>
+    <td data-label="Detect">Citation precision column in the eval; a failing row names the question.</td>
   </tr>
 </table>
 
@@ -83,39 +83,39 @@
 <table class="checklist">
   <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
   <tr>
-    <td>The product page is too thin to fill the slot.</td>
-    <td>Escalate instead of padding: the item leaves the queue with a reason.</td>
-    <td><code>duration_short</code> in the escalation reasons; 12 of the 17-item run.</td>
+    <td data-label="What breaks">The product page is too thin to fill the slot.</td>
+    <td data-label="Prevent">Escalate instead of padding: the item leaves the queue with a reason.</td>
+    <td data-label="Detect"><code>duration_short</code> in the escalation reasons; 12 of the 17-item run.</td>
   </tr>
   <tr>
-    <td>The script claims something the brand may not claim.</td>
-    <td>Claims come from retrieved policy; the writer cannot invent one.</td>
-    <td>Whitelist check against cited chunks in <code>pipeline/qc.py</code>; a blocker, not a warning.</td>
+    <td data-label="What breaks">The script claims something the brand may not claim.</td>
+    <td data-label="Prevent">Claims come from retrieved policy; the writer cannot invent one.</td>
+    <td data-label="Detect">Whitelist check against cited chunks in <code>pipeline/qc.py</code>; a blocker, not a warning.</td>
   </tr>
   <tr>
-    <td>A synthesised voice ships without a disclosure line.</td>
-    <td>Disclosure is a rule keyed on the brief, applied by the writer.</td>
-    <td><code>missing_disclosure</code> blocker; the repair appends the line, which is what happened on sku-1012.</td>
+    <td data-label="What breaks">A synthesised voice ships without a disclosure line.</td>
+    <td data-label="Prevent">Disclosure is a rule keyed on the brief, applied by the writer.</td>
+    <td data-label="Detect"><code>missing_disclosure</code> blocker; the repair appends the line, which is what happened on sku-1012.</td>
   </tr>
   <tr>
-    <td>Nobody on the roster speaks the language.</td>
-    <td>Check availability before spending anything on the item.</td>
-    <td>Escalation with reason "no avatar available for language kn"; zero cost.</td>
+    <td data-label="What breaks">Nobody on the roster speaks the language.</td>
+    <td data-label="Prevent">Check availability before spending anything on the item.</td>
+    <td data-label="Detect">Escalation with reason "no avatar available for language kn"; zero cost.</td>
   </tr>
   <tr>
-    <td>The item's ceiling is below its first real cost.</td>
-    <td>Charge each stage to a ledger before it runs.</td>
-    <td><code>BudgetExceeded</code> raised before the render; the item escalates at 0.00 spent.</td>
+    <td data-label="What breaks">The item's ceiling is below its first real cost.</td>
+    <td data-label="Prevent">Charge each stage to a ledger before it runs.</td>
+    <td data-label="Detect"><code>BudgetExceeded</code> raised before the render; the item escalates at 0.00 spent.</td>
   </tr>
   <tr>
-    <td>The render fails or times out.</td>
-    <td>Renderer behind an interface, so a failure is one item and a retry is possible.</td>
-    <td>Attempt count per item in the record. <span class="gap">No per-provider timeout metric yet.</span></td>
+    <td data-label="What breaks">The render fails or times out.</td>
+    <td data-label="Prevent">Renderer behind an interface, so a failure is one item and a retry is possible.</td>
+    <td data-label="Detect">Attempt count per item in the record. <span class="gap">No per-provider timeout metric yet.</span></td>
   </tr>
   <tr>
-    <td>A retry re-renders work that only needed a subtitle fix.</td>
-    <td>Each stage caches on its inputs, so a retry pays only for what changed.</td>
-    <td>Cost per attempt in the report; a retry that costs the same as a first pass is a cache miss.</td>
+    <td data-label="What breaks">A retry re-renders work that only needed a subtitle fix.</td>
+    <td data-label="Prevent">Each stage caches on its inputs, so a retry pays only for what changed.</td>
+    <td data-label="Detect">Cost per attempt in the report; a retry that costs the same as a first pass is a cache miss.</td>
   </tr>
 </table>
 
@@ -123,19 +123,19 @@
 <table class="checklist">
   <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
   <tr>
-    <td>The checker is too strict and nothing ever ships.</td>
-    <td>Severity: blocker, major, minor. Only blockers stop an item.</td>
-    <td>First-pass rate and escalation reasons ranked by frequency.</td>
+    <td data-label="What breaks">The checker is too strict and nothing ever ships.</td>
+    <td data-label="Prevent">Severity: blocker, major, minor. Only blockers stop an item.</td>
+    <td data-label="Detect">First-pass rate and escalation reasons ranked by frequency.</td>
   </tr>
   <tr>
-    <td>The checker is too loose and bad items ship.</td>
-    <td>Every criterion is code with a named repair, not a model's opinion.</td>
-    <td>Sampled human review with an overturn rate. <span class="gap">Sampling is manual here; a review queue is what I would add.</span></td>
+    <td data-label="What breaks">The checker is too loose and bad items ship.</td>
+    <td data-label="Prevent">Every criterion is code with a named repair, not a model's opinion.</td>
+    <td data-label="Detect">Sampled human review with an overturn rate. <span class="gap">Sampling is manual here; a review queue is what I would add.</span></td>
   </tr>
   <tr>
-    <td>The repair loop does not converge and burns money.</td>
-    <td>Three attempts, then escalate with the reason attached.</td>
-    <td>Attempts per item (1.62 measured) and the count of items that hit the cap.</td>
+    <td data-label="What breaks">The repair loop does not converge and burns money.</td>
+    <td data-label="Prevent">Three attempts, then escalate with the reason attached.</td>
+    <td data-label="Detect">Attempts per item (1.62 measured) and the count of items that hit the cap.</td>
   </tr>
 </table>
 
@@ -143,24 +143,24 @@
 <table class="checklist">
   <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
   <tr>
-    <td>A retry duplicates work and double-charges.</td>
-    <td>Idempotency key of run id plus item id; one item, one job.</td>
-    <td>Item count in the record versus jobs submitted. <span class="gap">No dedupe counter in the report yet.</span></td>
+    <td data-label="What breaks">A retry duplicates work and double-charges.</td>
+    <td data-label="Prevent">Idempotency key of run id plus item id; one item, one job.</td>
+    <td data-label="Detect">Item count in the record versus jobs submitted. <span class="gap">No dedupe counter in the report yet.</span></td>
   </tr>
   <tr>
-    <td>One poisoned item stops the batch.</td>
-    <td>Failures are per item, escalated, and never raised to the run.</td>
-    <td>Escalation list in the report; the batch completes with 6 of 17 escalated.</td>
+    <td data-label="What breaks">One poisoned item stops the batch.</td>
+    <td data-label="Prevent">Failures are per item, escalated, and never raised to the run.</td>
+    <td data-label="Detect">Escalation list in the report; the batch completes with 6 of 17 escalated.</td>
   </tr>
   <tr>
-    <td>A crash loses everything.</td>
-    <td>Each item writes its record as it finishes; a rerun skips what is done.</td>
-    <td>Resume from the record. <span class="gap">Tested by hand, not in the suite.</span></td>
+    <td data-label="What breaks">A crash loses everything.</td>
+    <td data-label="Prevent">Each item writes its record as it finishes; a rerun skips what is done.</td>
+    <td data-label="Detect">Resume from the record. <span class="gap">Tested by hand, not in the suite.</span></td>
   </tr>
   <tr>
-    <td>The queue backs up and the campaign date is missed.</td>
-    <td>Pre-render the common variants; add workers; degrade to a shorter cut.</td>
-    <td>Queue depth and time-to-drain. <span class="gap">Not instrumented here; the queue is a thread pool.</span></td>
+    <td data-label="What breaks">The queue backs up and the campaign date is missed.</td>
+    <td data-label="Prevent">Pre-render the common variants; add workers; degrade to a shorter cut.</td>
+    <td data-label="Detect">Queue depth and time-to-drain. <span class="gap">Not instrumented here; the queue is a thread pool.</span></td>
   </tr>
 </table>
 
@@ -168,29 +168,29 @@
 <table class="checklist">
   <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
   <tr>
-    <td>The loop never terminates.</td>
-    <td>Step cap enforced in the router, not asked for in the prompt.</td>
-    <td>Share of runs that hit the cap: <code>agent/guardrails.py</code>.</td>
+    <td data-label="What breaks">The loop never terminates.</td>
+    <td data-label="Prevent">Step cap enforced in the router, not asked for in the prompt.</td>
+    <td data-label="Detect">Share of runs that hit the cap: <code>agent/guardrails.py</code>.</td>
   </tr>
   <tr>
-    <td>A tool raises and the run dies.</td>
-    <td>Tools never raise; an error is returned as an observation the planner can use.</td>
-    <td>Tool-error rate per tool. <span class="gap">Logged, not charted.</span></td>
+    <td data-label="What breaks">A tool raises and the run dies.</td>
+    <td data-label="Prevent">Tools never raise; an error is returned as an observation the planner can use.</td>
+    <td data-label="Detect">Tool-error rate per tool. <span class="gap">Logged, not charted.</span></td>
   </tr>
   <tr>
-    <td>The agent mutates something it should not.</td>
-    <td>Tool allowlist, and an interrupt for human approval before any mutation.</td>
-    <td>Approval events in the trace; a denied approval is recorded.</td>
+    <td data-label="What breaks">The agent mutates something it should not.</td>
+    <td data-label="Prevent">Tool allowlist, and an interrupt for human approval before any mutation.</td>
+    <td data-label="Detect">Approval events in the trace; a denied approval is recorded.</td>
   </tr>
   <tr>
-    <td>Context grows until the call fails or the bill jumps.</td>
-    <td>Cap steps, cap output tokens, and summarise observations between steps.</td>
-    <td>Tokens per run in the usage record: <code>llm/usage.py</code>.</td>
+    <td data-label="What breaks">Context grows until the call fails or the bill jumps.</td>
+    <td data-label="Prevent">Cap steps, cap output tokens, and summarise observations between steps.</td>
+    <td data-label="Detect">Tokens per run in the usage record: <code>llm/usage.py</code>.</td>
   </tr>
   <tr>
-    <td>State is resumed with stale fields after a pause.</td>
-    <td>Typed state and a checkpointer; the interrupt carries the payload, not a summary.</td>
-    <td>A missing field surfaces as a node error rather than a wrong answer.</td>
+    <td data-label="What breaks">State is resumed with stale fields after a pause.</td>
+    <td data-label="Prevent">Typed state and a checkpointer; the interrupt carries the payload, not a summary.</td>
+    <td data-label="Detect">A missing field surfaces as a node error rather than a wrong answer.</td>
   </tr>
 </table>
 
@@ -198,29 +198,29 @@
 <table class="checklist">
   <tr><th>What breaks</th><th>Prevent</th><th>Detect</th></tr>
   <tr>
-    <td>The eval set leaks and the score is fiction.</td>
-    <td>Split by document or time, and hold out a slice nobody tunes against.</td>
-    <td>Per-question rows printed so a human can audit the misses.</td>
+    <td data-label="What breaks">The eval set leaks and the score is fiction.</td>
+    <td data-label="Prevent">Split by document or time, and hold out a slice nobody tunes against.</td>
+    <td data-label="Detect">Per-question rows printed so a human can audit the misses.</td>
   </tr>
   <tr>
-    <td>A metric is gamed.</td>
-    <td>Several metrics that move for different reasons: recall, faithfulness, abstention.</td>
-    <td>Compare a change against the current default, never against nothing.</td>
+    <td data-label="What breaks">A metric is gamed.</td>
+    <td data-label="Prevent">Several metrics that move for different reasons: recall, faithfulness, abstention.</td>
+    <td data-label="Detect">Compare a change against the current default, never against nothing.</td>
   </tr>
   <tr>
-    <td>The judge drifts when the model changes.</td>
-    <td>Deterministic checks gate; the judge is a second opinion on a sample.</td>
-    <td>Judge agreement against human labels. <span class="gap">The judge is not in the default run.</span></td>
+    <td data-label="What breaks">The judge drifts when the model changes.</td>
+    <td data-label="Prevent">Deterministic checks gate; the judge is a second opinion on a sample.</td>
+    <td data-label="Detect">Judge agreement against human labels. <span class="gap">The judge is not in the default run.</span></td>
   </tr>
   <tr>
-    <td>Spend runs away on a bug.</td>
-    <td>A run budget and a per-stage token cap, checked before the call.</td>
-    <td>A budget raise is counted; <code>tests/test_llm_stack.py</code> asserts it raises before the network.</td>
+    <td data-label="What breaks">Spend runs away on a bug.</td>
+    <td data-label="Prevent">A run budget and a per-stage token cap, checked before the call.</td>
+    <td data-label="Detect">A budget raise is counted; <code>tests/test_llm_stack.py</code> asserts it raises before the network.</td>
   </tr>
   <tr>
-    <td>The index is stale after a policy edit.</td>
-    <td>Rebuild the index on corpus change; version it.</td>
-    <td>Corpus version stamped into answers. <span class="gap">Version is in the index metadata, not yet in every answer.</span></td>
+    <td data-label="What breaks">The index is stale after a policy edit.</td>
+    <td data-label="Prevent">Rebuild the index on corpus change; version it.</td>
+    <td data-label="Detect">Corpus version stamped into answers. <span class="gap">Version is in the index metadata, not yet in every answer.</span></td>
   </tr>
 </table>
 
