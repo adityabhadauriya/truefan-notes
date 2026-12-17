@@ -54,6 +54,11 @@
 <h1>Python fundamentals</h1>
 <p class="lede">An SDE-1 round that opens with Python usually opens with mutable default arguments. These are the traps worth being able to explain in one breath, with the fix in the same sentence.</p>
 
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>This page is the Python an interview actually probes: data classes, typing, generators, context managers, async, and the mistakes that show up in review. Each one is tied to a place in the repo where it is used, so it is not trivia.</p>
+</div>
+
 <h2>Mutable default arguments</h2>
 <p><strong>The default is created once, at function definition time, and shared by every call.</strong> So a list default accumulates across calls, and the bug looks like "state leaking between requests".</p>
 <pre><code>def add_item(item, bucket=[]):        # the same list every call

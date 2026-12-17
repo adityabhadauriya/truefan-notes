@@ -54,6 +54,11 @@
 <h1>The project, end to end</h1>
 <p class="lede">If you only read one page, read this one. It is the whole thing in plain language: what it does, one item walked through from start to finish, why each piece is there, the three numbers, what is real and what is stubbed, and the five questions you should be able to answer about your own work.</p>
 
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>This page explains the thing that was built: a program that takes a list of products and produces a batch of short videos, with a spending limit and a quality check inside. It walks one product through from start to finish. Then it says why each part exists, and which parts are real and which are placeholders.</p>
+</div>
+
 <h2>What problem it solves</h2>
 <p>A brand has a catalogue of products and a marketing campaign to run. It needs a short vertical video for every product, in several languages, and the volume is far too high to shoot or edit by hand. So the video has to be assembled by software: read the product, write a script, choose an avatar (the licensed face and voice that appears in the video), plan the shots, add subtitles, render it, and check the result before anyone sees it.</p>
 <p>Two things make that hard, and they are not the writing. The first is money: every video costs something, and a batch of thousands can quietly spend more than the client agreed. The second is trust: a model will happily write a claim the brand is not allowed to make, and nobody is going to watch ten thousand videos to catch it. This project is a pipeline built around those two problems. It produces the video manifests, and in the middle of it sits a budget that refuses to overspend and a checker that refuses to let a bad item through.</p>

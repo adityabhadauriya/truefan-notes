@@ -54,6 +54,11 @@
 <h1>Cost and budget modelling</h1>
 <p class="lede">"Within a fixed budget" is a requirement you can put in code. A ledger with a ceiling is more useful than a paragraph in a prompt, and it tells you which part of the pipeline actually costs money.</p>
 
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Every video costs money: the avatar (the person on screen), the rendering, the subtitles, and a tiny amount for the model. The biggest line is the person, not the model, which surprises almost everyone. This page shows where the money goes, and how the program stops an item before it overspends.</p>
+</div>
+
 <h2>The ledger</h2>
 <p>Every stage charges before it runs. A charge that would cross the ceiling raises <code>BudgetExceeded</code>, and the runner turns that into an escalation with the stage that refused. There is no path where a render happens and the cost is discovered afterwards.</p>
 <figure class="code"><figcaption>src/contentcopilot/pipeline/cost.py:45</figcaption><pre><code>class Ledger:
