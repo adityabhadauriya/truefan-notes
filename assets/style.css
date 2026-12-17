@@ -187,6 +187,11 @@ footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem;
 
 @media print {
   header.top { position: static; }
+  /* The architecture diagram is tall by nature: scale it to one printed page
+     rather than letting it split across two. */
+  .diagram-arch { break-inside: avoid; page-break-inside: avoid; }
+  .diagram-arch svg { max-height: 235mm; width: auto; }
+
   .sidebar, .navtoggle, .pager, .donebar, #progress { display: none !important; }
   .shell { display: block; }
   header.top .menu { display: none; }
