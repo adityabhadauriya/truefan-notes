@@ -31,7 +31,7 @@
 <main class="wrap">
 <div class="lessonhead"><p class="eyebrow">Module 8 &middot; Before the interview &middot; Lesson 29 of 29 &middot; 6 min</p><p class="cando"><strong>You should be able to</strong> open with a constraint and a number.</p></div>
 <h1>What to say in the room</h1>
-<p class="lede">One page, read on the way in. Every claim here is something the repo backs, and every number came from a run on the laptop.</p>
+<p class="lede">One page, read on the way in. Every claim here is something the repo backs, and every number came from a run on the laptop. The money figures are modelled from a rate card in the repo, not invoiced by a vendor.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
@@ -44,7 +44,7 @@
 </div>
 
 <h2>The first twenty seconds</h2>
-<p>"I build content pipelines: pages in, finished video out, with a checker and a budget in the middle. I brought one - seventeen briefs through an eight-stage video pipeline with QC, retries and a per-item cost ceiling, plus the retrieval and agent layers underneath. I can draw any part of it on the board."</p>
+<p>"I build content pipelines: briefs in, a checked script, shot plan and subtitles out, with a checker and a budget in the middle. I brought one - seventeen briefs through an eight-stage pipeline with QC, bounded retries and a per-item cost ceiling, plus the retrieval and agent layers underneath. It is an orchestration prototype: the renderer is a stub behind an interface and the spend is modelled, not invoiced. I can draw any part of it on the board."</p>
 <p>Then stop talking and let them pick. They will pick the pipeline.</p>
 
 <h2>The 10,000-video answer, spoken</h2>
@@ -54,13 +54,13 @@
   <li>"Every item goes through the same stages: constraints, script, avatar, shots, subtitles, render, QC. Each stage is separately cacheable, so a retry re-pays only for what actually changed."</li>
   <li>"Money is a ledger, not a prompt. Every stage charges before it runs, and a charge that would cross the item's ceiling escalates that item instead of overspending the batch."</li>
   <li>"QC states its criteria in code and every issue names its repair, so the retry loop is bounded at three attempts and then a human sees it, with the reasons attached."</li>
-  <li>"Throughput is workers times stages. The bottleneck is the render farm, and the biggest lever is the first-pass rate, because every retry is a render you pay for twice."</li>
+  <li>"Throughput is workers times stages, and the bottleneck is the render farm. The lever I would pull is the first-pass rate, because it decides how many items reach the expensive stage. Whether that turns into a render saving depends on how a real renderer bills a repair, and I have not measured that."</li>
 </ol>
 
 <h2>If they ask about cost, draw this</h2>
 <figure class="diagram"><svg class="dg dg-bars" viewBox="0 0 420 186" role="img" aria-label="Cost of one video by line item: avatar 600, render 28.60, subtitles 0.13, tokens 0.02" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><text class="dg-rl" x="4" y="39.0">Avatar, licence day / 20</text><path class="dg-box" d="M153.2,25.3 Q236.8,25.5 320.5,25.3 Q324.5,25.3 324.5,29.3 Q324.1,36.0 324.5,42.8 Q324.5,46.8 320.5,46.8 Q236.8,45.6 153.2,46.8 Q149.2,46.8 149.2,42.8 Q150.0,36.0 149.2,29.3 Q149.2,25.3 153.2,25.3 Z" fill="#1f5f4f" stroke="#1f5f4f"/><text class="dg-rv" x="416" y="40.0" style="text-anchor:end">INR 600.00</text></g><g class="dg-node"><text class="dg-rl" x="4" y="69.0">Render, 26 seconds</text><path class="dg-box" d="M152.3,55.7 Q154.2,56.5 156.0,55.7 Q158.1,55.7 158.1,57.8 Q157.4,65.5 158.1,73.3 Q158.1,75.3 156.0,75.3 Q154.2,74.8 152.3,75.3 Q150.3,75.3 150.3,73.3 Q150.6,65.5 150.3,57.8 Q150.3,55.7 152.3,55.7 Z" fill="#9db3ac" stroke="#9db3ac"/><text class="dg-rv" x="416" y="70.0" style="text-anchor:end">INR 28.60</text></g><g class="dg-node"><text class="dg-rl" x="4" y="99.0">Subtitles</text><path class="dg-box" d="M150.8,85.2 Q150.9,84.6 151.0,85.2 Q151.5,85.2 151.5,85.7 Q151.0,95.6 151.5,105.6 Q151.5,106.1 151.0,106.1 Q150.9,106.7 150.8,106.1 Q150.3,106.1 150.3,105.6 Q150.5,95.6 150.3,85.7 Q150.3,85.2 150.8,85.2 Z" fill="#9db3ac" stroke="#9db3ac"/><text class="dg-rv" x="416" y="100.0" style="text-anchor:end">INR 0.13</text></g><g class="dg-node"><text class="dg-rl" x="4" y="129.0">Script tokens</text><path class="dg-box" d="M150.3,116.3 Q150.5,117.3 150.6,116.3 Q151.1,116.3 151.1,116.8 Q151.7,126.2 151.1,135.6 Q151.1,136.1 150.6,136.1 Q150.5,135.2 150.3,136.1 Q149.8,136.1 149.8,135.6 Q150.5,126.2 149.8,116.8 Q149.8,116.3 150.3,116.3 Z" fill="#9db3ac" stroke="#9db3ac"/><text class="dg-rv" x="416" y="130.0" style="text-anchor:end">INR 0.02</text></g><text class="dg-label" x="4" y="158.0" style="text-anchor:start">One 26-second item: INR 628.75 of a 900 ceiling.</text><text class="dg-label" x="4" y="172.0" style="text-anchor:start">The model is 0.003% of it.</text></svg><figcaption>Bars are to scale, from the real run. The avatar is the cost; the model is a rounding error.</figcaption></figure>
 <p>The line that lands: <strong>"the model is three thousandths of one percent of a video, so anyone optimising prompts to save money is optimising the wrong line item. The money is avatar days, render time and human review."</strong></p>
-<p>Then the second half: at a first-pass rate of 0.529 with 1.62 attempts per item you pay for 1.62 renders per shipped video. Getting first-pass to 0.8 cuts roughly a third of the render bill on the same batch. That is the engineering work, and it is measurable.</p>
+<p>Then the second half, and be careful with it. First pass was 0.529, and 1.62 is QC attempts per attempted item, not renders per video: in this prototype the renderer runs only after QC passes, so a repair re-pays for the script and not for the render. What a better first pass would be worth on a real renderer is a hypothesis, not a result I have. If every repair forced a full re-render, going from 0.53 to 0.8 would be about a third of the render bill, and that is the first thing I would measure on real renders.</p>
 
 <h2>If they ask about RAG</h2>
 <p>Do not describe the happy path. Name one failure per stage, in order, because that is what a debugging question is really testing:</p>
@@ -99,7 +99,7 @@
   <tr><th>Question</th><th>Number</th></tr>
   <tr><td>First-pass QC rate, 17 briefs</td><td>0.529</td></tr>
   <tr><td>After retries</td><td>0.647</td></tr>
-  <tr><td>Attempts per item</td><td>1.62</td></tr>
+  <tr><td>QC attempts per attempted item</td><td>1.62</td></tr>
   <tr><td>Cost per shipped item</td><td>INR 805.37</td></tr>
   <tr><td>Batch spend against the ceiling</td><td>INR 8,859.10 of INR 14,700</td></tr>
   <tr><td>Recall@1 with the cross-encoder</td><td>0.926</td></tr>

@@ -96,7 +96,7 @@
 
 <h2>What the numbers look like</h2>
 <p>On a 17-item batch with seven-sentence product pages: first-pass 0.529, pass after retries 0.647, 1.62 attempts per attempted item, 6 escalations. The dominant failure was <code>duration_short</code>, and the two escalations that matter are the honest ones: a page too thin to fill the slot, and a language with no available avatar.</p>
-<p>Read that as a diagnosis, not a score. A first-pass rate of 0.5 means the writer is the next thing to improve, not the checker. The retry loop is doing half the writing, and every retry is a render you pay for twice.</p>
+<p>Read that as a diagnosis, not a score. A first-pass rate of 0.5 means the writer is the next thing to improve, not the checker. The retry loop is doing half the writing, and every retry is a rewrite you did not need; on a renderer that re-renders a whole item, it is also a render you pay for twice.</p>
 
 <h2>Human review, sampling, drift</h2>
 <ul>
@@ -107,7 +107,7 @@
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>QC states its criteria in code and every issue names the repair, so the retry loop is bounded and explainable instead of asking the model to try again. Duration, claim provenance, banned phrases, subtitle length, shot count and avatar fit are all checked; blockers stop the item and everything is recorded with a reason. Three attempts, then escalate. The numbers I watch are first-pass rate, attempts per item and human overturn rate, because a retry is a render you pay for twice.</p>
+  <p>QC states its criteria in code and every issue names the repair, so the retry loop is bounded and explainable instead of asking the model to try again. Duration, claim provenance, banned phrases, subtitle length, shot count and avatar fit are all checked; blockers stop the item and everything is recorded with a reason. Three attempts, then escalate. The numbers I watch are first-pass rate, QC attempts per attempted item and human overturn rate, because a retry is work you paid for twice, and in this prototype it is a rewrite rather than a render.</p>
 </div>
 
 <div class="donebar"><button class="markdone" type="button" data-lesson="11" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="batch.html"><span>Previous</span>10. Batch and queues</a><a class="next" href="cost.html"><span>Next</span>12. Cost and budget</a></nav>

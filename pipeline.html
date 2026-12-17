@@ -164,7 +164,7 @@
 <ul>
   <li><strong>Orchestration is not the bottleneck.</strong> This repo does 17 items in 14 seconds on 4 threads, about 70 items a minute, because the stub renderer is free. At 10,000 items that is roughly two and a half hours of orchestration.</li>
   <li><strong>The render is the bottleneck.</strong> 10,000 videos at 30 seconds each is 83 GPU-hours of render before any retries. That is a render farm with its own queue, not a worker pool, and it is why the renderer is an interface in this code: the pipeline's job is to keep that queue fed and never send it work that QC would reject.</li>
-  <li><strong>Retries multiply the render bill.</strong> A first-pass rate of 0.5 with an average of 1.6 attempts means you pay for 1.6 renders per shipped video. Every point of first-pass rate is money: this is the number to put on the dashboard next to cost per video.</li>
+  <li><strong>Retries are where the money hides, but check how your renderer bills.</strong> Measured here: first pass 0.5, and 1.6 QC attempts per attempted item. In this prototype the render runs only after a pass, so a repair costs a rewrite and not a render. A renderer that re-renders a whole item on every repair turns those attempts into renders, and that is what to measure before promising a saving. Either way the first-pass rate belongs on the dashboard next to cost per video.</li>
   <li><strong>Storage.</strong> 10,000 vertical videos at ~40 MB is 400 GB per batch. That is an object store with a lifecycle policy, not a folder on a worker.</li>
 </ul>
 

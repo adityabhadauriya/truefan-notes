@@ -119,7 +119,7 @@
 <table>
   <tr><th>Number</th><th>What it measures</th><th>What it tells you to do</th></tr>
   <tr><td><strong>recall@1 0.926</strong></td><td>How often the best possible chunk is ranked first, on a labelled set of questions.</td><td>Retrieval quality is the ceiling on everything downstream. When this drops, no prompt fixes it: fix chunking, add a retriever, or rerank.</td></tr>
-  <tr><td><strong>first pass 0.529</strong></td><td>How many items pass QC on the first attempt, before any repair.</td><td>This is a cost number, not a quality number: every failed first pass is a render you pay for twice. It is the number I would work on next.</td></tr>
+  <tr><td><strong>first pass 0.529</strong></td><td>How many items pass QC on the first attempt, before any repair.</td><td>This is a cost number, not a quality number: every failed first pass is a rewrite, and on a renderer that re-renders a whole item it is a second render too. It is the number I would work on next.</td></tr>
   <tr><td><strong>805.37 per shipped item</strong></td><td>Total spend divided by items that actually shipped, so escalations are charged to the survivors.</td><td>Where the money goes. The avatar licence dominates, the render is next, and the model is a rounding error, which changes what is worth optimising.</td></tr>
 </table>
 
@@ -156,7 +156,7 @@ make pipeline   # the batch: 17 briefs, cost report at the end</code></pre>
 </div>
 <div class="qa">
   <p class="q">Where does the money go?</p>
-  <p class="a">The avatar licence and the render, roughly 98% of it. The model is 2 paise of a 628.75 rupee item, so prompt optimisation is not where the savings are. First-pass rate and avatar reuse are.</p>
+  <p class="a">The avatar licence and the render, roughly 98% of it. The model is 2 paise of a 628.75 rupee item, so prompt optimisation is not where the savings are. Avatar reuse is a real saving. First-pass rate is where I would look next, with the caveat that how much it saves depends on how a real renderer bills a repair, which this prototype does not measure.</p>
 </div>
 <div class="qa">
   <p class="q">How do you know the output is any good?</p>
