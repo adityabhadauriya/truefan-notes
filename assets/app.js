@@ -68,4 +68,62 @@
 
   /* No typing effect on the 60-second cards. It was tried, it did not read
      well, and a card you have to wait for is a card you skip. */
+
+  /* The course shell: a drawer on a phone, and lessons marked done.
+     Both are enhancements. With scripts off the sidebar is simply a list at
+     the top of the page and nothing is hidden. */
+  var toggle = document.querySelector(".navtoggle");
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.addEventListener("click", function () {
+      var open = root.classList.toggle("navopen");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+
+  var KEY = "coc-done";
+  var store = null;
+  try { store = window.localStorage; } catch (e) { store = null; }
+  var read = function () {
+    if (!store) return [];
+    try { return JSON.parse(store.getItem(KEY) || "[]") || []; } catch (e) { return []; }
+  };
+  var write = function (ids) {
+    if (!store) return;
+    try { store.setItem(KEY, JSON.stringify(ids)); } catch (e) { /* full or blocked */ }
+  };
+
+  var total = document.querySelectorAll(".sidebar a[data-lesson]").length;
+  var pct = document.getElementById("coursepct");
+  var paint = function (ids) {
+    document.querySelectorAll(".sidebar a[data-lesson]").forEach(function (a) {
+      var done = ids.indexOf(a.getAttribute("data-lesson")) >= 0;
+      a.classList.toggle("is-done", done);
+    });
+    var n = document.querySelectorAll(".sidebar a.is-done").length;
+    var p = total ? Math.round((n / total) * 100) : 0;
+    if (pct) {
+      pct.innerHTML = p + "%";
+      pct.title = n + " of " + total + " lessons marked done";
+    }
+  };
+  var ids = read();
+  paint(ids);
+
+  var mark = document.querySelector(".markdone");
+  if (mark) {
+    mark.hidden = false;
+    var id = mark.getAttribute("data-lesson");
+    var sync = function () {
+      var on = ids.indexOf(id) >= 0;
+      mark.setAttribute("aria-pressed", on ? "true" : "false");
+      mark.textContent = on ? "Done - click to undo" : "Mark this lesson done";
+    };
+    sync();
+    mark.addEventListener("click", function () {
+      var at = ids.indexOf(id);
+      if (at >= 0) ids.splice(at, 1); else ids.push(id);
+      write(ids); sync(); paint(ids);
+    });
+  }
 })();

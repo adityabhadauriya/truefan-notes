@@ -4,53 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QC and regeneration</title>
-<link rel="stylesheet" href="assets/style.css?v=65098fbb">
-<script src="assets/app.js?v=afcefc28" defer></script>
+<link rel="stylesheet" href="assets/style.css?v=26bbcc05">
+<script src="assets/app.js?v=09d60e67" defer></script>
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
 <header class="top"><div class="bar">
-  <span class="brand">ContentOps Copilot</span>
-  <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="project.html">The project</a>
-<a href="index.html">Start here</a>
-<a href="product.html">Their product</a>
-<a href="rag.html">RAG</a>
-<a href="agents.html">Agents</a>
-<a href="langchain.html">LangChain</a>
-<a href="langgraph.html">LangGraph</a>
-<a href="design.html">System design</a>
-<a href="framework.html">Design framework</a>
-<a href="tradeoffs.html">Why this over that</a>
-<a href="pipeline.html">Video pipeline</a>
-<a href="batch.html">Batch and queues</a>
-<a href="cost.html">Cost and budget</a>
-<a href="qc.html" aria-current="page">QC and regeneration</a>
-<a href="python.html">Python</a>
-<a href="questions.html">Questions</a>
-<a href="cards.html">60-second cards</a>
-<a href="demo.html">Demo</a>
-<a href="room.html">In the room</a></div></details>
-  <nav class="row"><a href="project.html">The project</a>
-<a href="index.html">Start here</a>
-<a href="product.html">Their product</a>
-<a href="rag.html">RAG</a>
-<a href="agents.html">Agents</a>
-<a href="langchain.html">LangChain</a>
-<a href="langgraph.html">LangGraph</a>
-<a href="design.html">System design</a>
-<a href="framework.html">Design framework</a>
-<a href="tradeoffs.html">Why this over that</a>
-<a href="pipeline.html">Video pipeline</a>
-<a href="batch.html">Batch and queues</a>
-<a href="cost.html">Cost and budget</a>
-<a href="qc.html" aria-current="page">QC and regeneration</a>
-<a href="python.html">Python</a>
-<a href="questions.html">Questions</a>
-<a href="cards.html">60-second cards</a>
-<a href="demo.html">Demo</a>
-<a href="room.html">In the room</a></nav>
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
 </div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>18 lessons &middot; 268 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="4"><span class="num">4</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="5"><span class="num">5</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="6"><span class="num">6</span> LangChain</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="7"><span class="num">7</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="8"><span class="num">8</span> Batch and queues</a></li><li><a href="qc.html" aria-current="page" data-lesson="9"><span class="num">9</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="10"><span class="num">10</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="11"><span class="num">11</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="12"><span class="num">12</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="13"><span class="num">13</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="14"><span class="num">14</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="questions.html" data-lesson="15"><span class="num">15</span> The question bank</a></li><li><a href="cards.html" data-lesson="16"><span class="num">16</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="17"><span class="num">17</span> The demo script</a></li><li><a href="room.html" data-lesson="18"><span class="num">18</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
 <main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 4 &middot; The video pipeline &middot; Lesson 9 of 18 &middot; 15 min</p><p class="cando"><strong>You should be able to</strong> write a QC rule and bound the repair loop.</p></div>
 <h1>QC and regeneration loops</h1>
 <p class="lede">The difference between a generator and a pipeline is the checker. A loop that regenerates without stated criteria is just paying twice for the same guess.</p>
 
@@ -129,9 +107,11 @@
   <p>QC states its criteria in code and every issue names the repair, so the retry loop is bounded and explainable instead of asking the model to try again. Duration, claim provenance, banned phrases, subtitle length, shot count and avatar fit are all checked; blockers stop the item and everything is recorded with a reason. Three attempts, then escalate. The numbers I watch are first-pass rate, attempts per item and human overturn rate, because a retry is a render you pay for twice.</p>
 </div>
 
+<div class="donebar"><button class="markdone" type="button" data-lesson="9" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="batch.html"><span>Previous</span>8. Batch and queues</a><a class="next" href="cost.html"><span>Next</span>10. Cost and budget</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
 </footer>
 </main>
+</div>
 </body>
 </html>
