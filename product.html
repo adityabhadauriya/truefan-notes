@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Their product</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <span class="brand">ContentOps Copilot</span>
+  <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html" aria-current="page">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></div></details>
+  <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html" aria-current="page">Their product</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></nav>
+</div></header>
+<main class="wrap">
+<h1>What TrueFan sells, as of December 2026</h1>
+<p class="lede">You will be asked what the company does, and a wrong answer is expensive in a small panel. This is their own description, read off their site on 17 December 2026, with the parts that matter for a content systems role pulled out. Sources at the bottom.</p>
+
+<h2>In one sentence</h2>
+<p>Enterprise marketing video: a brand records once, and the platform turns that recording into thousands of personalised video variations, in any language, delivered wherever the campaign needs them. Their own line is "turn a single recording into thousands of high-quality video variations, eliminating the need for repeated shoots and making video creation as simple as generating text."</p>
+
+<h2>What is actually in the product</h2>
+<table>
+  <tr><th>Piece</th><th>What it is</th></tr>
+  <tr><td><strong>AI avatars</strong></td><td>Licensed faces and voices: business leaders, doctors, and some of the world's most recognised celebrities. The avatar is the thing you see and hear in every video, and the asset the whole pipeline is organised around.</td></tr>
+  <tr><td><strong>Localisation</strong></td><td>175+ languages, with the chosen language synced to the avatar's lips rather than dubbed over it. Their blog claims phoneme-level lip sync under 80ms; treat that as a claim, not a measurement.</td></tr>
+  <tr><td><strong>Ad formats</strong></td><td>Celebrity, product and UGC-style ads from the same avatar and the same recording, which is the "brilliant ideas should not get stuck in production" pitch.</td></tr>
+  <tr><td><strong>WhatsApp campaigns</strong></td><td>Personalised video pushed to customers through the WhatsApp Business API: a CRM event triggers a render, the render lands on a CDN, the message goes out. Their integration guide puts the practical constraints at under 8MB per video and a render inside 60 seconds.</td></tr>
+  <tr><td><strong>Real-time avatars</strong></td><td>White-labelled video agents that listen and respond, with perception, dialogue and rendering quoted at under 500ms end to end.</td></tr>
+  <tr><td><strong>The model</strong></td><td>Their own in-house video foundation model, described as proprietary core technology built in-house rather than a wrapper on someone else's API.</td></tr>
+</table>
+
+<h2>The numbers they put on the front page</h2>
+<ul>
+  <li><strong>20M+ videos</strong> generated in 2025.</li>
+  <li><strong>Up to 500K videos per minute</strong> of quoted capacity.</li>
+  <li><strong>Under 90 seconds</strong> to deliver a batch of unique personalised videos.</li>
+  <li><strong>100+ enterprises</strong> on the platform, and 200+ global partners.</li>
+  <li><strong>$10M Series A</strong> in June 2026, led by Baring Private Equity Partners India with Z3Partners, IAN Group and 3Lines Venture Capital.</li>
+</ul>
+<p>Customers they name: Amazon, HP, Dyson, Novo Nordisk and Samsonite, plus HDFC Bank, Bajaj Finance, Cipla, Adani Wilmar, Danube Properties and Indomie. Industries on the site: BFSI, healthcare, travel, digital, fashion and consumer.</p>
+
+<h2>What that means for this role</h2>
+<p>"Content systems" at this company is the machinery that turns one campaign into hundreds of thousands of videos and gets each one out on time, in the right language, at a cost the client agreed to. Four things follow, and they are the four things this repo is about:</p>
+<ol>
+  <li><strong>Volume is a queue problem.</strong> At 500K videos a minute the interesting work is fan-out, idempotent workers, resumability and per-item accounting, not a single clever prompt.</li>
+  <li><strong>Localisation multiplies the work.</strong> One product times twelve languages is twelve renders, twelve subtitle tracks and twelve lip-sync jobs, so the cost model has to be per variant, not per product.</li>
+  <li><strong>Quality control has to be automatic.</strong> Nobody watches 20 million videos. Checks are code (duration, claims, banned phrases, subtitle timing, avatar fit, disclosure), and taste goes to sampled human review.</li>
+  <li><strong>Cost is dominated by the avatar and the render,</strong> not the language model. In the run in this repo the model is 0.003% of the cost of a video, which changes what you optimise.</li>
+</ol>
+
+<h2>How to say it in the room</h2>
+<p>"You turn one recording into thousands of personalised marketing videos: licensed avatars, 175+ languages with lip sync, delivered through ads or WhatsApp, on your own video model, at a scale where a batch is measured in hundreds of thousands. So the engineering problem is a content pipeline with a cost ceiling and a quality gate, which is exactly what I built."</p>
+<p>If they correct a number, take the correction and move on. The numbers are theirs, not yours, and the argument does not depend on the exact figure.</p>
+
+<h2>Sources</h2>
+<ul class="sources">
+  <li><a href="https://www.truefan.ai/">truefan.ai</a> - front page: 175+ languages with lip sync, celeb/product/UGC ads, real-time avatars under 500ms, under 90 seconds delivery, industries.</li>
+  <li><a href="https://www.truefan.ai/about-us">truefan.ai/about-us</a> - 20M+ videos in 2025, 500K videos per minute of capacity, 100+ enterprises, 200+ partners, in-house video foundation model, Series A and investors, named customers.</li>
+  <li><a href="https://www.truefan.ai/blogs/whatsapp-video-commerce-integration-setup">truefan.ai: WhatsApp video commerce integration</a> - the webhook architecture (CRM event to render to CDN to WhatsApp Cloud API) and the 8MB / 60-second constraints.</li>
+  <li><a href="https://www.truefan.ai/blogs/ai-avatar-175-languages-india">truefan.ai: 175 languages</a> - lip-sync and accent claims, consent-first avatars, watermarking, DPDP, ISO 27001 and SOC 2 mentions.</li>
+</ul>
+<p class="small">Read on 17 December 2026. Their blog pages are marketing: use them for vocabulary and the shape of the system, not as verified engineering numbers.</p>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</body>
+</html>

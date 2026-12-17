@@ -12,6 +12,7 @@
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -27,6 +28,7 @@
 <a href="demo.html">Demo</a>
 <a href="room.html">In the room</a></div></details>
   <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -71,12 +73,12 @@
   <tr><td>Banned phrases and policy categories</td><td>Moderation policy is not a style preference</td><td>remove the phrase</td></tr>
   <tr><td>Subtitle line length and timing</td><td>Unreadable captions are the most common complaint on vertical video</td><td>re-split the cues</td></tr>
   <tr><td>Shot count</td><td>One shot is a slide, nine is a montage nobody can cut</td><td>add or trim shots</td></tr>
-  <tr><td>Presenter fits language and availability</td><td>Wrong language is a re-shoot, not a fix</td><td>reselect from the roster</td></tr>
+  <tr><td>Avatar fits language and availability</td><td>Wrong language is a re-shoot, not a fix</td><td>reselect from the roster</td></tr>
   <tr><td>Disclosure when the render is synthetic</td><td>The policy requires it, and it only applies when a voice or likeness is synthesised</td><td>append the disclosure line</td></tr>
 </table>
 <figure class="code"><figcaption>src/contentcopilot/pipeline/repair.py:20</figcaption><pre><code>def apply_fixes(script: Script, issues: list[Issue], constraints: BrandConstraints,
-                presenter: Presenter, shots: ShotList, subtitles: SubtitlePlan,
-                roster: list[Presenter], brief) -&gt; tuple[Script, Presenter, ShotList, SubtitlePlan, list[str]]:
+                avatar: Avatar, shots: ShotList, subtitles: SubtitlePlan,
+                roster: list[Avatar], brief) -&gt; tuple[Script, Avatar, ShotList, SubtitlePlan, list[str]]:
     applied: list[str] = []
     for issue in issues:
         if issue.severity == &quot;minor&quot;:
@@ -96,11 +98,11 @@
 <h2>Bounded retry, with a reason</h2>
 <p>Three attempts, then escalate. Each attempt records which issues failed and what was repaired, so the run log reads like a case file rather than a count.</p>
 <figure class="code"><figcaption>src/contentcopilot/pipeline/runner.py:83</figcaption><pre><code>            for attempt_no in range(1, self.config.max_attempts + 1):
-                qc = run_qc(script, brief, constraints, presenter, shots, subtitles)</code></pre></figure>
+                qc = run_qc(script, brief, constraints, avatar, shots, subtitles)</code></pre></figure>
 <p>Two rules that keep the loop honest. <strong>Repairs never spend money</strong> (the repair path uses a ledger that refuses to charge), so a retry's only cost is the render it re-runs. And <strong>a repair that cannot help escalates</strong>: if the source page has no more material, adding filler would pass QC on duration and fail the reason the check exists.</p>
 
 <h2>What the numbers look like</h2>
-<p>On a 17-item batch with seven-sentence product pages: first-pass 0.529, pass after retries 0.647, 1.62 attempts per attempted item, 6 escalations. The dominant failure was <code>duration_short</code>, and the two escalations that matter are the honest ones: a page too thin to fill the slot, and a language with no available presenter.</p>
+<p>On a 17-item batch with seven-sentence product pages: first-pass 0.529, pass after retries 0.647, 1.62 attempts per attempted item, 6 escalations. The dominant failure was <code>duration_short</code>, and the two escalations that matter are the honest ones: a page too thin to fill the slot, and a language with no available avatar.</p>
 <p>Read that as a diagnosis, not a score. A first-pass rate of 0.5 means the writer, not the checker, is the next thing to improve; the retry loop is doing half the writing, and every retry is a render you pay for twice.</p>
 
 <h2>Human review, sampling, drift</h2>
@@ -112,7 +114,7 @@
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>QC states its criteria in code and every issue names the repair, so the retry loop is bounded and explainable instead of asking the model to try again. Duration, claim provenance, banned phrases, subtitle length, shot count and presenter fit are all checked; blockers stop the item and everything is recorded with a reason. Three attempts, then escalate. The numbers I watch are first-pass rate, attempts per item and human overturn rate, because a retry is a render you pay for twice.</p>
+  <p>QC states its criteria in code and every issue names the repair, so the retry loop is bounded and explainable instead of asking the model to try again. Duration, claim provenance, banned phrases, subtitle length, shot count and avatar fit are all checked; blockers stop the item and everything is recorded with a reason. Three attempts, then escalate. The numbers I watch are first-pass rate, attempts per item and human overturn rate, because a retry is a render you pay for twice.</p>
 </div>
 
 <footer>

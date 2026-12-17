@@ -12,6 +12,7 @@
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -27,6 +28,7 @@
 <a href="demo.html" aria-current="page">Demo</a>
 <a href="room.html">In the room</a></div></details>
   <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -58,18 +60,18 @@ make demo             # the whole walkthrough in one go</code></pre>
 
 <div class="card">
   <p class="eyebrow">0:00 - 0:40 &middot; what it is</p>
-  <p>"This takes a product page and produces a short vertical video manifest: a script, a presenter choice, a shot list, a subtitle plan, a render, and a QC verdict, inside a per-item budget. A batch runs on a queue with retries and resumability. Underneath is a handbook of brand, moderation and payout policy, and retrieval from that handbook supplies the claims the script is allowed to make, so an invented claim is caught by a whitelist rather than by another model's opinion."</p>
+  <p>"This takes a product page and produces a short vertical video manifest: a script, an avatar choice, a shot list, a subtitle plan, a render, and a QC verdict, inside a per-item budget. A batch runs on a queue with retries and resumability. Underneath is a handbook of brand, moderation and payout policy, and retrieval from that handbook supplies the claims the script is allowed to make, so an invented claim is caught by a whitelist rather than by another model's opinion."</p>
 </div>
 
 <div class="card">
   <p class="eyebrow">0:40 - 2:00 &middot; the batch, and its failure paths</p>
   <p>Run <code>make pipeline</code>. "Seventeen briefs, four workers. First-pass rate 0.53, 0.65 after retries, about 1.6 attempts per item, roughly INR 800 per shipped item."</p>
-  <p>Then read the escalations, because they are the interesting part: "sku-1013 has a client budget of 300 rupees and a presenter share alone is 600, so the ledger stops it before anything is rendered. sku-1014 asks for Kannada and nobody on the roster speaks it, so it escalates with a reason instead of shipping. Neither one stops the batch."</p>
+  <p>Then read the escalations, because they are the interesting part: "sku-1013 has a client budget of 300 rupees and an avatar share alone is 600, so the ledger stops it before anything is rendered. sku-1014 asks for Kannada and nobody on the roster speaks it, so it escalates with a reason instead of shipping. Neither one stops the batch."</p>
 </div>
 
 <div class="card">
   <p class="eyebrow">2:00 - 2:40 &middot; one item, end to end</p>
-  <p>Open an artifact: <code>cat data/runs/&lt;run&gt;/artifacts/sku-1012.json</code>. "That is the manifest a real renderer would consume: scenes with shot types, subtitle cues with timings, the presenter, the claims used." Then open the record: <code>cat data/runs/&lt;run&gt;/items.jsonl</code>. "sku-1012 needed two attempts: the first failed the disclosure check because the brief asked for a synthetic voice, the repair appended the disclosure line, and the second attempt passed."</p>
+  <p>Open an artifact: <code>cat data/runs/&lt;run&gt;/artifacts/sku-1012.json</code>. "That is the manifest a real renderer would consume: scenes with shot types, subtitle cues with timings, the avatar, the claims used." Then open the record: <code>cat data/runs/&lt;run&gt;/items.jsonl</code>. "sku-1012 needed two attempts: the first failed the disclosure check because the brief asked for a synthetic voice, the repair appended the disclosure line, and the second attempt passed."</p>
 </div>
 
 <div class="card">
@@ -86,7 +88,7 @@ make demo             # the whole walkthrough in one go</code></pre>
 
 <div class="card">
   <p class="eyebrow">4:20 - 5:00 &middot; the numbers and what is missing</p>
-  <p>"First-pass rate is the number I would work on next: 0.53 means the writer is doing half the work and the repair loop is doing the rest, and every retry is a render paid for twice. After that, a real render provider behind the interface, presenter reuse across a client's items to cut the biggest cost line, and a bigger eval set with held-out questions."</p>
+  <p>"First-pass rate is the number I would work on next: 0.53 means the writer is doing half the work and the repair loop is doing the rest, and every retry is a render paid for twice. After that, a real render provider behind the interface, avatar reuse across a client's items to cut the biggest cost line, and a bigger eval set with held-out questions."</p>
 </div>
 
 <h2>Follow-ups they will ask mid-demo</h2>
@@ -96,7 +98,7 @@ make demo             # the whole walkthrough in one go</code></pre>
   <tr><td>Celery or threads?</td><td>Threads here because every stage waits on I/O; Celery in production for a queue that outlives the process. Same item function, so it is a transport change, not a redesign.</td></tr>
   <tr><td>What if an item is bad?</td><td>It escalates with a reason and the batch continues. A batch that dies on item 400 is a batch nobody runs unattended.</td></tr>
   <tr><td>How do you stop duplicate work after a crash?</td><td>Per-item idempotency: the record is written before the next attempt, and a rerun with the same run id skips what succeeded. In production I would key on the item id plus a hash of the brief.</td></tr>
-  <tr><td>Where is the cost?</td><td>Presenter share and render time, roughly 98% of it. The model is a rounding error, which is why first-pass rate is a cost number.</td></tr>
+  <tr><td>Where is the cost?</td><td>Avatar share and render time, roughly 98% of it. The model is a rounding error, which is why first-pass rate is a cost number.</td></tr>
   <tr><td>How would this scale to 10,000?</td><td>The orchestration is minutes; the render is 83 GPU-hours before retries. So the pipeline's job is to keep a render queue fed and never send it work QC would reject.</td></tr>
 </table>
 

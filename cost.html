@@ -12,6 +12,7 @@
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -27,6 +28,7 @@
 <a href="demo.html">Demo</a>
 <a href="room.html">In the room</a></div></details>
   <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -77,7 +79,7 @@
   <tr><td>LLM output</td><td>INR 0.08 per 1k tokens</td><td>Narration only, a few hundred tokens</td></tr>
   <tr><td>Render</td><td>INR 1.10 per second</td><td>GPU time for a 1080x1920 render; the dominant variable cost</td></tr>
   <tr><td>Subtitles</td><td>INR 0.30 per minute</td><td>Speech-to-text and alignment</td></tr>
-  <tr><td>Presenter</td><td>day rate / 20</td><td>A presenter is booked by the day, not by the video</td></tr>
+  <tr><td>Avatar</td><td>licence day / 20</td><td>An avatar is licensed by the day, not by the video, and one day covers 20 items</td></tr>
 </table>
 <p>Those rates are assumptions, and they are in one frozen dataclass so a wrong assumption is one edit rather than an archaeology exercise.</p>
 <figure class="code"><figcaption>src/contentcopilot/pipeline/cost.py:34</figcaption><pre><code>class Rates:
@@ -101,13 +103,13 @@ class Ledger:
 <p>Measured, not estimated: one full 17-item batch, the same numbers on two machines and on two consecutive runs.</p>
 <table>
   <tr><th>Line, one 26-second item (sku-1001)</th><th>Cost</th></tr>
-  <tr><td>Presenter share (day rate / 20)</td><td>INR 600.00</td></tr>
+  <tr><td>Avatar share (licence day / 20)</td><td>INR 600.00</td></tr>
   <tr><td>Render (26 s at 1.10)</td><td>INR 28.60</td></tr>
   <tr><td>Subtitles</td><td>INR 0.13</td></tr>
   <tr><td>Script tokens (700 in, 250 out)</td><td>INR 0.02</td></tr>
   <tr><td><strong>Total</strong></td><td><strong>INR 628.75 of a 900 ceiling</strong></td></tr>
 </table>
-<p>Across the batch: <strong>INR 805.37 per shipped item</strong>, INR 8,859.10 spent of the INR 14,700 ceiling, first-pass 0.529, 0.647 after retries. The last line of that table is the point. <strong>The model is three thousandths of one percent of the cost of a video.</strong> Teams optimise the prompt and ignore the presenter booking and the render farm, which is where all the money is. The honest answer to "how do you control cost on 10,000 videos" is: batch the presenter days, raise the first-pass rate so you render less, and keep the token cap only so a runaway prompt cannot surprise you.</p>
+<p>Across the batch: <strong>INR 805.37 per shipped item</strong>, INR 8,859.10 spent of the INR 14,700 ceiling, first-pass 0.529, 0.647 after retries. The last line of that table is the point. <strong>The model is three thousandths of one percent of the cost of a video.</strong> Teams optimise the prompt and ignore the avatar booking and the render farm, which is where all the money is. The honest answer to "how do you control cost on 10,000 videos" is: batch the avatar days, raise the first-pass rate so you render less, and keep the token cap only so a runaway prompt cannot surprise you.</p>
 <p>Second consequence: retries are paid in render time. At a first-pass rate of 0.529 with 1.62 attempts per item, you pay for 1.62 renders for every video you ship. Improving first-pass from 0.53 to 0.8 saves about a third of the render bill on the same batch, which is a much bigger win than any prompt-length optimisation - and it is why the QC page treats the first-pass rate as a diagnosis of the writer rather than a score.</p>
 
 <h2>Budget at three levels</h2>
@@ -120,7 +122,7 @@ class Ledger:
 
 <h2>Cheap wins, in order of size</h2>
 <ul>
-  <li><strong>Reuse a presenter across a client's items.</strong> The day rate is the biggest line; 20 items share one booking already, 200 items would cut it tenfold.</li>
+  <li><strong>Reuse an avatar across a client's items.</strong> The licence day is the biggest line; 20 items share one booking already, 200 items would cut it tenfold.</li>
   <li><strong>Raise the first-pass rate.</strong> Fewer renders, less GPU queue pressure, faster timelines.</li>
   <li><strong>Render once, cut many.</strong> If ten variants share one shoot, render the master and derive the cuts.</li>
   <li><strong>Cache the constraints per client.</strong> Retrieval runs per item here; it does not have to.</li>
@@ -129,7 +131,7 @@ class Ledger:
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>Budget is a ledger: every stage charges before it runs, a charge that crosses the ceiling raises, and the item escalates instead of overspending. Measured on a real batch, a 26 second video costs 628 rupees of its 900 ceiling, and the surprise is the split: presenter 600, render 28, subtitles 13 paise, tokens 2 paise. The model is three thousandths of one percent of the cost. So the money is in presenter reuse and in the first-pass rate, because every retry is a render you pay for twice. Amounts are held in paise, because when I held them in whole rupees the token cost rounded to zero and the pipeline cheerfully reported the model as free.</p>
+  <p>Budget is a ledger: every stage charges before it runs, a charge that crosses the ceiling raises, and the item escalates instead of overspending. Measured on a real batch, a 26 second video costs 628 rupees of its 900 ceiling, and the surprise is the split: avatar 600, render 28, subtitles 13 paise, tokens 2 paise. The model is three thousandths of one percent of the cost. So the money is in avatar reuse and in the first-pass rate, because every retry is a render you pay for twice. Amounts are held in paise, because when I held them in whole rupees the token cost rounded to zero and the pipeline cheerfully reported the model as free.</p>
 </div>
 
 <footer>

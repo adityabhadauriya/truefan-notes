@@ -12,6 +12,7 @@
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -27,6 +28,7 @@
 <a href="demo.html">Demo</a>
 <a href="room.html">In the room</a></div></details>
   <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -304,7 +306,7 @@
 
 <div class="qa">
   <p class="q">Dead letter queues - what goes in them?</p>
-  <p class="a">Items that failed for a reason retrying will not fix: a page too thin to fill the slot, a language with no presenter. They leave the queue with their reason attached so a human can act on them, and they do not block the batch.</p>
+  <p class="a">Items that failed for a reason retrying will not fix: a page too thin to fill the slot, a language with no avatar. They leave the queue with their reason attached so a human can act on them, and they do not block the batch.</p>
 </div>
 
 <div class="qa">
@@ -368,14 +370,37 @@
 <h2 id="product">Their product</h2>
 
 <div class="qa">
+  <p class="q"><span class="pill">likely</span> What does TrueFan actually do?</p>
+  <p class="a">Enterprise marketing video: a brand records once and the platform turns that into thousands of personalised variants - licensed AI avatars, 175+ languages with lip sync, delivered as ads or on WhatsApp - on their own video model. They quote 20M+ videos in 2025 and capacity of 500K videos a minute.</p>
+  <p class="why">Follow-up: "Why does that need a content systems team?" Because at that volume the work is a pipeline with a cost ceiling and a quality gate, not a single generation. See <a href="product.html">their product</a> for the sources.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How would you localise a campaign into 175 languages?</p>
+  <p class="a">Treat every language as its own work item rather than a post-process: transcreate the script instead of translating it, synthesise the voice, lip-sync to that language's audio, retime the subtitles, then run the same QC per language. Cache on (script hash, language) so a re-run in Hindi does not re-pay for Tamil, and report cost per language, because a cheap language hides an expensive one.</p>
+  <p class="why">Follow-up: "What breaks first?" Lip-sync and subtitle timing, because both are frame-accurate and neither survives a naive text swap.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How would you deliver personalised video over WhatsApp?</p>
+  <p class="a">A CRM event triggers a render, the render lands on a CDN, and a message with the link goes out through the WhatsApp Business API - keeping each video small (their guide says under 8MB) and the render inside about a minute. Idempotency on the event id so a retry does not double-send, and delivery and play rates tracked per campaign.</p>
+  <p class="why">Follow-up: "Where does that fail?" At the queue: a festival spike is a backlog problem, so you batch renders ahead of time and degrade to a shorter cut rather than miss the send window.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Why would a company build its own video model instead of calling an API?</p>
+  <p class="a">Cost per video at their volume, latency for real-time avatars, and control over identity and likeness, which is the product. The trade is that you own quality and operations, so evals and a rollback path become your problem rather than a vendor's.</p>
+</div>
+
+<div class="qa">
   <p class="q"><span class="pill">likely</span> How would you do personalised video at scale?</p>
-  <p class="a">One brief per product, a fixed stage pipeline per item, a queue with idempotent workers, a cost ceiling per item and a QC gate with a bounded repair loop. The unit of work is the brief, because that is what makes the run countable, resumable and priceable.</p>
+  <p class="a">One brief per variant - product times language times channel - a fixed stage pipeline per item, a queue with idempotent workers, a cost ceiling per item and a QC gate with a bounded repair loop. The unit of work is the brief, because that is what makes the run countable, resumable and priceable.</p>
   <p class="why">Follow-up: "What is the bottleneck?" The render farm, then human review. Both are why the first-pass rate matters more than prompt tuning.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you do QC on generated video?</p>
-  <p class="a">Check what is checkable in code - duration, claim provenance, banned phrases, subtitle length and timing, shot count, presenter fit, disclosure - and make every issue name its repair. What is left is taste, and taste goes to a sampled human review with an overturn rate tracked.</p>
+  <p class="a">Check what is checkable in code - duration, claim provenance, banned phrases, subtitle length and timing, shot count, avatar fit, disclosure - and make every issue name its repair. What is left is taste, and taste goes to a sampled human review with an overturn rate tracked.</p>
 </div>
 
 <div class="qa">
@@ -384,7 +409,7 @@
 </div>
 
 <div class="qa">
-  <p class="q"><span class="pill">likely</span> What if a client's pages are too thin?</p>
+  <p class="q">What if a client's pages are too thin?</p>
   <p class="a">Escalate the item with the reason instead of padding it: a repair loop cannot invent source material, and filler that passes the duration check fails the reason the check exists. Then tell the client which pages need real copy.</p>
 </div>
 
@@ -395,12 +420,12 @@
 
 <div class="qa">
   <p class="q">How would you cut the cost per video in half?</p>
-  <p class="a">Reuse presenter days across more items, raise the first-pass rate so you render less, and render a master and cut variants. The model is not the lever - in my numbers it is 0.003% of the cost.</p>
+  <p class="a">Reuse avatar days across more items, raise the first-pass rate so you render less, and render a master and cut variants. The model is not the lever - in my numbers it is 0.003% of the cost.</p>
 </div>
 
 <div class="qa">
-  <p class="q">What about synthetic presenters and disclosure?</p>
-  <p class="a">It is a policy question before it is a technical one: the pipeline appends a disclosure line whenever the voice or likeness is synthesised, and that check is a blocker, not a warning. Consent and licensing for a real presenter's likeness is a contract question I would want answered before shipping.</p>
+  <p class="q">What about synthetic avatars and disclosure?</p>
+  <p class="a">It is a policy question before it is a technical one: the pipeline appends a disclosure line whenever the voice or likeness is synthesised, and that check is a blocker, not a warning. Consent and licensing for a real avatar's likeness is a contract question I would want answered before shipping.</p>
 </div>
 
 <div class="sixty">

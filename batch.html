@@ -12,6 +12,7 @@
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
   <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -27,6 +28,7 @@
 <a href="demo.html">Demo</a>
 <a href="room.html">In the room</a></div></details>
   <nav class="row"><a href="index.html">Start here</a>
+<a href="product.html">Their product</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -63,7 +65,7 @@
 
         try:
             constraints = retrieve_constraints(brief, self.answerer, self.retriever)
-            presenter = choose_presenter(brief, self.roster, ledger)
+            avatar = choose_avatar(brief, self.roster, ledger)
             script = write_script(brief, constraints, self.llm, ledger)
             shots = storyboard(script, brief)
             subtitles = subtitle_plan(script)
