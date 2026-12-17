@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design an analytics ingestion pipeline</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>60 lessons &middot; 757 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" aria-current="page" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="46"><span class="num">46</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="47"><span class="num">47</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="48"><span class="num">48</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="49"><span class="num">49</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="50"><span class="num">50</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="51"><span class="num">51</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="52"><span class="num">52</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="53"><span class="num">53</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="54"><span class="num">54</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="55"><span class="num">55</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="56"><span class="num">56</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="57"><span class="num">57</span> The question bank</a></li><li><a href="cards.html" data-lesson="58"><span class="num">58</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="59"><span class="num">59</span> The demo script</a></li><li><a href="room.html" data-lesson="60"><span class="num">60</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Design skeletons &middot; Lesson 41 of 60 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> take a burst of events without losing them, and answer questions about them an hour later.</p></div>
+<h1>Design an analytics ingestion pipeline</h1>
+<p class="lede">Analytics ingestion is two systems pretending to be one. A firehose that must not drop events, and a query engine that must be cheap to scan. The buffer between them is the design, and so is the honesty about events that arrive late.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Apps send events, clicks and plays and purchases, from many places, in bursts, sometimes twice, sometimes an hour late. Nobody wants to lose them, and nobody wants to wait for a dashboard either.</p>
+  <p>So you write every event to a durable log first and say thank you immediately, and behind the log a batch job turns events into compact columnar files that queries can scan cheaply. The lag between the two is a number you watch, and late events are a normal case rather than an error.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 190" role="img" aria-label="Events are acked once they are in a durable log, then batched into columnar files that queries scan" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="8" y="22" width="104" height="50" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="60" y="42">apps</text><text class="dg-s" x="60" y="57">event batches</text><path class="dg-edge" d="M112,47 L120,47"/><path class="dg-edge dg-head" d="M120,47 L112,44 M120,47 L112,50"/><rect class="dg-box" x="122" y="22" width="96" height="50" rx="8" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="170" y="42">collector</text><text class="dg-s" x="170" y="57">validate, stamp</text><path class="dg-edge" d="M218,47 L228,47"/><path class="dg-edge dg-head" d="M228,47 L220,44 M228,47 L220,50"/><rect class="dg-box" x="230" y="22" width="100" height="50" rx="8" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="280" y="42">durable log</text><text class="dg-s" x="280" y="57">ack is here</text><path class="dg-edge dg-loop" d="M280,72 Q280,90 252,102"/><path class="dg-edge dg-head" d="M252,102 L260,101 M252,102 L256,108"/><rect class="dg-box" x="118" y="104" width="120" height="46" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-s" x="178" y="122">batch writer</text><text class="dg-s" x="178" y="137">dedupe, sort, merge</text><path class="dg-edge" d="M238,127 L250,127"/><path class="dg-edge dg-head" d="M250,127 L242,124 M250,127 L242,130"/><rect class="dg-box" x="252" y="104" width="160" height="46" rx="8" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-s" x="332" y="122">columnar files by hour</text><text class="dg-s" x="332" y="137">late data merged later</text><text class="dg-n" x="12" y="162" style="text-anchor:start">the ack happens at the log, not the warehouse:</text><text class="dg-n" x="12" y="176" style="text-anchor:start">everything after it is replayable</text></svg>
+<figcaption>The log is the promise. Everything downstream can be rewritten from it, which is why a bad transform is an incident you can undo instead of data you have lost.</figcaption></figure>
+
+<h2>The design, step by step</h2>
+<ol>
+  <li><strong>Collect in batches.</strong> Clients buffer events and post them in batches of hundreds. One request per event is a connection storm, and it makes retries expensive.</li>
+  <li><strong>Validate and stamp.</strong> The collector checks the schema version, drops or quarantines malformed events, and adds receive time, source and a request id. Client time is kept but never trusted for partitioning.</li>
+  <li><strong>Append to a durable log.</strong> Partition by a key that spreads load, such as event id or account id, and acknowledge the client only after the write. That ack is the contract: from here the event can be replayed.</li>
+  <li><strong>Transform in a stream job.</strong> Dedupe on the client event id over a window, enrich with dimensions, and land the result as columnar files partitioned by hour and event type.</li>
+  <li><strong>Compact.</strong> Many small files are merged into larger ones on a schedule, because file count, not data size, is what makes queries slow and metadata expensive.</li>
+  <li><strong>Query with pruning.</strong> Every query names a time range, so the engine opens only the partitions it needs. Late events land in a corrections area and are merged at read time, so a dashboard shows the same number twice in a row.</li>
+</ol>
+
+<h2>Three trade-offs, with the switch signal</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>Acking at the log rather than after the warehouse write</td><td>Low, predictable ingestion latency and no lost events</td><td>Queries lag ingestion by the batch interval, and the pipeline owns that lag</td><td>Never ack before the write is durable; the lag is the price of the promise</td></tr>
+  <tr><td>Batch writes rather than a row per event</td><td>Cheap storage and fast scans, because files are large and columnar</td><td>Freshness is minutes, not seconds</td><td>A dashboard or an alert needs sub-minute data: add a small real-time path for that one metric</td></tr>
+  <tr><td>At-least-once with dedupe rather than exactly-once</td><td>Retries are always safe, so the collector can be aggressive</td><td>Dedupe state, and every aggregate has to be idempotent</td><td>Revenue or billing events: keep the dedupe window long and the keys strict</td></tr>
+</table>
+
+<h2>What breaks first, and what changes at 10x</h2>
+<ul>
+  <li><strong>First: the collector under a burst.</strong> Traffic arrives in spikes, and the collector is the only place that can absorb them. It needs backpressure that the client understands, or clients retry and multiply the spike.</li>
+  <li><strong>Then file count.</strong> Small files accumulate faster than compaction runs, and query planning starts costing more than query execution.</li>
+  <li><strong>Then the late-data path.</strong> Mobile clients can be offline for days. If late events are treated as errors, the totals drift and nobody can explain by how much.</li>
+  <li><strong>At 10x:</strong> the log is partitioned finer with more consumer parallelism, compaction becomes continuous, hot dimensions move to a serving store, and the query layer gets a summary tier so dashboards never scan raw events.</li>
+</ul>
+
+<h2>Numbers that matter</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Event size</td><td>0.5 to 2 KB</td><td>Storage and bandwidth per event, so it decides the cost per million events</td></tr>
+  <tr><td>Client batch</td><td>hundreds of events or about 1 MB</td><td>Fewer requests, and a batch that fits comfortably in one write</td></tr>
+  <tr><td>Log retention</td><td>3 to 7 days</td><td>How far back you can replay after a bad transform, which is your undo button</td></tr>
+  <tr><td>Target file size</td><td>100 to 500 MB after compaction</td><td>Big enough to scan efficiently, small enough to rewrite without huge waste</td></tr>
+  <tr><td>Late-data window</td><td>24 to 72 hours</td><td>How long corrections keep arriving, so it is how long totals can still move</td></tr>
+  <tr><td>Ingestion p99</td><td>under 200 ms to ack</td><td>The client retries when this slips, so it is also a stability number</td></tr>
+</table>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">The same event arrives three times. What does the pipeline do?</p>
+  <p class="a">The client event id is the dedupe key, checked over a window in the stream job, so repeats inside the window collapse to one. Outside the window, aggregates are written so they can be recomputed from the log rather than incremented blindly, which is what makes a replay safe. The rule is that no step is allowed to be a blind <code>count = count + 1</code> on a stream that can repeat.</p>
+</div>
+<div class="qa">
+  <p class="q">Why not write straight into the warehouse from the collector?</p>
+  <p class="a">Because then the client's ack depends on the warehouse's availability and write latency, and a warehouse that is compacting becomes a data-loss event. The log decouples the two: ingestion survives a warehouse outage, and the warehouse can be rebuilt from the log. It also gives one place where replay and schema checks happen.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Ingestion is a durable log with a batch writer behind it. Clients send batches, the collector validates and stamps, and the ack comes when the event is in the log, not when it is queryable. A stream job dedupes on the client event id, enriches, and writes columnar files partitioned by hour; compaction keeps file count low, and queries prune by time. Late events are a normal path, merged at read time, so totals can move for a day or two. What breaks first is the collector in a burst, then small-file growth. At 10x I add a real-time path for the few metrics that need seconds and a summary tier for dashboards.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="41" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="s-tickets.html"><span>Previous</span>40. Design ticket booking under contention</a><a class="next" href="s-metrics.html"><span>Next</span>42. Design metrics and alerting</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

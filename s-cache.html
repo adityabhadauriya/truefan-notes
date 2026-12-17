@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a distributed cache</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>60 lessons &middot; 757 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" aria-current="page" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="46"><span class="num">46</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="47"><span class="num">47</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="48"><span class="num">48</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="49"><span class="num">49</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="50"><span class="num">50</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="51"><span class="num">51</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="52"><span class="num">52</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="53"><span class="num">53</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="54"><span class="num">54</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="55"><span class="num">55</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="56"><span class="num">56</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="57"><span class="num">57</span> The question bank</a></li><li><a href="cards.html" data-lesson="58"><span class="num">58</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="59"><span class="num">59</span> The demo script</a></li><li><a href="room.html" data-lesson="60"><span class="num">60</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Design skeletons &middot; Lesson 37 of 60 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> say where a cached key lives, how it goes stale, and what the database sees when the cache dies.</p></div>
+<h1>Design a distributed cache</h1>
+<p class="lede">A cache is a copy of data plus a rule for when the copy is wrong. In one process that rule is a variable. Across a fleet it is placement, invalidation and a stampede, and those three are the interview.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>A cache keeps a copy of something expensive close to the code that reads it. The copy is usually right and sometimes wrong, and the whole design is about which of those you can live with.</p>
+  <p>So you need three rules: where a key lives, what happens to the copy when the real data changes, and what the database sees when a machine dies or a popular key expires and everyone asks for it at once.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 190" role="img" aria-label="Reads hit a sharded cache, misses go to the database, and writes delete the key" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="10" y="26" width="80" height="46" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="50" y="46">app</text><text class="dg-s" x="50" y="60">read key</text><rect class="dg-box" x="122" y="18" width="120" height="62" rx="8" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="182" y="38">cache shard</text><text class="dg-s" x="182" y="53">hash places the key</text><text class="dg-s" x="182" y="68">hit: return it</text><rect class="dg-box" x="276" y="18" width="132" height="62" rx="8" fill="#fff" stroke="#8a4b12"/><text class="dg-t" x="342" y="38">database</text><text class="dg-s" x="342" y="53">miss: read, then</text><text class="dg-s" x="342" y="68">fill with a TTL</text><rect class="dg-box" x="122" y="108" width="286" height="44" rx="8" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-s" x="265" y="126">on write: change the database, delete the key</text><text class="dg-s" x="265" y="141">the next read refills it with the new value</text><path class="dg-edge" d="M90,49 Q105,49 114,49"/><path class="dg-edge dg-head" d="M114,49 L106,46 M114,49 L106,52"/><path class="dg-edge" d="M242,49 Q258,49 268,49"/><path class="dg-edge dg-head" d="M268,49 L260,46 M268,49 L260,52"/><path class="dg-edge dg-loop" d="M200,80 L200,106"/><path class="dg-edge dg-loop dg-head" d="M200,106 L203,99 M200,106 L197,99"/><text class="dg-n" x="12" y="166" style="text-anchor:start">a miss is a request the database did not expect:</text><text class="dg-n" x="12" y="180" style="text-anchor:start">bound how many you allow at once</text></svg><figcaption>Reads are the easy arrow. The line that matters is the write: delete the key rather than update it, and let the next read rebuild it from one source of truth.</figcaption></figure>
+
+<h2>The design, step by step</h2>
+<ol>
+  <li><strong>Read the cache first.</strong> The app asks for the key. A hit returns immediately; a miss reads the database and fills the cache with a TTL, so a lost invalidation still heals.</li>
+  <li><strong>Place the key.</strong> Hash the key onto the cache ring with virtual nodes, so a machine dying moves only its own slice instead of reshuffling every key.</li>
+  <li><strong>Invalidate on write.</strong> Change the database first, then delete the key. Delete is idempotent and cannot publish a value older than one another writer already wrote.</li>
+  <li><strong>Coalesce the misses.</strong> On a hot key, one request takes a short lock or a single-flight slot and the rest wait briefly, then read the filled value. Otherwise an expiry sends the whole fleet to the database.</li>
+  <li><strong>Survive a node loss.</strong> A dead cache node means misses, not wrong answers. Cap the requests per key and per second that may reach the database, and fail fast rather than queue.</li>
+  <li><strong>Evict.</strong> A memory ceiling with least-recently-used eviction, plus a TTL as the correctness backstop. TTL alone is a slow cache; eviction alone is an unbounded one.</li>
+</ol>
+
+<h2>Three trade-offs, with the switch signal</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>Cache-aside rather than write-through</td><td>The app decides what is worth caching, and a cache outage costs latency, not writes</td><td>The first read after a write is always a miss</td><td>The same object is read immediately after every write, such as a profile the user just edited: write through that one</td></tr>
+  <tr><td>TTL only rather than explicit invalidation</td><td>No invalidation path to get wrong, and stale data heals by itself</td><td>Data can be wrong for up to one TTL</td><td>A stale read becomes a support ticket, a wrong price or a permission: invalidate on write</td></tr>
+  <tr><td>Sharded cache rather than replicated</td><td>All the memory is usable, and each key lives in one place</td><td>One node dying removes a slice of the keys, and the database feels it</td><td>Node loss pushes database load past its capacity: replicate hot keys, or add a local tier</td></tr>
+</table>
+
+<h2>What breaks first, and what changes at 10x</h2>
+<ul>
+  <li><strong>First: the database on a bad day.</strong> Not steady state, but the cold start, the mass expiry, the cache node that just died. The cache is a load multiplier in both directions.</li>
+  <li><strong>Then a hot key.</strong> One key on one shard saturates that shard's CPU while the rest idle. The fix is a local in-process copy with a one-second TTL, or splitting the key.</li>
+  <li><strong>Then the invalidation race.</strong> A read misses, then a writer deletes, then the reader writes the old value back. Versioned values or a short delay before refilling close it.</li>
+  <li><strong>At 10x:</strong> the hit ratio matters more than the latency, because a point of hit ratio is a percent of database capacity. Expect a second tier, prewarming after a deploy, and per-key request coalescing shared across the fleet.</li>
+</ul>
+
+<h2>Numbers that matter</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Hit ratio</td><td>90% or better for hot reads</td><td>Each point of miss ratio is database load you did not plan for</td></tr>
+  <tr><td>TTL for mutable data</td><td>30 seconds to 5 minutes</td><td>Bounds how long a missed invalidation can hurt, without turning the cache into a pass-through</td></tr>
+  <tr><td>Local tier TTL</td><td>1 to 2 seconds</td><td>Enough to absorb a hot key, short enough that a fleet of copies stays roughly right</td></tr>
+  <tr><td>In-flight database reads per key</td><td>1, with the rest waiting a few ms</td><td>This single limit is what stops a stampede from becoming an outage</td></tr>
+  <tr><td>Per-key overhead</td><td>tens of bytes plus the value</td><td>Memory is a capacity plan: keys times value size, not the dataset size</td></tr>
+</table>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why delete the key on a write instead of updating it with the new value?</p>
+  <p class="a">Because two writers can finish out of order: the update from the slower writer can land last and leave the older value cached indefinitely. A delete is idempotent and cannot do that, and the next read rebuilds from the database, which is the only place that knows the current value. It costs one extra miss per write, which is a fair price for not having to reason about write ordering in the cache.</p>
+</div>
+<div class="qa">
+  <p class="q">The cache tier is down. What does the database see, and what do you do?</p>
+  <p class="a">It sees the full read load at once, which is usually several times its capacity, so the honest answer is that the cache is a dependency for availability even though it holds no truth. I would cap concurrency to the database with a per-key and global limit, serve stale values where the caller allows it, and shed the rest with a fast error rather than a long timeout.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A distributed cache is cache-aside with a TTL: read the cache, miss to the database, fill, and on a write change the database then delete the key. Keys are hashed onto a ring so a dead node costs its own slice rather than a reshuffle. The three failure modes are a stampede when a hot key expires, so one request fills and the rest wait; a dead node sending its whole slice to the database, so the database has a concurrency cap; and an invalidation race, closed with versioned values. What breaks first is the database on a cold start. At 10x I chase hit ratio before latency, with a local tier in front.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="37" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="s-kv.html"><span>Previous</span>36. Design a key-value store</a><a class="next" href="s-chat.html"><span>Next</span>38. Design a chat system</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

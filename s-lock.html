@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a distributed lock</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>60 lessons &middot; 757 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" aria-current="page" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="46"><span class="num">46</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="47"><span class="num">47</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="48"><span class="num">48</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="49"><span class="num">49</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="50"><span class="num">50</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="51"><span class="num">51</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="52"><span class="num">52</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="53"><span class="num">53</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="54"><span class="num">54</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="55"><span class="num">55</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="56"><span class="num">56</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="57"><span class="num">57</span> The question bank</a></li><li><a href="cards.html" data-lesson="58"><span class="num">58</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="59"><span class="num">59</span> The demo script</a></li><li><a href="room.html" data-lesson="60"><span class="num">60</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Design skeletons &middot; Lesson 43 of 60 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> say why a lock is a lease, and what makes the protected write safe when the lease expires.</p></div>
+<h1>Design a distributed lock</h1>
+<p class="lede">A lock across machines cannot be a mutex, because the holder can pause or die and nobody can tell the difference. What you can build is a lease with an expiry, and the honest version of the design says out loud that the lease alone does not make the write safe.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Several machines want to do the same job and only one should. A lock service hands one of them a key with a timer on it, and the others wait or give up.</p>
+  <p>The trap is believing the key means nobody else is working. A process can be paused for ten seconds by the garbage collector and come back believing it still holds the lock, so the work itself has to be safe when two holders overlap, and the way to do that is a number that only goes up.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 210" role="img" aria-label="A lock service grants a lease with a token, the holder renews, and the resource rejects any write with a lower token" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="8" y="22" width="96" height="50" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="56" y="42">worker A</text><text class="dg-s" x="56" y="57">wants the lock</text><path class="dg-edge" d="M104,47 L120,47"/><path class="dg-edge dg-head" d="M120,47 L112,44 M120,47 L112,50"/><rect class="dg-box" x="122" y="22" width="120" height="50" rx="8" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="182" y="42">lock service</text><text class="dg-s" x="182" y="57">key, lease, token</text><path class="dg-edge" d="M242,47 L260,47"/><path class="dg-edge dg-head" d="M260,47 L252,44 M260,47 L252,50"/><rect class="dg-box" x="262" y="22" width="146" height="50" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="335" y="42">worker B</text><text class="dg-s" x="335" y="57">waits, then takes it</text><path class="dg-edge dg-loop" d="M182,72 L182,100"/><path class="dg-edge dg-head" d="M182,100 L185,93 M182,100 L179,93"/><rect class="dg-box" x="122" y="102" width="290" height="64" rx="8" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-s" x="267" y="120">the protected write carries its token</text><text class="dg-s" x="267" y="135">the resource refuses anything older</text><text class="dg-s" x="267" y="150">than the last token it saw</text><text class="dg-n" x="12" y="184" style="text-anchor:start">a lease bounds how long a dead holder blocks you</text><text class="dg-n" x="12" y="198" style="text-anchor:start">a token bounds the damage when two holders overlap</text></svg>
+<figcaption>The lease is the availability mechanism and the token is the safety mechanism. Designs that only have the lease work fine until the first pause, and then they corrupt something quietly.</figcaption></figure>
+
+<h2>The design, step by step</h2>
+<ol>
+  <li><strong>Acquire atomically.</strong> Set the key only if it does not exist, with a TTL, and store a unique owner token as the value. One round trip, no read-then-write.</li>
+  <li><strong>Renew while working.</strong> A heartbeat extends the TTL at about a third of its length, so one missed beat is tolerated and two are not.</li>
+  <li><strong>Release by compare-and-delete.</strong> Delete only if the value is still your token. Without that check, a holder whose lease expired deletes the lock of whoever took over.</li>
+  <li><strong>Fence every write.</strong> Acquisition returns a token that only increases. The protected resource remembers the highest token it has seen and rejects anything lower, so a paused holder's late write is refused.</li>
+  <li><strong>Decide the failure mode.</strong> If the lock service is unreachable, the job either does not run or runs with a degraded guarantee. Write that down per job rather than discovering it during an outage.</li>
+  <li><strong>Bound the work.</strong> A job that can run longer than any lease should be split into steps, each taking its own lock, so a lease always covers a whole step.</li>
+</ol>
+
+<h2>Three trade-offs, with the switch signal</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>A short lease with renewal rather than a long lease</td><td>A dead holder stops blocking within seconds</td><td>Renewal traffic, and any pause longer than the lease means losing the lock mid-work</td><td>The work has unpredictable pauses, such as heavy GC: shorten the work, not just the lease, and rely on fencing</td></tr>
+  <tr><td>A fast key-value store rather than a consensus store</td><td>Low latency and high availability for thousands of locks</td><td>During a failover two holders can exist, so the lock alone is not safe</td><td>The protected write is money or inventory: move that lock to a consensus store, or fence the resource</td></tr>
+  <tr><td>Failing fast rather than blocking until the lock frees</td><td>No pileup of waiters and no thundering herd on release</td><td>Some work is skipped and has to be retried on a schedule</td><td>The job must run now, such as a payment retry: queue it instead of spinning</td></tr>
+</table>
+
+<h2>What breaks first, and what changes at 10x</h2>
+<ul>
+  <li><strong>First: the lock service itself.</strong> It is a small dependency that everything depends on, so its availability becomes yours. A single instance with a failover is a design decision, not an implementation detail.</li>
+  <li><strong>Then a paused holder.</strong> A long garbage collection or a frozen virtual machine outlives the lease, a second worker takes the lock, and now two are writing. This is not rare; it is the normal case at scale.</li>
+  <li><strong>Then the herd.</strong> Fifty workers polling the same key turn a release into a spike, and the lock service's own latency becomes the job's latency.</li>
+  <li><strong>At 10x:</strong> jittered polling or a wait-notify channel instead of tight polling, locks sharded by key across instances, fencing tokens enforced at the resource, and per-job metrics on hold time and acquisition failures.</li>
+</ul>
+
+<h2>Numbers that matter</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Lease length</td><td>10 to 30 seconds</td><td>Long enough to survive a slow renewal, short enough that a crash does not block the job for minutes</td></tr>
+  <tr><td>Renewal interval</td><td>a third of the lease</td><td>Two missed renewals still leave time to react before the lease is gone</td></tr>
+  <tr><td>Acquire latency</td><td>single-digit ms in region</td><td>It sits in the job's critical path, and polling multiplies it</td></tr>
+  <tr><td>Fencing token</td><td>monotonic, never reused</td><td>The resource's comparison is only meaningful if the number cannot go backwards</td></tr>
+  <tr><td>Clock assumption</td><td>do not rely on it</td><td>Leases are measured by the service's own clock, because a paused or skewed host cannot be trusted to know the time</td></tr>
+</table>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Is a lock in Redis safe enough?</p>
+  <p class="a">As a lease, yes, for work that is safe to duplicate: it stops two workers doing the same thing at the same time in the common case. As a mutual exclusion guarantee, no, because a failover can produce two holders. If a duplicate run would corrupt data, the resource has to fence on a monotonic token, or the lock has to live in a consensus store where a majority is required.</p>
+</div>
+<div class="qa">
+  <p class="q">A worker's lease expires while it is still working. What stops it from finishing and writing?</p>
+  <p class="a">Nothing stops the write attempt, which is why the design does not rely on stopping it. The write carries its fencing token, and the resource refuses a token lower than the highest it has already accepted. The late worker finds out immediately, and the newer holder's writes win deterministically instead of by timing.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A distributed lock is a lease: set the key only if absent, with a TTL and a unique owner token, renew at a third of the TTL, and release with a compare-and-delete so an expired holder cannot delete someone else's lock. That is enough for work that is safe to duplicate. For work that is not, every write carries a monotonic fencing token and the resource rejects anything older than the last one it accepted, which is the only mechanism that survives a paused process. What breaks first is the lock service's own availability, then a holder that outlives its lease. At 10x I replace polling with notification and enforce fencing at the resource.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="43" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="s-metrics.html"><span>Previous</span>42. Design metrics and alerting</a><a class="next" href="s-leader.html"><span>Next</span>44. Design leader election</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

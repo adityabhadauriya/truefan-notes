@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design ticket booking under contention</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>60 lessons &middot; 757 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" aria-current="page" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="46"><span class="num">46</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="47"><span class="num">47</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="48"><span class="num">48</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="49"><span class="num">49</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="50"><span class="num">50</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="51"><span class="num">51</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="52"><span class="num">52</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="53"><span class="num">53</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="54"><span class="num">54</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="55"><span class="num">55</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="56"><span class="num">56</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="57"><span class="num">57</span> The question bank</a></li><li><a href="cards.html" data-lesson="58"><span class="num">58</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="59"><span class="num">59</span> The demo script</a></li><li><a href="room.html" data-lesson="60"><span class="num">60</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Design skeletons &middot; Lesson 40 of 60 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> hold a seat without selling it twice, and keep a late payment from breaking that.</p></div>
+<h1>Design ticket booking under contention</h1>
+<p class="lede">A fixed number of seats, thousands of people arriving in the same second, and money attached. Everything here is one question asked in different places: what is the single point that decides a seat is taken, and how does every other step respect it.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>There are a hundred seats and twenty thousand people who want them. The system has to let people pick, hold a seat while they pay, and never sell the same seat twice.</p>
+  <p>So there is a hold with a clock on it, and a database update that only succeeds if the seat is still free. The database is the referee, not the app, and everything else, the waiting room and the payment retries, exists to keep the referee from being trampled.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 190" role="img" aria-label="A waiting room admits buyers at a controlled rate, a hold reserves a seat with a conditional update, and payment confirms or the hold expires" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="6" y="20" width="112" height="52" rx="8" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-t" x="62" y="40">waiting room</text><text class="dg-s" x="62" y="55">admits at a rate</text><text class="dg-s" x="62" y="68">stock can take</text><path class="dg-edge" d="M118,46 L126,46"/><path class="dg-edge dg-head" d="M126,46 L118,43 M126,46 L118,49"/><rect class="dg-box" x="128" y="20" width="106" height="52" rx="8" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="181" y="40">hold</text><text class="dg-s" x="181" y="55">one conditional</text><text class="dg-s" x="181" y="68">8 min TTL</text><path class="dg-edge" d="M234,46 L246,46"/><path class="dg-edge dg-head" d="M246,46 L238,43 M246,46 L238,49"/><rect class="dg-box" x="248" y="20" width="164" height="52" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="330" y="40">payment</text><text class="dg-s" x="330" y="55">idempotency key</text><text class="dg-s" x="330" y="68">is the hold id</text><path class="dg-edge dg-loop" d="M181,72 L181,102"/><path class="dg-edge dg-head" d="M181,102 L184,95 M181,102 L178,95"/><path class="dg-edge" d="M334,72 Q344,90 350,102"/><path class="dg-edge dg-head" d="M350,102 L342,100 M350,102 L345,108"/><rect class="dg-box" x="128" y="104" width="140" height="46" rx="8" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-s" x="198" y="122">confirm: sold</text><text class="dg-s" x="198" y="137">in one transaction</text><rect class="dg-box" x="286" y="104" width="122" height="46" rx="8" fill="#fff" stroke="#8a4b12"/><text class="dg-s" x="347" y="122">expire: seat free</text><text class="dg-s" x="347" y="137">sweeper, then check</text><text class="dg-n" x="12" y="162" style="text-anchor:start">the conditional update is the referee;</text><text class="dg-n" x="12" y="176" style="text-anchor:start">the waiting room keeps it from being overwhelmed</text></svg>
+<figcaption>Admission control protects the inventory database, the hold reserves, and payment confirms. The expiry path is not cleanup, it is half of the concurrency design.</figcaption></figure>
+
+<h2>The design, step by step</h2>
+<ol>
+  <li><strong>Admit at a rate.</strong> A waiting room at the edge hands out short-lived tokens so the inventory database sees a rate it can serve. Without this, the queue is a database under a stampede.</li>
+  <li><strong>Hold with a conditional update.</strong> <code>update seats set status = 'held' where id = ? and status = 'available'</code>. Zero rows affected means someone else won; say so immediately instead of retrying forever.</li>
+  <li><strong>Put a clock on the hold.</strong> The hold carries an expiry of a few minutes, and the row records who holds it. Payment must happen inside that window, and the clock is visible to the user.</li>
+  <li><strong>Pay idempotently.</strong> The payment intent is keyed by the hold id, so a retried request cannot charge twice. The provider's callback and the user's return page are both allowed to arrive, in either order.</li>
+  <li><strong>Confirm in one transaction.</strong> Mark the seat sold, the hold paid and the order complete together, and re-check the hold's expiry inside that transaction. A late payment then cannot revive a seat that was already released.</li>
+  <li><strong>Sweep the strays.</strong> A background job releases expired holds, and every release is a state transition with an audit line. The seat map the next buyer sees is derived from this state, not from a cache.</li>
+</ol>
+
+<h2>Three trade-offs, with the switch signal</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>Optimistic conditional update rather than a pessimistic lock</td><td>No lock waiters, and the database decides in one statement</td><td>Losers retry or fail, and a very hot seat burns attempts</td><td>Retry rate on a single seat climbs: put a queue in front of that seat or hold by lottery</td></tr>
+  <tr><td>Seat-level inventory rather than section counters</td><td>Exact seat choice, which is what buyers came for</td><td>One row per seat, and every popular seat is a contention point</td><td>The event is general admission: use a counter, and stop paying for precision nobody needs</td></tr>
+  <tr><td>A short hold rather than a long one</td><td>Abandoned carts return seats to sale quickly</td><td>Slow payers lose the seat mid-payment, which is a support ticket</td><td>Payment p99 approaches the hold window: extend the hold for that payment method, not for everyone</td></tr>
+</table>
+
+<h2>What breaks first, and what changes at 10x</h2>
+<ul>
+  <li><strong>First: the popular seat.</strong> Contention is not spread evenly, so one row takes the whole burst. The database serialises those updates and the losers wait in a line they cannot see.</li>
+  <li><strong>Then the payment provider.</strong> Its rate limit and its timeouts are outside your control, and a slow callback holds inventory hostage until the sweep.</li>
+  <li><strong>Then the sweep.</strong> If it runs late, sold-out events have seats sitting in expired holds, which looks like lost inventory and reads as a bug to the buyer.</li>
+  <li><strong>At 10x:</strong> admission control becomes the main lever, popular seats move to a lottery or a queue instead of a race, inventory is partitioned by event with per-event rate limits, and payment callbacks go through a durable queue instead of hitting the confirm path directly.</li>
+</ul>
+
+<h2>Numbers that matter</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Hold window</td><td>5 to 10 minutes</td><td>Long enough to pay, short enough that abandoned carts release seats before the event sells out</td></tr>
+  <tr><td>Single-row update cost</td><td>1 to 5 ms</td><td>Sets the ceiling for how many buyers one seat can arbitrate per second</td></tr>
+  <tr><td>Oversell tolerance</td><td>zero</td><td>The number that makes this design different from a cache: a negative count is a refund and a bad headline</td></tr>
+  <tr><td>Idempotency key retention</td><td>at least 24 hours</td><td>Longer than any realistic retry, so a replay cannot become a second charge</td></tr>
+  <tr><td>Admission rate</td><td>matched to inventory throughput, not to traffic</td><td>Letting everyone in at once converts a queue problem into a database outage</td></tr>
+</table>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">How do you guarantee you never oversell?</p>
+  <p class="a">One place decides. The seat row has a status, and taking it is a conditional update that affects one row or none. The application never reads a count and then writes a decremented one, because that gap is where overselling lives. Holds and confirmations both go through that same row, so the answer is serialised by the database rather than by hope.</p>
+</div>
+<div class="qa">
+  <p class="q">A payment succeeds two minutes after the hold expired. Now what?</p>
+  <p class="a">The confirm transaction re-checks the expiry, so it fails cleanly and the seat stays available to someone else. The payment is then refunded, or re-held if the seat is still free, decided by one more conditional update. The important part is that the check happens inside the confirming transaction, so there is no window where a stale hold gets honoured.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Ticket booking is a count that must never go negative under a burst. A waiting room admits buyers at a rate the inventory database can serve. Taking a seat is a conditional update on the seat row, which either claims it or reports that someone else did. The hold carries a short expiry, payment is keyed by the hold id so retries cannot charge twice, and confirmation marks the seat sold in one transaction that re-checks expiry. A sweeper releases expired holds. What breaks first is the popular seat's single row, then the payment provider's latency. At 10x, admission control and a lottery for hot seats replace the race.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="40" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="s-rides.html"><span>Previous</span>39. Design a ride-matching service</a><a class="next" href="s-analytics.html"><span>Next</span>41. Design an analytics ingestion pipeline</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

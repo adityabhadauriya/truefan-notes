@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design an API gateway</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>60 lessons &middot; 757 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li><li><a href="s-kv.html" data-lesson="36"><span class="num">36</span> Design a key-value store</a></li><li><a href="s-cache.html" data-lesson="37"><span class="num">37</span> Design a distributed cache</a></li><li><a href="s-chat.html" data-lesson="38"><span class="num">38</span> Design a chat system</a></li><li><a href="s-rides.html" data-lesson="39"><span class="num">39</span> Design a ride-matching service</a></li><li><a href="s-tickets.html" data-lesson="40"><span class="num">40</span> Design ticket booking under contention</a></li><li><a href="s-analytics.html" data-lesson="41"><span class="num">41</span> Design an analytics ingestion pipeline</a></li><li><a href="s-metrics.html" data-lesson="42"><span class="num">42</span> Design metrics and alerting</a></li><li><a href="s-lock.html" data-lesson="43"><span class="num">43</span> Design a distributed lock</a></li><li><a href="s-leader.html" data-lesson="44"><span class="num">44</span> Design leader election</a></li><li><a href="s-gateway.html" aria-current="page" data-lesson="45"><span class="num">45</span> Design an API gateway</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="46"><span class="num">46</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="47"><span class="num">47</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="48"><span class="num">48</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="49"><span class="num">49</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="50"><span class="num">50</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="51"><span class="num">51</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="52"><span class="num">52</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="53"><span class="num">53</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="54"><span class="num">54</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="55"><span class="num">55</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="56"><span class="num">56</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="57"><span class="num">57</span> The question bank</a></li><li><a href="cards.html" data-lesson="58"><span class="num">58</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="59"><span class="num">59</span> The demo script</a></li><li><a href="room.html" data-lesson="60"><span class="num">60</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Design skeletons &middot; Lesson 45 of 60 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> say what belongs at the edge, and keep the edge from becoming the thing that takes everything down.</p></div>
+<h1>Design an API gateway</h1>
+<p class="lede">Every request from outside the company enters through one door. That is the whole appeal and the whole risk: one place to authenticate, limit and route, and one place that can fail for everybody at once.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>A gateway is the front door for API traffic. It ends TLS, checks who is calling, decides which service should answer, and writes down what happened.</p>
+  <p>The design questions are what belongs at the door and what does not: authentication, rate limits, timeouts and routing are door work. Business logic is not, because every change then becomes a deploy of the edge, and the door itself has to be stateless and replicated, since it is the one component with no alternative path.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 205" role="img" aria-label="One gateway terminates TLS, checks auth and rate limits, then routes to services with timeouts and breakers" xmlns="http://www.w3.org/2000/svg"><rect class="dg-box" x="8" y="20" width="88" height="52" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-t" x="52" y="40">client</text><text class="dg-s" x="52" y="55">one door</text><rect class="dg-box" x="118" y="14" width="120" height="64" rx="8" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-t" x="178" y="34">gateway</text><text class="dg-s" x="178" y="49">TLS, auth, limit</text><text class="dg-s" x="178" y="64">route, observe</text><rect class="dg-box" x="262" y="8" width="146" height="38" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-s" x="335" y="32">service A, 3 instances</text><rect class="dg-box" x="262" y="52" width="146" height="38" rx="8" fill="#fff" stroke="#5b616e"/><text class="dg-s" x="335" y="76">service B, 2 instances</text><rect class="dg-box" x="262" y="96" width="146" height="38" rx="8" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-s" x="335" y="120">service C, slow today</text><rect class="dg-box" x="118" y="120" width="120" height="46" rx="8" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-s" x="178" y="138">timeout, breaker,</text><text class="dg-s" x="178" y="153">concurrency cap</text><path class="dg-edge" d="M96,46 Q107,46 114,46"/><path class="dg-edge dg-head" d="M114,46 L106,43 M114,46 L106,49"/><path class="dg-edge" d="M238,34 Q250,30 258,28"/><path class="dg-edge dg-head" d="M258,28 L250,26 M258,28 L252,32"/><path class="dg-edge" d="M238,46 Q250,50 258,56"/><path class="dg-edge dg-head" d="M258,56 L250,54 M258,56 L252,60"/><path class="dg-edge dg-loop" d="M178,78 Q178,100 240,114"/><path class="dg-edge dg-loop dg-head" d="M240,114 L232,111 M240,114 L234,120"/><text class="dg-n" x="12" y="182" style="text-anchor:start">a slow upstream must not hold every connection:</text><text class="dg-n" x="12" y="196" style="text-anchor:start">time out, cap concurrency, shed load</text></svg><figcaption>The gateway is a set of policies applied in order, then one hop. The box at the bottom is what keeps a single slow service from consuming the whole edge's capacity.</figcaption></figure>
+
+<h2>The design, step by step</h2>
+<ol>
+  <li><strong>Terminate and identify.</strong> End TLS, assign a request id, and start a trace. Every log line and error after this point carries that id.</li>
+  <li><strong>Authenticate before anything expensive.</strong> Verify the token signature and expiry against cached keys, check the scope for this route, and reject with a clear 401 or 403 before any upstream work happens.</li>
+  <li><strong>Limit.</strong> A token bucket per key, local with a shared counter where the limit must be global. Refusals carry a retry time, because a bare 429 invites a retry storm.</li>
+  <li><strong>Route.</strong> Match host and path to an upstream from cached configuration, then pick an instance from the registry. Configuration changes must not require a gateway restart.</li>
+  <li><strong>Protect the upstream.</strong> A per-route timeout, a concurrency cap, and a circuit breaker that fails fast when the upstream is already failing. Retry only idempotent requests, with a small budget and backoff.</li>
+  <li><strong>Observe and cap.</strong> Log status, latency and bytes per route, cap request and response size, and propagate the trace header so the service's spans join the gateway's.</li>
+</ol>
+
+<h2>Three trade-offs, with the switch signal</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>Auth at the gateway rather than in each service</td><td>One policy, one place to fix a bug, and services see a trusted identity</td><td>The edge becomes a policy chokepoint, and every policy change touches shared infrastructure</td><td>Services need different rules per resource: keep identity at the edge and authorization in the service</td></tr>
+  <tr><td>A thin proxy rather than a gateway that transforms and aggregates</td><td>Predictable latency and a small blast radius</td><td>Clients make more calls and see more shapes</td><td>Business logic starts living in gateway config: move it into a backend-for-frontend service</td></tr>
+  <tr><td>Retrying at the gateway rather than at the client</td><td>Transient blips are hidden from every client at once</td><td>Retries multiply load on an upstream that is already struggling</td><td>The upstream is near saturation: cut the retry budget to near zero and shed instead</td></tr>
+</table>
+
+<h2>What breaks first, and what changes at 10x</h2>
+<ul>
+  <li><strong>First: one slow upstream.</strong> Requests pile up waiting on it, connections are held, and the gateway runs out of capacity for every route, not just the sick one. Timeouts and per-route concurrency caps are the fix, not more gateway instances.</li>
+  <li><strong>Then TLS and connection churn.</strong> A handshake per request is expensive, so keep-alive and session resumption are capacity decisions.</li>
+  <li><strong>Then configuration.</strong> A bad route table pushed to every gateway is an outage with a very wide blast radius, so config needs validation, a canary and a rollback.</li>
+  <li><strong>At 10x:</strong> the gateway stays stateless and regional, config is served from a cached control plane so it keeps working when the control plane does not, and per-route limits, breakers and budgets become defaults rather than per-team decisions.</li>
+</ul>
+
+<h2>Numbers that matter</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why</th></tr>
+  <tr><td>Added latency</td><td>single-digit ms at p99</td><td>It is on every request, so it multiplies by your whole traffic</td></tr>
+  <tr><td>Per-route timeout</td><td>below the client's own timeout</td><td>A gateway timeout longer than the caller's is a wasted request and a held connection</td></tr>
+  <tr><td>Retry budget</td><td>a small percent of requests</td><td>Retries are extra load; a budget stops them from becoming the outage</td></tr>
+  <tr><td>Concurrency cap per route</td><td>set from the upstream's measured capacity</td><td>This is what stops one slow service from consuming the edge</td></tr>
+  <tr><td>Config propagation</td><td>seconds, with a cached last-known-good</td><td>A gateway that cannot start without the control plane is a single point of failure</td></tr>
+</table>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">What belongs in the gateway, and what does not?</p>
+  <p class="a">Anything that is the same for every request and cheap: TLS, authentication, rate limits, routing, timeouts, logging and tracing. What does not belong is business logic, joins across services, or anything that needs a database, because each of those turns a shared edge into a service with a shared failure mode and a slow deploy path.</p>
+</div>
+<div class="qa">
+  <p class="q">The gateway is one component in front of everything. How is it not a single point of failure?</p>
+  <p class="a">By being stateless and replicated across zones, with no local state that matters, so any instance can serve any request. The remaining single points are the things it depends on, which is why configuration is cached last-known-good and key verification uses cached keys. The failure to design against is capacity, not a lost instance: a slow upstream must not be able to consume the whole edge.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>An API gateway is the one door: TLS, a request id, authentication against cached keys, a token-bucket rate limit, routing from cached config, then one hop to an upstream. The policies that keep it safe are per-route timeouts, concurrency caps and a circuit breaker, plus a small retry budget on idempotent requests only. It stays stateless and replicated so an instance loss is nothing, and configuration is cached last-known-good so the control plane is not in the request path. What breaks first is one slow upstream eating the edge's capacity. At 10x the gateway stays thin and per-route limits become defaults.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="45" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="s-leader.html"><span>Previous</span>44. Design leader election</a><a class="next" href="blocks.html"><span>Next</span>46. Building blocks</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
