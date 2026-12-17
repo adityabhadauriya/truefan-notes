@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention and transformers</title>
+<link rel="stylesheet" href="assets/style.css?v=26bbcc05">
+<script src="assets/app.js?v=09d60e67" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>26 lessons &middot; 366 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="4"><span class="num">4</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="5"><span class="num">5</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="6"><span class="num">6</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="7"><span class="num">7</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="8"><span class="num">8</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="9"><span class="num">9</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="10"><span class="num">10</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="11"><span class="num">11</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="12"><span class="num">12</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="13"><span class="num">13</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="14"><span class="num">14</span> Python for this job</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="15"><span class="num">15</span> Tokens and embeddings</a></li><li><a href="attention.html" aria-current="page" data-lesson="16"><span class="num">16</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="17"><span class="num">17</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="18"><span class="num">18</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="19"><span class="num">19</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="20"><span class="num">20</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="21"><span class="num">21</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="22"><span class="num">22</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="questions.html" data-lesson="23"><span class="num">23</span> The question bank</a></li><li><a href="cards.html" data-lesson="24"><span class="num">24</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="25"><span class="num">25</span> The demo script</a></li><li><a href="room.html" data-lesson="26"><span class="num">26</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Model foundations &middot; Lesson 16 of 26 &middot; 14 min</p><p class="cando"><strong>You should be able to</strong> explain attention, context length and the KV cache to an interviewer.</p></div>
+<h1>Attention and transformers</h1>
+<p class="lede">Attention is the mechanism that lets one word look at every other word before deciding what it means here. Everything else about transformers follows from that, including why long context is expensive.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>When a model reads a sentence, each word needs to know which other words matter for it. "It" in a sentence has to find the noun it refers to. Attention is how that happens: every word looks at every other word and takes a weighted average of what it finds.</p>
+  <p>Because every word looks at every other one, the work grows with the square of the length. That is the honest reason a long prompt costs more and runs slower.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 312" role="img" aria-label="Attention, step by step, and why context length is expensive" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Tokens in the window</text><text class="dg-s" x="119.0" y="53.5">every token sees every other</text><text class="dg-n" x="244.0" y="31.0">Cost grows with the square of</text><text class="dg-n" x="244.0" y="43.0">the context length</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Q, K, V</text><text class="dg-s" x="119.0" y="129.5">three projections per token</text><text class="dg-n" x="244.0" y="107.0">Query asks, key advertises,</text><text class="dg-n" x="244.0" y="119.0">value is what gets passed on</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Weights</text><text class="dg-s" x="119.0" y="205.5">a softmax over the keys</text><text class="dg-n" x="244.0" y="183.0">This is where "it" resolves</text><text class="dg-n" x="244.0" y="195.0">to the noun it refers to</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">Next token</text><text class="dg-s" x="119.0" y="281.5">one step at a time</text><text class="dg-n" x="244.0" y="259.0">The KV cache keeps past keys</text><text class="dg-n" x="244.0" y="271.0">and values, so the step is</text><text class="dg-n" x="244.0" y="283.0">not recomputed</text></g></svg><figcaption>Four steps, and the note on the right is where the cost and the capability both come from.</figcaption></figure>
+
+<h2>The mechanism, at the level you need</h2>
+<p>Each token produces three vectors: a query, a key and a value. The query of one token is compared with the key of every token, the scores go through a softmax so they sum to one, and the result weights the values. In one line: attention is a softmax over query-key scores, applied to the values.</p>
+<p>Multi-head attention runs several of these in parallel with different learned projections, so one head can track syntax while another tracks reference. Stack enough layers and you get a transformer.</p>
+<p>Two details that come up in interviews. Position has to be injected, because attention itself is order-blind: that is what positional encodings do. And the causal mask in a decoder stops a token from seeing the future, which is what makes next-token prediction a valid training task.</p>
+
+<h2>Why context length costs money</h2>
+<p>Attention work grows with the square of the sequence length, so doubling the context roughly quadruples the attention compute. In practice three things bite:</p>
+<ul>
+  <li><strong>Prefill.</strong> The prompt is processed in one pass; a 100k-token prompt is a lot of compute before the first output token.</li>
+  <li><strong>The KV cache.</strong> At generation time the model keeps the keys and values of every past token so it does not recompute them. That cache is memory, and memory is what limits how many requests fit on a GPU.</li>
+  <li><strong>Attention dilution.</strong> A model that can see 100k tokens does not reliably use the middle of them. More context is not the same as better context, which is the argument for retrieval.</li>
+</ul>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Why is long context not a replacement for retrieval?</p>
+  <p class="a">Three reasons: cost grows with the square of the length, accuracy on material buried in the middle degrades, and you still cannot cite what you did not structure. Retrieval puts four relevant chunks in front of the model instead of a hundred irrelevant pages.</p>
+</div>
+<div class="qa">
+  <p class="q">What is the KV cache and why do I care?</p>
+  <p class="a">It stores the keys and values of tokens already processed, so generating the next token does not recompute the whole prefix. It makes generation fast and it eats GPU memory proportional to context length and batch size, which is usually what limits throughput.</p>
+</div>
+<div class="qa">
+  <p class="q">Encoder-only, decoder-only, or both?</p>
+  <p class="a">Encoder-only models (BERT-style) are good at classification and embeddings because they see both directions. Decoder-only models generate, and that is what almost every assistant is. Encoder-decoder suits translation and summarisation. For this job: decoder-only for generation, a small encoder for embeddings and reranking.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Attention lets every token weigh every other token, which is how references get resolved. It costs work proportional to the square of the length, and generation keeps a KV cache in memory that grows with the context. So long context is a cost and a quality decision, not a free upgrade, and retrieval stays the cheaper way to put the right facts in front of the model.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="16" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="tokens.html"><span>Previous</span>15. Tokens and embeddings</a><a class="next" href="training.html"><span>Next</span>17. Training, loss and overfitting</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training, loss and overfitting</title>
+<link rel="stylesheet" href="assets/style.css?v=26bbcc05">
+<script src="assets/app.js?v=09d60e67" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>26 lessons &middot; 366 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="4"><span class="num">4</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="5"><span class="num">5</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="6"><span class="num">6</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="7"><span class="num">7</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="8"><span class="num">8</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="9"><span class="num">9</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="10"><span class="num">10</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="11"><span class="num">11</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="12"><span class="num">12</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="13"><span class="num">13</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="14"><span class="num">14</span> Python for this job</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="15"><span class="num">15</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="16"><span class="num">16</span> Attention and transformers</a></li><li><a href="training.html" aria-current="page" data-lesson="17"><span class="num">17</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="18"><span class="num">18</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="19"><span class="num">19</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="20"><span class="num">20</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="21"><span class="num">21</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="22"><span class="num">22</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="questions.html" data-lesson="23"><span class="num">23</span> The question bank</a></li><li><a href="cards.html" data-lesson="24"><span class="num">24</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="25"><span class="num">25</span> The demo script</a></li><li><a href="room.html" data-lesson="26"><span class="num">26</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Model foundations &middot; Lesson 17 of 26 &middot; 12 min</p><p class="cando"><strong>You should be able to</strong> answer &quot;why did your model overfit&quot; with a cause and a fix.</p></div>
+<h1>Training, loss and overfitting</h1>
+<p class="lede">You will not train a foundation model on the job, but you will be asked why a model got worse. That question is about loss curves and generalisation, and it has a short, confident answer.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Training is guess, measure the error, adjust, repeat. The error is the loss. Gradient descent is the adjusting: it nudges the weights in the direction that made the error smaller.</p>
+  <p>Overfitting is when the model memorises the examples it trained on and stops working on new ones. You spot it by keeping a set of examples the model never trains on, and watching the two error curves separate.</p>
+</div>
+
+<figure class="diagram"><svg class="dg dg-anim" viewBox="0 0 420 244" role="img" aria-label="Two loss curves: training keeps falling while validation turns up" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M26.1,21.1 Q212.2,20.7 398.3,21.1 Q404.3,21.1 404.3,27.1 Q403.2,126.1 404.3,225.1 Q404.3,231.1 398.3,231.1 Q212.2,231.0 26.1,231.1 Q20.1,231.1 20.1,225.1 Q20.1,126.1 20.1,27.1 Q20.1,21.1 26.1,21.1 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-label" x="28" y="36" style="text-anchor:start">loss</text><text class="dg-label" x="396" y="224" style="text-anchor:end">training steps</text><path class="dg-edge dg-draw" d="M40,60 L70,110 L100,150 L130,176 L160,190 L190,197 L220,199 L250,196 L280,188 L310,176 L340,160 L370,140" fill="none" stroke="#1f5f4f" stroke-width="2"/><path class="dg-edge" d="M40,64 L370,152" fill="none" stroke="#8a4b12" stroke-width="1.6" stroke-dasharray="4 4"/><circle class="dg-dot" cx="190" cy="197" r="4" fill="#1f5f4f"/><text class="dg-s" x="198" y="190" style="text-anchor:start">validation bottoms out</text><text class="dg-n" x="198" y="206" style="text-anchor:start">past here it learns noise: that is overfitting</text><text class="dg-s" x="292" y="140" style="text-anchor:start">training loss, still falling</text></svg><figcaption>Training loss keeps falling. Validation loss bottoms out and then rises. The gap after that point is the overfitting.</figcaption></figure>
+
+<h2>The vocabulary, once</h2>
+<ul>
+  <li><strong>Loss.</strong> A number for how wrong the prediction was. Cross-entropy for next-token prediction.</li>
+  <li><strong>Gradient descent.</strong> Compute the slope of the loss with respect to each weight, step down it. The learning rate is the step size; too big and it bounces, too small and it crawls.</li>
+  <li><strong>Epoch and batch.</strong> An epoch is one pass over the data; a batch is the chunk you use per step. Batch size trades memory for stability.</li>
+  <li><strong>Train, validation, test.</strong> Fit on train, choose settings on validation, report once on test. Touch test repeatedly and you are tuning on it.</li>
+  <li><strong>Regularisation.</strong> Weight decay, dropout, early stopping, more data. All of them make memorising harder.</li>
+</ul>
+
+<h2>"Why did your model overfit?" is a question about cause</h2>
+<p>The expected answer names a cause and a fix, not a definition. The causes that actually happen:</p>
+<ul>
+  <li><strong>Too little data for the capacity.</strong> Fix: more data, a smaller model, or freeze most of it and train an adapter.</li>
+  <li><strong>Trained too long.</strong> Fix: early stopping on validation loss, and keep the checkpoint that minimised it.</li>
+  <li><strong>Leakage.</strong> The same document in train and test, or the label hiding in the input. Fix: split by entity and time, not at random.</li>
+  <li><strong>Distribution shift.</strong> Not overfitting at all: the world changed. Fix: monitor inputs, retrain on recent data, add the new cases to the eval set.</li>
+</ul>
+<p>In an LLM context there is a fourth cause worth naming: fine-tuning on a few hundred examples of one style produces a model that can only answer in that style. That is why the last lesson in this module insists on evaluating after any fine-tune.</p>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">Your validation loss went up while training loss went down. What do you do?</p>
+  <p class="a">Stop earlier and keep the best checkpoint, then check for leakage before adding regularisation. If the data is clean, add data or reduce capacity. Rising validation loss with falling training loss is memorisation, and more epochs will not fix it.</p>
+</div>
+<div class="qa">
+  <p class="q">What does the learning rate do, and how do you pick it?</p>
+  <p class="a">It scales each step. Too high and the loss oscillates or diverges; too low and training takes forever or stops in a bad spot. Pick it by a short sweep on a small run, with a warmup and a decay schedule, not by guessing.</p>
+</div>
+<div class="qa">
+  <p class="q">Why not just train on everything and skip the split?</p>
+  <p class="a">Because then you have no estimate of how it behaves on anything new, which is the only thing you care about. A held-out set is the cheapest honest measurement you will ever buy.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Training minimises a loss by gradient descent. Overfitting is when the training loss keeps falling while the validation loss turns up: the model has learned the examples, not the pattern. The fix depends on the cause - more data or less capacity, early stopping, or a leak fixed in the split - and the answer in an interview should name the cause before the fix.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="17" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="attention.html"><span>Previous</span>16. Attention and transformers</a><a class="next" href="finetuning.html"><span>Next</span>18. Fine-tuning, LoRA and when not to</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

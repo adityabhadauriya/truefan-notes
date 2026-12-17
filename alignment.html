@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alignment and RLHF</title>
+<link rel="stylesheet" href="assets/style.css?v=26bbcc05">
+<script src="assets/app.js?v=09d60e67" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>26 lessons &middot; 366 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="4"><span class="num">4</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="5"><span class="num">5</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="6"><span class="num">6</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="7"><span class="num">7</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="8"><span class="num">8</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="9"><span class="num">9</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="10"><span class="num">10</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="11"><span class="num">11</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="12"><span class="num">12</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="13"><span class="num">13</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="14"><span class="num">14</span> Python for this job</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="15"><span class="num">15</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="16"><span class="num">16</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="17"><span class="num">17</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="18"><span class="num">18</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" aria-current="page" data-lesson="19"><span class="num">19</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="20"><span class="num">20</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="21"><span class="num">21</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="22"><span class="num">22</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="questions.html" data-lesson="23"><span class="num">23</span> The question bank</a></li><li><a href="cards.html" data-lesson="24"><span class="num">24</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="25"><span class="num">25</span> The demo script</a></li><li><a href="room.html" data-lesson="26"><span class="num">26</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Model foundations &middot; Lesson 19 of 26 &middot; 10 min</p><p class="cando"><strong>You should be able to</strong> explain RLHF and the alignment problem in plain terms.</p></div>
+<h1>Alignment and RLHF</h1>
+<p class="lede">You will be asked what alignment means, and the answer that lands is short and concrete: making a model do what people actually want, including when they are not watching.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>A freshly pretrained model is only good at continuing text. It has no idea it should be helpful, refuse a harmful request, or admit it does not know. Alignment is the training that turns that text-continuer into an assistant.</p>
+  <p>RLHF is the best known way to do it: humans rank two answers, a model learns to predict which one people prefer, and the assistant is trained to score well against that learned preference.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 312" role="img" aria-label="How a base model becomes an assistant: pretraining to RLHF" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M12.4,18.1 Q118.5,18.4 224.7,18.1 Q233.7,18.1 233.7,27.1 Q232.6,43.2 233.7,59.2 Q233.7,68.2 224.7,68.2 Q118.5,67.1 12.4,68.2 Q3.4,68.2 3.4,59.2 Q4.2,43.2 3.4,27.1 Q3.4,18.1 12.4,18.1 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="40.5">Pretraining</text><text class="dg-s" x="119.0" y="53.5">predict the next token</text><text class="dg-n" x="244.0" y="31.0">This is where knowledge and</text><text class="dg-n" x="244.0" y="43.0">bias come from</text></g><path class="dg-edge" d="M119.0,68.0 Q111.5,81.0 117.5,91.0"/><path class="dg-edge dg-head" d="M117.5,91.0 L117.5,82.5 M117.5,91.0 L111.1,85.3"/><g class="dg-node"><path class="dg-box" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.2,93.8 Q119.2,94.6 225.2,93.8 Q234.2,93.8 234.2,102.8 Q235.0,118.6 234.2,134.3 Q234.2,143.3 225.2,143.3 Q119.2,143.7 13.2,143.3 Q4.2,143.3 4.2,134.3 Q3.4,118.6 4.2,102.8 Q4.2,93.8 13.2,93.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="116.5">Supervised fine-tuning</text><text class="dg-s" x="119.0" y="129.5">human-written examples</text><text class="dg-n" x="244.0" y="107.0">This is where it learns to</text><text class="dg-n" x="244.0" y="119.0">answer like an assistant</text></g><path class="dg-edge" d="M119.0,144.0 Q112.2,156.4 117.6,166.9"/><path class="dg-edge dg-head" d="M117.6,166.9 L118.0,158.4 M117.6,166.9 L111.5,160.9"/><g class="dg-node"><path class="dg-box" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.1,170.7 Q119.6,171.4 226.1,170.7 Q235.1,170.7 235.1,179.7 Q235.6,195.1 235.1,210.5 Q235.1,219.5 226.1,219.5 Q119.6,219.9 13.1,219.5 Q4.1,219.5 4.1,210.5 Q3.1,195.1 4.1,179.7 Q4.1,170.7 13.1,170.7 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="192.5">Preference data</text><text class="dg-s" x="119.0" y="205.5">this answer, not that one</text><text class="dg-n" x="244.0" y="183.0">Humans rank pairs; the</text><text class="dg-n" x="244.0" y="195.0">ranking is the signal</text></g><path class="dg-edge" d="M119.0,220.0 Q111.8,232.6 117.5,242.9"/><path class="dg-edge dg-head" d="M117.5,242.9 L117.8,234.4 M117.5,242.9 L111.4,237.1"/><g class="dg-node"><path class="dg-box" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M13.5,246.8 Q118.9,246.1 224.2,246.8 Q233.2,246.8 233.2,255.8 Q233.6,272.0 233.2,288.2 Q233.2,297.2 224.2,297.2 Q118.9,296.2 13.5,297.2 Q4.5,297.2 4.5,288.2 Q5.1,272.0 4.5,255.8 Q4.5,246.8 13.5,246.8 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="119.0" y="268.5">RLHF or DPO</text><text class="dg-s" x="119.0" y="281.5">optimise against the ranking</text><text class="dg-n" x="244.0" y="259.0">Makes it helpful and polite,</text><text class="dg-n" x="244.0" y="271.0">and can make it flatter you</text></g></svg><figcaption>Four stages. The last one is where politeness and honesty come from, and also where flattery comes from.</figcaption></figure>
+
+<h2>What each stage does</h2>
+<ul>
+  <li><strong>Pretraining.</strong> Predict the next token over a very large corpus. This is where knowledge, style and bias enter, and it is not aimed at being useful.</li>
+  <li><strong>Supervised fine-tuning (SFT).</strong> Train on human-written examples of good answers. The model learns the shape of an assistant reply.</li>
+  <li><strong>Preference data.</strong> Humans see two answers and pick the better one. That ranking is cheaper and more reliable than writing a perfect answer.</li>
+  <li><strong>RLHF or DPO.</strong> RLHF trains a reward model on the rankings, then optimises the assistant against it with a penalty for drifting too far from the SFT model. DPO skips the reward model and optimises the preference directly, which is simpler and now common.</li>
+</ul>
+
+<h2>What an applied engineer needs to know about it</h2>
+<p>You are not going to run RLHF. What you will deal with is its side effects, and they are testable:</p>
+<ul>
+  <li><strong>Sycophancy.</strong> Preference-trained models learn that agreement is rewarded, so they fold when you push back. If your eval rewards "the user seems happy", you have built a flatterer.</li>
+  <li><strong>Over-refusal.</strong> Safety training can make a model refuse legitimate work. That is why abstention is a scored column in this repo, not a footnote.</li>
+  <li><strong>Reward hacking.</strong> The model optimises the proxy, not your intent. Same failure as any metric you did not audit.</li>
+  <li><strong>Refusal is behaviour, not a switch.</strong> You influence it with a system prompt, a classifier and an eval, not by hoping.</li>
+</ul>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">What does alignment mean in one sentence?</p>
+  <p class="a">Making a model's behaviour match what people actually want: helpful, honest about uncertainty, and safe when the request is harmful, including in situations nobody is watching.</p>
+</div>
+<div class="qa">
+  <p class="q">How does RLHF work?</p>
+  <p class="a">Humans rank pairs of answers, a reward model learns to predict those rankings, and the assistant is trained to score highly on that reward while staying close to the supervised model. DPO does the same job without a separate reward model.</p>
+</div>
+<div class="qa">
+  <p class="q">What could go wrong with it?</p>
+  <p class="a">The model optimises the preference signal rather than the intent: it flatters, it over-refuses, and it hides uncertainty. All three are measurable, which is why you eval for honesty and abstention rather than assuming alignment solved them.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Pretraining gives knowledge, supervised fine-tuning gives the assistant its shape, and RLHF or DPO align the behaviour with human preferences. The failure modes are sycophancy, over-refusal and reward hacking, and each is an eval column rather than a philosophical worry. For an applied role, the useful move is to test for them.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="19" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="finetuning.html"><span>Previous</span>18. Fine-tuning, LoRA and when not to</a><a class="next" href="compression.html"><span>Next</span>20. Quantization and distillation</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

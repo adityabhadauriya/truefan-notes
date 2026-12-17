@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluation, at depth</title>
+<link rel="stylesheet" href="assets/style.css?v=26bbcc05">
+<script src="assets/app.js?v=09d60e67" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>26 lessons &middot; 366 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="4"><span class="num">4</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="5"><span class="num">5</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="6"><span class="num">6</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="7"><span class="num">7</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="8"><span class="num">8</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="9"><span class="num">9</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="10"><span class="num">10</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="11"><span class="num">11</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="12"><span class="num">12</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="13"><span class="num">13</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="14"><span class="num">14</span> Python for this job</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="15"><span class="num">15</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="16"><span class="num">16</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="17"><span class="num">17</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="18"><span class="num">18</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="19"><span class="num">19</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="20"><span class="num">20</span> Quantization and distillation</a></li><li><a href="evaldepth.html" aria-current="page" data-lesson="21"><span class="num">21</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="22"><span class="num">22</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="questions.html" data-lesson="23"><span class="num">23</span> The question bank</a></li><li><a href="cards.html" data-lesson="24"><span class="num">24</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="25"><span class="num">25</span> The demo script</a></li><li><a href="room.html" data-lesson="26"><span class="num">26</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Model foundations &middot; Lesson 21 of 26 &middot; 14 min</p><p class="cando"><strong>You should be able to</strong> design an eval that gates a change without fooling you.</p></div>
+<h1>Evaluation, at depth</h1>
+<p class="lede">An eval is not a score. It is the argument you make when someone asks why a change is safe to ship, and it is the part of this job that separates a demo from a system.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>You cannot improve what you cannot measure, and a language model has no single right answer to compare against. So you build a small set of questions where you do know the right answer, and you score every change against it.</p>
+  <p>Offline evaluation runs before you ship, on that set. Online evaluation watches real traffic after you ship. You need both, because the set can be gamed and the traffic is slow to arrive.</p>
+</div>
+
+<figure class="diagram"><svg class="dg dg-anim" viewBox="0 0 420 200" role="img" aria-label="A ranked list where the correct chunk climbs from rank 3 to rank 1 and the metrics change" xmlns="http://www.w3.org/2000/svg"><g class="dg-row dg-down1"><path class="dg-box" d="M19.0,25.1 Q128.5,26.2 238.1,25.1 Q244.1,25.1 244.1,31.1 Q245.0,39.5 244.1,47.8 Q244.1,53.8 238.1,53.8 Q128.5,52.7 19.0,53.8 Q13.0,53.8 13.0,47.8 Q13.8,39.5 13.0,31.1 Q13.0,25.1 19.0,25.1 Z" fill="#ffffff" stroke="#16181d"/><text class="dg-rl" x="24" y="43">1. avatar licence days</text></g><g class="dg-row dg-down2"><path class="dg-box" d="M18.9,60.3 Q128.7,60.6 238.5,60.3 Q244.5,60.3 244.5,66.3 Q245.3,75.0 244.5,83.6 Q244.5,89.6 238.5,89.6 Q128.7,90.8 18.9,89.6 Q12.9,89.6 12.9,83.6 Q12.2,75.0 12.9,66.3 Q12.9,60.3 18.9,60.3 Z" fill="#ffffff" stroke="#16181d"/><text class="dg-rl" x="24" y="79">2. refund processing time</text></g><g class="dg-row dg-up2"><path class="dg-box" d="M20.9,94.9 Q129.6,94.6 238.2,94.9 Q244.2,94.9 244.2,100.9 Q243.7,110.6 244.2,120.3 Q244.2,126.3 238.2,126.3 Q129.6,125.1 20.9,126.3 Q14.9,126.3 14.9,120.3 Q15.0,110.6 14.9,100.9 Q14.9,94.9 20.9,94.9 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-rl" x="24" y="115">3. refund window</text></g><g class="dg-row"><path class="dg-box" d="M20.2,132.8 Q128.8,133.7 237.4,132.8 Q243.4,132.8 243.4,138.8 Q243.2,146.8 243.4,154.8 Q243.4,160.8 237.4,160.8 Q128.8,160.9 20.2,160.8 Q14.2,160.8 14.2,154.8 Q13.2,146.8 14.2,138.8 Q14.2,132.8 20.2,132.8 Z" fill="#ffffff" stroke="#16181d"/><text class="dg-rl" x="24" y="151">4. payout schedule</text></g><g class="dg-row"><path class="dg-box" d="M20.9,167.5 Q129.6,166.6 238.3,167.5 Q244.3,167.5 244.3,173.5 Q244.4,182.6 244.3,191.6 Q244.3,197.6 238.3,197.6 Q129.6,198.0 20.9,197.6 Q14.9,197.6 14.9,191.6 Q15.7,182.6 14.9,173.5 Q14.9,167.5 20.9,167.5 Z" fill="#ffffff" stroke="#16181d"/><text class="dg-rl" x="24" y="187">5. subtitle length</text></g><text class="dg-rl" x="262" y="44">recall@1</text><text class="dg-rv dg-metric-out" x="404" y="44" style="text-anchor:end">0.00</text><text class="dg-rv dg-metric-in" x="404" y="44" style="text-anchor:end">1.00</text><text class="dg-rl" x="262" y="74">MRR</text><text class="dg-rv dg-metric-out" x="404" y="74" style="text-anchor:end">0.33</text><text class="dg-rv dg-metric-in" x="404" y="74" style="text-anchor:end">1.00</text><text class="dg-label" x="262" y="104" style="text-anchor:start">the right chunk</text><text class="dg-label" x="262" y="118" style="text-anchor:start">climbs from 3 to 1</text></svg><figcaption>One position changing moves both numbers. That is why recall@1 is the one to quote and MRR is the one to diagnose with.</figcaption></figure>
+
+<h2>Building the labelled set</h2>
+<p>The set is the asset. Four rules keep it honest:</p>
+<ul>
+  <li><strong>Write the questions before you look at your results.</strong> Otherwise you are writing questions your system already answers.</li>
+  <li><strong>Include questions with no answer.</strong> Abstention is a behaviour, and it needs examples or it will never happen. This repo scores three of them.</li>
+  <li><strong>Split by entity or time, not at random.</strong> A random split leaks the same document into train and test, and the number you get is fiction.</li>
+  <li><strong>Keep a held-out slice nobody tunes against.</strong> The moment you optimise against the whole set, it stops measuring.</li>
+</ul>
+
+<h2>What to measure</h2>
+<table>
+  <tr><th>Layer</th><th>Metric</th><th>What it catches</th></tr>
+  <tr><td>Retrieval</td><td>recall@1, recall@k, MRR, nDCG</td><td>The right passage was never fetched, which no prompt can fix</td></tr>
+  <tr><td>Answer</td><td>fact recall, citation support, abstention accuracy</td><td>Confident answers with nothing behind them</td></tr>
+  <tr><td>System</td><td>cost per answer, p95 latency, error rate</td><td>A quality win that triples the bill</td></tr>
+  <tr><td>Product</td><td>task success, human overturn rate, thumbs-down tagged by cause</td><td>The thing the user actually cares about</td></tr>
+</table>
+
+<h2>LLM as a judge, and its biases</h2>
+<p>A judge model is useful for what deterministic checks cannot see: paraphrase faithfulness, tone, whether a summary is fair. It is not a gate you can trust blindly, because it has known biases:</p>
+<ul>
+  <li><strong>Position bias.</strong> It prefers whichever answer came first. Fix: score both orders and average.</li>
+  <li><strong>Verbosity bias.</strong> Longer answers score higher even when they are worse. Fix: length controls, or pairwise with length matched.</li>
+  <li><strong>Self-preference.</strong> A model prefers text that looks like its own. Fix: use a different model from the one being judged.</li>
+  <li><strong>Instability.</strong> The same input scores differently on a rerun. Fix: fixed temperature, several samples, report the spread.</li>
+</ul>
+<p>The practical rule: use the judge for a second opinion and for triage, and keep deterministic checks as the gate. A gate that changes its mind is not a gate.</p>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">How do you know your RAG system got better?</p>
+  <p class="a">The same labelled set, the same metrics, before and after, with the config named. In this repo that is a sweep that compares a change against the current default rather than against nothing, and a committed report so the diff is reviewable.</p>
+</div>
+<div class="qa">
+  <p class="q">Would you use an LLM as a judge in CI?</p>
+  <p class="a">Not as the gate. It is expensive, it drifts with model updates, and it has position and verbosity biases. I would gate on deterministic metrics and keep the judge as a second opinion on a sample, with its agreement rate against humans tracked.</p>
+</div>
+<div class="qa">
+  <p class="q">Your offline score is 0.9 and users complain. What now?</p>
+  <p class="a">The set does not represent the traffic. Sample real failures, add them to the set, and check whether the complaint is retrieval, generation or the product around it. An offline number that disagrees with users is a broken measurement, not a mystery.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Score retrieval and generation separately, on a small set you wrote before you saw results, including questions with no answer. Gate changes on deterministic metrics; use an LLM judge as a second opinion with its biases controlled. Then watch real traffic, because the set is a proxy and the users are not.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="21" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="compression.html"><span>Previous</span>20. Quantization and distillation</a><a class="next" href="scale.html"><span>Next</span>22. Scalability and efficiency</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

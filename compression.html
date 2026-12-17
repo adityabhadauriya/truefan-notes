@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantization and distillation</title>
+<link rel="stylesheet" href="assets/style.css?v=26bbcc05">
+<script src="assets/app.js?v=09d60e67" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>26 lessons &middot; 366 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="4"><span class="num">4</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="5"><span class="num">5</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="6"><span class="num">6</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="7"><span class="num">7</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="8"><span class="num">8</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="9"><span class="num">9</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="10"><span class="num">10</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="11"><span class="num">11</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="12"><span class="num">12</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="13"><span class="num">13</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> Python</summary><ol><li><a href="python.html" data-lesson="14"><span class="num">14</span> Python for this job</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="15"><span class="num">15</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="16"><span class="num">16</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="17"><span class="num">17</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="18"><span class="num">18</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="19"><span class="num">19</span> Alignment and RLHF</a></li><li><a href="compression.html" aria-current="page" data-lesson="20"><span class="num">20</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="21"><span class="num">21</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="22"><span class="num">22</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Before the interview</summary><ol><li><a href="questions.html" data-lesson="23"><span class="num">23</span> The question bank</a></li><li><a href="cards.html" data-lesson="24"><span class="num">24</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="25"><span class="num">25</span> The demo script</a></li><li><a href="room.html" data-lesson="26"><span class="num">26</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Model foundations &middot; Lesson 20 of 26 &middot; 10 min</p><p class="cando"><strong>You should be able to</strong> pick a compression method from a latency and quality budget.</p></div>
+<h1>Quantization and distillation</h1>
+<p class="lede">Two different answers to "this model is too big or too slow", and picking the wrong one is a common interview stumble.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>Quantization makes the existing model smaller by storing its numbers with less precision, like keeping prices in whole rupees instead of paise. It is fast and cheap, and usually costs a little quality.</p>
+  <p>Distillation trains a small model to copy a big one. It can be much faster, but it is a different model, so it needs its own evaluation. Pruning deletes the parts that matter least.</p>
+</div>
+
+<figure class="diagram"><svg class="dg" viewBox="0 0 420 220" role="img" aria-label="Memory against method: fp16, int8, int4 and a distilled student" xmlns="http://www.w3.org/2000/svg"><path class="dg-box" d="M25.5,16.0 Q211.3,14.9 397.0,16.0 Q403.0,16.0 403.0,22.0 Q402.5,110.9 403.0,199.8 Q403.0,205.8 397.0,205.8 Q211.3,206.3 25.5,205.8 Q19.5,205.8 19.5,199.8 Q19.0,110.9 19.5,22.0 Q19.5,16.0 25.5,16.0 Z" fill="#fbfbf9" stroke="#c9cfcb"/><text class="dg-s" x="28" y="40" style="text-anchor:start">fp16, the baseline</text><path class="dg-box" d="M31.3,47.0 Q147.6,46.3 264.0,47.0 Q268.0,47.0 268.0,51.0 Q267.3,55.1 268.0,59.1 Q268.0,63.1 264.0,63.1 Q147.6,62.5 31.3,63.1 Q27.3,63.1 27.3,59.1 Q27.5,55.1 27.3,51.0 Q27.3,47.0 31.3,47.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-n" x="274.0" y="58" style="text-anchor:start">100%</text><text class="dg-s" x="28" y="82" style="text-anchor:start">int8</text><path class="dg-box" d="M31.7,89.0 Q87.8,88.1 143.9,89.0 Q147.9,89.0 147.9,93.0 Q146.8,97.0 147.9,100.9 Q147.9,104.9 143.9,104.9 Q87.8,104.5 31.7,104.9 Q27.7,104.9 27.7,100.9 Q27.9,97.0 27.7,93.0 Q27.7,89.0 31.7,89.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-n" x="154.0" y="100" style="text-anchor:start">half the memory, usually no visible loss</text><text class="dg-s" x="28" y="124" style="text-anchor:start">int4</text><path class="dg-box" d="M31.3,130.4 Q57.5,129.3 83.7,130.4 Q87.7,130.4 87.7,134.4 Q87.8,138.7 87.7,143.0 Q87.7,147.0 83.7,147.0 Q57.5,146.7 31.3,147.0 Q27.3,147.0 27.3,143.0 Q27.2,138.7 27.3,134.4 Q27.3,130.4 31.3,130.4 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-n" x="94.0" y="142" style="text-anchor:start">a quarter, quality depends on the model</text><text class="dg-s" x="28" y="166" style="text-anchor:start">distilled student</text><path class="dg-box" d="M31.6,171.1 Q63.5,172.1 95.4,171.1 Q99.4,171.1 99.4,175.1 Q98.4,179.7 99.4,184.2 Q99.4,188.2 95.4,188.2 Q63.5,188.7 31.6,188.2 Q27.6,188.2 27.6,184.2 Q27.9,179.7 27.6,175.1 Q27.6,171.1 31.6,171.1 Z" fill="#eef5f2" stroke="#1f5f4f"/><text class="dg-n" x="106.0" y="184" style="text-anchor:start">smaller and faster, but it is a different model</text></svg><figcaption>Memory against method. The first three are the same model at lower precision; the last is a different model entirely.</figcaption></figure>
+
+<h2>The three methods, and when each is right</h2>
+<table>
+  <tr><th>Method</th><th>What it does</th><th>Choose it when</th></tr>
+  <tr><td>Quantization</td><td>Stores weights, and sometimes activations, at 8 or 4 bits instead of 16</td><td>You need the same behaviour on cheaper hardware. int8 is usually near-free in quality; int4 depends on the model and the method</td></tr>
+  <tr><td>Distillation</td><td>Trains a small student on a big teacher's outputs</td><td>You need much lower latency or cost and can afford an eval to prove the student is good enough</td></tr>
+  <tr><td>Pruning</td><td>Removes weights, heads or layers that matter least</td><td>You will retrain, and you want structural savings rather than just memory</td></tr>
+</table>
+
+<h2>Two more things that are not compression but do the same job</h2>
+<ul>
+  <li><strong>Routing.</strong> Send the easy requests to a small model and escalate the rest. Often a bigger win than compressing one model, and it needs a confidence signal you trust.</li>
+  <li><strong>Caching and batching.</strong> The same model, cheaper per request. This is where most production savings actually come from.</li>
+</ul>
+
+<h2>What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">How would you halve the cost of this feature?</p>
+  <p class="a">Before compressing anything: cache identical work, batch what can be batched, cut the context to what is used, and route easy requests to a smaller model. Those change cost without changing the model. Quantization and distillation come after that.</p>
+</div>
+<div class="qa">
+  <p class="q">Does 4-bit quantization hurt quality?</p>
+  <p class="a">Sometimes, and it is measurable rather than arguable. Run your eval at fp16 and int4 and compare. If the drop is inside your tolerance, take the memory; if not, try int8 or a different method.</p>
+</div>
+<div class="qa">
+  <p class="q">Distillation or a smaller base model?</p>
+  <p class="a">A smaller base model is cheaper to try and easier to explain. Distillation wins when you have a lot of unlabelled traffic and the teacher can label it for you, and when you can evaluate a new model properly.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>Quantization is the same model in fewer bits: cheap, fast, with a small quality risk you can measure. Distillation is a new, smaller model trained to imitate: bigger savings, bigger evaluation burden. Before either, take the free wins: caching, batching, shorter context, and routing easy requests to a small model.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="20" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="alignment.html"><span>Previous</span>19. Alignment and RLHF</a><a class="next" href="evaldepth.html"><span>Next</span>21. Evaluation, at depth</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
