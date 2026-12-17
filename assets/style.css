@@ -35,8 +35,19 @@ header.top .bar {
   display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
 }
 header.top .brand { font-weight: 650; letter-spacing: -.01em; }
+header.top .menu { display: none; position: relative; }
+header.top .menu summary {
+  list-style: none; cursor: pointer; font-size: .9rem; color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 999px; padding: .2rem .7rem;
+}
+header.top .menu summary::-webkit-details-marker { display: none; }
+header.top .menu[open] .menu-links {
+  position: absolute; left: 0; top: 2.1rem; z-index: 40; background: var(--card);
+  border: 1px solid var(--rule); border-radius: 10px; padding: .55rem .8rem;
+  display: grid; gap: .4rem; min-width: 12rem; box-shadow: 0 10px 28px rgba(0,0,0,.10);
+}
 header.top nav {
-  display: flex; gap: .9rem; font-size: .93rem;
+  display: flex; gap: .7rem; font-size: .88rem;
   /* One scrollable row instead of three wrapped ones: on a phone this is a
      swipe, on a laptop it fits. Three wrapped lines push the article down. */
   overflow-x: auto; flex-wrap: nowrap; white-space: nowrap;
@@ -89,8 +100,18 @@ footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem;
 .qa .q { font-weight: 620; }
 .qa .a { margin: .3rem 0 0; }
 .qa .why { color: var(--muted); font-size: .9rem; margin-top: .35rem; }
+@media (max-width: 760px) {
+  header.top nav.row { display: none; }
+  header.top .menu { display: block; }
+}
+@media (min-width: 761px) {
+  header.top nav.row { flex-wrap: wrap; white-space: normal; overflow: visible; }
+  header.top .bar { align-items: center; }
+}
+
 @media print {
   header.top { position: static; }
+  header.top .menu { display: none; }
   body { background: #fff; font-size: 11pt; }
   a { color: #000; border: 0; }
   .sixty, .warn, .card { break-inside: avoid; }
@@ -142,18 +163,11 @@ figure.diagram figcaption {
 .js .reveal { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
 .js .reveal.in { opacity: 1; transform: none; }
 
-/* ---- Typing on the 60-second answers ------------------------------------- */
-.typing::after {
-  content: "\258C"; color: var(--accent); margin-left: 1px;
-  animation: blink 1s steps(1) infinite;
-}
-@keyframes blink { 50% { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .js .reveal { opacity: 1; transform: none; transition: none; }
   .js .dg-node { opacity: 1; transition: none; }
   .dg .dg-edge, .dg .dg-loop { animation: none; }
-  .typing::after { animation: none; }
 }
 
 /* The cost bars grow from the left when their diagram lights up, so the eye
@@ -179,4 +193,79 @@ figure.diagram figcaption {
   #progress { display: none; }
   figure.diagram { break-inside: avoid; }
   h2 { break-after: avoid; }
+  .dg-anim .dg-chunk, .dg-anim .dg-dot, .dg-anim .dg-draw, .dg-anim .dg-spin,
+  .dg-anim .dg-travel, .dg-anim .dg-step, .dg-anim .dg-up2, .dg-anim .dg-down1,
+  .dg-anim .dg-down2, .dg-anim .dg-metric-in, .dg-anim .dg-metric-out {
+    animation: none !important;
+  }
+  .dg-metric-in { opacity: 1; }
+  .dg-metric-out { opacity: 0; }
+}
+
+/* ---- Animated diagrams ---------------------------------------------------
+   Every animation below is decoration on a picture that already works: with
+   scripts off, with reduced motion, and in print the elements sit at their
+   natural state. The custom property is how "start when the diagram is on
+   screen" reaches every child - animation-play-state is not inherited, but
+   custom properties are. */
+.dg-anim { --dg-play: paused; }
+.dg-anim.is-lit { --dg-play: running; }
+.dg-anim .dg-chunk, .dg-anim .dg-dot, .dg-anim .dg-draw, .dg-anim .dg-spin,
+.dg-anim .dg-travel, .dg-anim .dg-step, .dg-anim .dg-up2, .dg-anim .dg-down1,
+.dg-anim .dg-down2, .dg-anim .dg-metric-in, .dg-anim .dg-metric-out {
+  animation-play-state: var(--dg-play, running);
+}
+
+@keyframes dgchunk {
+  0% { transform: scaleX(.08); opacity: .1; }
+  10%, 88% { transform: none; opacity: 1; }
+  100% { transform: scaleX(.08); opacity: .1; }
+}
+.dg-chunk { transform-box: fill-box; transform-origin: left center; animation: dgchunk 7s ease-in-out infinite both; }
+
+@keyframes dgpop {
+  0% { opacity: 0; transform: translateY(-10px) scale(.4); }
+  8%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px) scale(.4); }
+}
+.dg-dot { transform-box: fill-box; transform-origin: center; animation: dgpop 9s ease-out infinite both; }
+
+@keyframes dgdraw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+.dg-draw { animation: dgdraw 1.6s ease forwards; }
+
+@keyframes dgspin { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.dg-spin { animation: dgspin 7s linear infinite; }
+@keyframes dgtravel {
+  0% { offset-distance: 0%; }
+  42%, 62% { offset-distance: 75%; }
+  100% { offset-distance: 100%; }
+}
+.dg-travel { animation: dgtravel 8s ease-in-out infinite; }
+
+@keyframes dgstep {
+  0% { opacity: .12; }
+  10%, 90% { opacity: 1; }
+  100% { opacity: .12; }
+}
+.dg-step { animation: dgstep 6s ease infinite both; }
+
+@keyframes dgup2 { 0%, 35% { transform: translateY(0); } 50%, 90% { transform: translateY(-72px); } 100% { transform: translateY(0); } }
+@keyframes dgdown1 { 0%, 35% { transform: translateY(0); } 50%, 90% { transform: translateY(36px); } 100% { transform: translateY(0); } }
+@keyframes dgdown2 { 0%, 35% { transform: translateY(0); } 50%, 90% { transform: translateY(72px); } 100% { transform: translateY(0); } }
+.dg-up2 { animation: dgup2 9s ease-in-out infinite both; }
+.dg-down1 { animation: dgdown1 9s ease-in-out infinite both; }
+.dg-down2 { animation: dgdown2 9s ease-in-out infinite both; }
+@keyframes dgfadeout { 0%, 35% { opacity: 1; } 50%, 90% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes dgfadein { 0%, 35% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.dg-metric-out { opacity: 0; animation: dgfadeout 9s ease infinite both; }
+.dg-metric-in { animation: dgfadein 9s ease infinite both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-anim .dg-chunk, .dg-anim .dg-dot, .dg-anim .dg-draw, .dg-anim .dg-spin,
+  .dg-anim .dg-travel, .dg-anim .dg-step, .dg-anim .dg-up2, .dg-anim .dg-down1,
+  .dg-anim .dg-down2, .dg-anim .dg-metric-in, .dg-anim .dg-metric-out {
+    animation: none !important;
+  }
+  .dg-metric-in { opacity: 1; }
+  .dg-metric-out { opacity: 0; }
 }

@@ -1,7 +1,7 @@
-/* The whole script for this site: reveals, the progress bar, diagram lighting,
-   and the typing effect on the 60-second answers. No library, no fetch, no
-   dependency. Everything it hides, it hides itself - with scripts off the page
-   is complete and static, which is the point. */
+/* The whole script for this site: scroll reveals, the progress bar, and
+   diagram lighting. No library, no fetch, no dependency. Everything it hides,
+   it hides itself - with scripts off the page is complete and static, which is
+   the point. */
 (function () {
   var root = document.documentElement;
   root.className += " js";
@@ -50,6 +50,8 @@
     var light = function (stagger) {
       if (lit) return;
       lit = true;
+      var svg = fig.querySelector("svg");
+      if (svg) svg.classList.add("is-lit");          // starts the topic animations
       nodes.forEach(function (n, i) {
         window.setTimeout(function () { n.classList.add("is-lit"); }, stagger ? i * 120 : 0);
       });
@@ -64,47 +66,6 @@
     window.setTimeout(function () { light(false); }, 2500);
   });
 
-  /* Type out the 60-second answers once each, when they are read. Height is
-     reserved first so the page does not jump while the words arrive, and a
-     hard timer writes the whole sentence in if the loop ever stalls - a blank
-     card would be a much worse failure than a missing effect. */
-  [].forEach.call(document.querySelectorAll(".sixty p:not(.eyebrow), main .card > h3 + p"), function (el) {
-    var full = el.textContent.trim();
-    if (reduce || !hasIO || document.hidden || full.length < 40) return;
-    var done = false;
-    var finish = function () {
-      if (done) return;
-      done = true;
-      el.textContent = full;
-      el.classList.remove("typing");
-      el.style.minHeight = "";
-    };
-    var run = function () {
-      if (done) return;
-      el.style.minHeight = Math.ceil(el.getBoundingClientRect().height) + "px";
-      el.textContent = "";
-      el.classList.add("typing");
-      var t0 = null, dur = Math.min(3000, Math.max(900, full.length * 9));
-      var step = function () {
-        if (done) return;
-        var now = (window.performance && performance.now) ? performance.now() : Date.now();
-        if (t0 === null) t0 = now;
-        var p = Math.min(1, (now - t0) / dur);
-        if (p >= 1) { finish(); return; }
-        var n = Math.floor(p * full.length);
-        if (n > 0) {
-          var space = full.lastIndexOf(" ", n);
-          if (space > 0) n = space;
-        }
-        el.textContent = full.slice(0, n);
-        window.setTimeout(step, 16);
-      };
-      window.setTimeout(step, 16);
-      window.setTimeout(finish, dur + 400);
-    };
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { run(); io.disconnect(); } });
-    }, { threshold: 0.25 });
-    io.observe(el);
-  });
+  /* No typing effect on the 60-second cards. It was tried, it did not read
+     well, and a card you have to wait for is a card you skip. */
 })();

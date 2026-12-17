@@ -11,7 +11,22 @@
 <div id="progress" aria-hidden="true"></div>
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
-  <nav><a href="index.html">Start here</a>
+  <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html" aria-current="page">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></div></details>
+  <nav class="row"><a href="index.html">Start here</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -33,6 +48,9 @@
 
 <h2>The model: state, nodes, edges</h2>
 <p>A graph is a typed state object plus functions that read it and return updates. Nodes are functions. Edges say what runs next, and a conditional edge is a function that returns the name of the next node. That is the whole idea, and it is enough to express plan-execute-reflect, a supervisor, a parallel fan-out, or a pipeline.</p>
+
+<figure class="diagram"><svg class="dg dg-anim" viewBox="0 0 420 230" role="img" aria-label="State travelling through plan, act, approve and answer, pausing at the human interrupt" xmlns="http://www.w3.org/2000/svg"><g class="dg-node"><path class="dg-box" d="M29.8,94.9 Q60.1,94.3 90.4,94.9 Q99.4,94.9 99.4,103.9 Q98.9,115.2 99.4,126.5 Q99.4,135.5 90.4,135.5 Q60.1,135.5 29.8,135.5 Q20.8,135.5 20.8,126.5 Q19.7,115.2 20.8,103.9 Q20.8,94.9 29.8,94.9 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M29.8,94.9 Q60.1,94.3 90.4,94.9 Q99.4,94.9 99.4,103.9 Q98.9,115.2 99.4,126.5 Q99.4,135.5 90.4,135.5 Q60.1,135.5 29.8,135.5 Q20.8,135.5 20.8,126.5 Q19.7,115.2 20.8,103.9 Q20.8,94.9 29.8,94.9 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="60.0" y="120.0">plan</text></g><g class="dg-node"><path class="dg-box" d="M148.2,96.4 Q179.3,97.1 210.5,96.4 Q219.5,96.4 219.5,105.4 Q220.0,116.5 219.5,127.7 Q219.5,136.7 210.5,136.7 Q179.3,137.4 148.2,136.7 Q139.2,136.7 139.2,127.7 Q139.0,116.5 139.2,105.4 Q139.2,96.4 148.2,96.4 Z" fill="#ffffff" stroke="#16181d"/><path class="dg-box dg-ghost" d="M148.2,96.4 Q179.3,97.1 210.5,96.4 Q219.5,96.4 219.5,105.4 Q220.0,116.5 219.5,127.7 Q219.5,136.7 210.5,136.7 Q179.3,137.4 148.2,136.7 Q139.2,136.7 139.2,127.7 Q139.0,116.5 139.2,105.4 Q139.2,96.4 148.2,96.4 Z" fill="none" stroke="#16181d" transform="translate(1.1,1.4)"/><text class="dg-t" x="180.0" y="120.0">act</text></g><g class="dg-node"><path class="dg-box" d="M270.1,95.7 Q301.0,95.3 331.9,95.7 Q340.9,95.7 340.9,104.7 Q342.0,116.3 340.9,128.0 Q340.9,137.0 331.9,137.0 Q301.0,137.8 270.1,137.0 Q261.1,137.0 261.1,128.0 Q260.8,116.3 261.1,104.7 Q261.1,95.7 270.1,95.7 Z" fill="#fdf3e7" stroke="#8a4b12"/><path class="dg-box dg-ghost" d="M270.1,95.7 Q301.0,95.3 331.9,95.7 Q340.9,95.7 340.9,104.7 Q342.0,116.3 340.9,128.0 Q340.9,137.0 331.9,137.0 Q301.0,137.8 270.1,137.0 Q261.1,137.0 261.1,128.0 Q260.8,116.3 261.1,104.7 Q261.1,95.7 270.1,95.7 Z" fill="none" stroke="#8a4b12" transform="translate(1.1,1.4)"/><text class="dg-t" x="300.0" y="120.0">approve</text></g><g class="dg-node"><path class="dg-box" d="M359.9,95.0 Q380.5,94.3 401.1,95.0 Q410.1,95.0 410.1,104.0 Q411.0,115.6 410.1,127.3 Q410.1,136.3 401.1,136.3 Q380.5,136.1 359.9,136.3 Q350.9,136.3 350.9,127.3 Q350.5,115.6 350.9,104.0 Q350.9,95.0 359.9,95.0 Z" fill="#eef5f2" stroke="#1f5f4f"/><path class="dg-box dg-ghost" d="M359.9,95.0 Q380.5,94.3 401.1,95.0 Q410.1,95.0 410.1,104.0 Q411.0,115.6 410.1,127.3 Q410.1,136.3 401.1,136.3 Q380.5,136.1 359.9,136.3 Q350.9,136.3 350.9,127.3 Q350.5,115.6 350.9,104.0 Q350.9,95.0 359.9,95.0 Z" fill="none" stroke="#1f5f4f" transform="translate(1.1,1.4)"/><text class="dg-t" x="381.0" y="120.0">answer</text></g><path class="dg-edge" d="M100.0,116.0 Q120.0,119.3 137.0,116.5"/><path class="dg-edge dg-head" d="M137.0,116.5 L128.8,114.1 M137.0,116.5 L129.8,120.9"/><path class="dg-edge" d="M220.0,116.0 Q240.1,119.9 257.0,116.5"/><path class="dg-edge dg-head" d="M257.0,116.5 L248.8,114.4 M257.0,116.5 L249.9,121.2"/><path class="dg-edge" d="M340.0,116.0 Q346.0,118.0 349.0,116.8"/><path class="dg-edge dg-head" d="M349.0,116.8 L340.8,114.6 M349.0,116.8 L341.9,121.5"/><path class="dg-edge dg-draw" style="animation-delay:.2s;stroke-dasharray:3 4" d="M300,136 L300,168"/><text class="dg-n" x="300" y="182" style="text-anchor:middle">state saved here</text><path class="dg-edge dg-draw" style="animation-delay:.2s;stroke-dasharray:3 4" d="M300,56 L300,30"/><text class="dg-n" x="300" y="24" style="text-anchor:middle">a human approves, then it resumes</text><circle class="dg-mover dg-travel" r="5" fill="#16181d" style="offset-path: path('M60,116 L381,116'); offset-rotate: 0deg"/><text class="dg-label" x="14" y="212" style="text-anchor:start">the token is the state: it stops at the interrupt and continues after the answer</text></svg><figcaption>The token is the state. It stops at the interrupt, a human approves, and it continues - and the checkpoint underneath is what makes that pause survive a restart.</figcaption></figure>
+
 <figure class="code"><figcaption>src/contentcopilot/agent/graph.py:44</figcaption><pre><code>class AgentState(TypedDict, total=False):
     question: str
     safe_question: str

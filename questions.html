@@ -11,7 +11,22 @@
 <div id="progress" aria-hidden="true"></div>
 <header class="top"><div class="bar">
   <span class="brand">ContentOps Copilot</span>
-  <nav><a href="index.html">Start here</a>
+  <details class="menu"><summary>Topics</summary><div class="menu-links"><a href="index.html">Start here</a>
+<a href="rag.html">RAG</a>
+<a href="agents.html">Agents</a>
+<a href="langchain.html">LangChain</a>
+<a href="langgraph.html">LangGraph</a>
+<a href="design.html">System design</a>
+<a href="pipeline.html">Video pipeline</a>
+<a href="batch.html">Batch and queues</a>
+<a href="cost.html">Cost and budget</a>
+<a href="qc.html">QC and regeneration</a>
+<a href="python.html">Python</a>
+<a href="questions.html" aria-current="page">Questions</a>
+<a href="cards.html">60-second cards</a>
+<a href="demo.html">Demo</a>
+<a href="room.html">In the room</a></div></details>
+  <nav class="row"><a href="index.html">Start here</a>
 <a href="rag.html">RAG</a>
 <a href="agents.html">Agents</a>
 <a href="langchain.html">LangChain</a>
@@ -28,197 +43,369 @@
 <a href="room.html">In the room</a></nav>
 </div></header>
 <main class="wrap">
-<h1>Likely questions, and plain answers</h1>
-<p class="lede">Answers written to be said out loud in thirty seconds, with the reason the question is being asked underneath. If you only have ten minutes before the call, read the bold first sentences.</p>
+<h1>The question bank</h1>
+<p class="lede">Everything they could plausibly ask, grouped the way an interview actually moves: retrieval, evaluation, agents, frameworks, backend, Python, and their own product. Two-line answers, and the follow-up they push with where it matters.</p>
 
-<h2>RAG fundamentals</h2>
+<div class="card">
+  <p class="eyebrow">How to use it</p>
+  <p>Each section has five questions marked <span class="pill">likely</span>. If you have an hour, read only those and the follow-up lines under them. If you have a day, read everything and say each answer out loud once - the ones you cannot say in two sentences are the ones you do not know yet.</p>
+  <p>Answers are short on purpose. In the room, a two-sentence answer followed by silence reads as confidence; a paragraph reads as memorisation.</p>
+</div>
+
+<div class="toc">
+  <p class="eyebrow">Sections</p>
+  <ol>
+    <li><a href="#rag">RAG</a></li>
+    <li><a href="#evals">Evaluation</a></li>
+    <li><a href="#agents">Agents</a></li>
+    <li><a href="#frameworks">LangChain and LangGraph</a></li>
+    <li><a href="#backend">Backend and scale</a></li>
+    <li><a href="#python">Python</a></li>
+    <li><a href="#product">Their product</a></li>
+  </ol>
+</div>
+
+<h2 id="rag">RAG</h2>
 
 <div class="qa">
-  <p class="q">Walk me through a RAG system end to end.</p>
-  <p class="a"><strong>Offline: documents are chunked, embedded and indexed. Online: the question is embedded, candidates come back from the index, they are reranked, packed into a prompt with a token budget, and the model answers with citations that I then verify.</strong> The three parts fail separately, so I keep them separable: index build, retriever, reader.</p>
-  <p class="why">They want to hear that you know the pipeline is three systems, not one prompt.</p>
+  <p class="q"><span class="pill">likely</span> When should you not use RAG?</p>
+  <p class="a">When the knowledge is small enough to put in the prompt, when the task is behaviour rather than knowledge (that is prompting or fine-tuning), or when the answer must be exact and auditable (that is a database query, not a similarity search).</p>
+  <p class="why">Follow-up: "So when is a database the right answer?" When the question maps to a field - order status, price, entitlement - retrieval is the wrong tool because the truth is already structured.</p>
 </div>
 
 <div class="qa">
-  <p class="q">Why not just fine-tune the model on our policies?</p>
-  <p class="a"><strong>Fine-tuning changes behaviour, RAG changes knowledge.</strong> Policies change weekly; a fine-tune is stale the moment the document is edited, it cannot cite, and you cannot delete one policy from it. Fine-tuning is right for tone, format and task shape; retrieval is right for facts.</p>
-  <p class="why">Tests whether you reach for the expensive tool by default.</p>
+  <p class="q"><span class="pill">likely</span> How do you choose a chunk size?</p>
+  <p class="a">Start from what one fact looks like in your documents, then measure: I chunked by markdown section at roughly 180 tokens with 40 overlap and got 0.926 recall@1, against 0.852 for fixed windows on the same corpus.</p>
+  <p class="why">Follow-up: "Why not bigger?" A chunk is one vector, so a big chunk averages several topics into a point that matches none of them.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How do you choose a chunk size?</p>
-  <p class="a"><strong>By the structure of the document and the embedding model's window, then measured.</strong> Here the corpus is a handbook, so I chunk by markdown section: about 180 tokens with 40 tokens of overlap. Too small loses the exception that follows a rule; too large averages several topics into one vector. I compared heading, recursive, fixed and sentence chunking on the labelled set and heading won: 0.926 recall@1 against 0.889 and 0.852.</p>
-  <p class="why">Anyone can say "512 tokens". The measured comparison is the answer.</p>
+  <p class="q"><span class="pill">likely</span> Why does reranking help?</p>
+  <p class="a">Dense retrieval is good at recall and bad at ordering: it gets the right chunk into the top 40 and then sorts by an approximation. A cross-encoder reads the question and the chunk together, so it orders the top few properly, which is all you need because only the top few reach the prompt.</p>
+  <p class="why">Follow-up: "What does it cost?" One forward pass per candidate, so rerank 40 and keep 5; reranking everything is where people make it slow.</p>
 </div>
 
 <div class="qa">
-  <p class="q">What is an embedding, and what does cosine similarity mean?</p>
-  <p class="a"><strong>An embedding maps text to a vector where distance approximates meaning.</strong> Cosine similarity is the angle between two vectors, which for normalised vectors is just their dot product. I normalise at write time so there is no scale confusion later.</p>
-  <p class="why">A basic question that catches people who have only called an API.</p>
+  <p class="q"><span class="pill">likely</span> Hybrid search or dense only?</p>
+  <p class="a">Hybrid, unless you have measured otherwise. BM25 catches exact tokens - product codes, error strings, names - that embeddings blur, and fusing the two ranked lists with reciprocal rank fusion needs no score calibration because it only uses position.</p>
+  <p class="why">Follow-up: "Why RRF rather than weighted scores?" Two score scales that mean different things cannot be added without a calibration you will be re-tuning forever.</p>
 </div>
 
 <div class="qa">
-  <p class="q">Why hybrid search instead of just vectors?</p>
-  <p class="a"><strong>Vectors are good at meaning and bad at rare exact tokens; BM25 is the reverse.</strong> Policy numbers, amounts and severity codes ("194J", "INR 1,000", "SEV1") are exactly where dense retrieval is weakest. I run both and fuse with reciprocal rank fusion, which needs no score calibration because it only uses rank.</p>
-  <p class="why">They are checking whether you have debugged retrieval in production.</p>
+  <p class="q"><span class="pill">likely</span> How do you know the problem is retrieval and not the model?</p>
+  <p class="a">Look at the chunks that were sent. If the answer is in the context and the model still got it wrong, it is the prompt or the model; if the answer was never in the context, no prompt will fix it.</p>
+  <p class="why">Follow-up: "How do you make that routine?" Log the retrieved ids and scores per question, and build the eval set from questions whose correct chunk you know.</p>
 </div>
 
 <div class="qa">
-  <p class="q">Why RRF and not weighted score fusion?</p>
-  <p class="a"><strong>RRF only uses rank, so it needs no calibration between two incompatible score scales and no per-corpus tuning.</strong> Weighted fusion with an alpha is more expressive, but per-query min-max normalisation breaks when a retriever returns one candidate, and the weights need re-tuning per corpus. I implemented both and compared them rather than assuming.</p>
-  <p class="why">Depth check. Most candidates have heard of RRF and cannot say what it buys.</p>
+  <p class="q">What do you do when the answer is not in the documents?</p>
+  <p class="a">The system must be able to say so, and that has to be designed rather than hoped for: an explicit instruction to refuse, a citation check that fails closed, and a "no answer" path that returns the closest thing with its source instead of a guess.</p>
 </div>
 
 <div class="qa">
-  <p class="q">Why rerank if you already have vector search?</p>
-  <p class="a"><strong>Retrieval optimises recall over the whole corpus; a reranker optimises precision over eight candidates, and it can read the query and the passage together.</strong> Mine moved recall@1 from 0.889 to 0.926 and MRR from 0.938 to 0.951. The gain is modest here because the corpus is small; it grows with a noisier candidate pool.</p>
-  <p class="why">Are you honest about effect sizes?</p>
+  <p class="q">Is stuffing the context window better than retrieval?</p>
+  <p class="a">It works until it does not: long contexts degrade in the middle, cost scales with every call, and you lose the citation trail. Retrieval is what gives you a source per sentence.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How do you stop the model from making things up?</p>
-  <p class="a"><strong>Three things: the prompt forbids outside knowledge and gives an exact refusal phrase, every sentence must carry a citation, and then I verify each claim against the chunk it cited.</strong> Claims under a support threshold are reported as unsupported instead of being shown as fact. That is not entailment, so an LLM judge exists as a second opinion, but the deterministic check is the one that runs in CI.</p>
-  <p class="why">"Prompt it not to" is the weak answer. Verification is the strong one.</p>
-</div>
-
-<h2>Retrieval quality and evaluation</h2>
-
-<div class="qa">
-  <p class="q">How do you measure whether RAG is working?</p>
-  <p class="a"><strong>Retrieval and generation separately.</strong> Retrieval: recall@1, recall@k, MRR and nDCG against a gold document per question. Generation: fact recall against expected strings, faithfulness as the share of claims supported by their own citation, citation precision, and abstention on questions the corpus cannot answer. Then a config sweep, so a change is compared against the current default.</p>
-  <p class="why">Anyone can ship RAG; the question is whether you can tell if it regressed.</p>
+  <p class="q">How do you handle freshness and re-indexing?</p>
+  <p class="a">Index writes are keyed on document id plus a content hash, so an unchanged document is not re-embedded; a changed one replaces its chunks atomically. Deletes matter as much as inserts, because a stale chunk is worse than a missing one.</p>
 </div>
 
 <div class="qa">
-  <p class="q">What is nDCG and why not just accuracy?</p>
-  <p class="a"><strong>nDCG rewards putting the right document high, not just somewhere.</strong> It discounts each hit by log of its rank and normalises by the ideal ordering, so a system that puts the gold document first scores 1.0 and one that puts it third scores less. Accuracy over a retrieval list throws away the ordering, which is the thing that matters.</p>
-  <p class="why">Ranking metrics are a common SDE-2 filter question.</p>
+  <p class="q">What about two documents that disagree?</p>
+  <p class="a">Retrieval returns both and the answer has to carry both with their dates, or the system picks by recency and says it did. Silently merging contradictions is the failure mode that gets a system distrusted.</p>
 </div>
 
 <div class="qa">
-  <p class="q">Your faithfulness number is 1.0. Do you believe it?</p>
-  <p class="a"><strong>Not as a quality claim: it is measured on the no-key extractive answerer, which quotes sentences out of the cited chunk, so support is guaranteed by construction.</strong> It is still worth reporting because it is a regression gate: the moment a prompt change or a real model starts inventing claims, that column moves. With a model configured, the same column measures the model.</p>
-  <p class="why">They will probe the number you show. Owning its weakness is the answer.</p>
+  <p class="q">Why chunk overlap at all?</p>
+  <p class="a">Because the sentence that carries the answer often straddles a boundary. Overlap costs index size and a little duplicate context; 10 to 20 percent is the usual compromise.</p>
+</div>
+
+<h2 id="evals">Evaluation</h2>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How do you build a labelled evaluation set?</p>
+  <p class="a">Take real questions, not invented ones, and label the chunk that should be retrieved for each. I started with 30 questions written against the corpus, which is enough to catch a regression and not enough to claim quality.</p>
+  <p class="why">Follow-up: "How many is enough?" A few hundred with rotation, and hold some back so you are not tuning on the test set.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How big should the labelled set be?</p>
-  <p class="a"><strong>Big enough to resolve the differences you care about, and honest about what it cannot resolve.</strong> Thirty hand-written questions will not resolve a two-point change in recall, so I print per-question rows and treat it as a smoke test. A real gate needs a few hundred questions, agreement between labellers, and a held-out rotation.</p>
-  <p class="why">Do you know the statistics of your own measurement?</p>
+  <p class="q"><span class="pill">likely</span> What do recall@k, MRR and nDCG each tell you?</p>
+  <p class="a">Recall@k asks whether the right chunk is in the top k at all; MRR asks how high it ranked (1/rank, averaged); nDCG asks the same but weights the top of the list more and handles multiple relevant chunks.</p>
+  <p class="why">Follow-up: "Which do you quote?" Recall@1 for a headline, because it is the number that decides whether the prompt has the answer.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How do you handle a question the corpus does not answer?</p>
-  <p class="a"><strong>Refuse, and score the refusal.</strong> The prompt gives an exact phrase for "not in the knowledge base", the extractive fallback abstains when the question's rarest terms do not appear in any candidate, and three of the thirty eval questions are deliberately unanswerable. A system that never refuses is not safe to put in front of a brand manager.</p>
-  <p class="why">Abstention is the difference between a demo and a product.</p>
+  <p class="q"><span class="pill">likely</span> Faithfulness versus answer relevance?</p>
+  <p class="a">Faithfulness is whether every claim is supported by the context; answer relevance is whether the answer addresses the question. A response can be perfectly faithful and useless, or helpful and invented, and they fail in different ways.</p>
 </div>
 
 <div class="qa">
-  <p class="q">The corpus updates weekly. What breaks?</p>
-  <p class="a"><strong>Staleness, silently.</strong> So the index build is a command that runs on corpus change, every answer carries the index version, and the eval set runs against the new index before it goes live. In production I would add a content hash per chunk so a re-index only re-embeds what changed.</p>
-  <p class="why">Freshness is the operational question behind most RAG incidents.</p>
-</div>
-
-<h2>Agents</h2>
-
-<div class="qa">
-  <p class="q">What makes a system "agentic" rather than a chain?</p>
-  <p class="a"><strong>The model decides what to do next, and a tool does it, so the number and order of steps is decided at runtime.</strong> A fixed sequence is a pipeline; one call is a chain. The power and the risk are the same property, which is why the loop has to be bounded in code.</p>
-  <p class="why">Definitional clarity, and it sets up the safety answer.</p>
+  <p class="q"><span class="pill">likely</span> What are the biases in LLM-as-judge?</p>
+  <p class="a">Position bias (it prefers the first option), verbosity bias (longer looks better), and self-preference for text that sounds like the judge. Mitigate with randomised order, a rubric with explicit criteria, and a human-labelled subset to calibrate against.</p>
+  <p class="why">Follow-up: "Would you ship a judge as the gate?" As a signal, yes; as the only gate, no - the human overturn rate is what tells you the judge is working.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How do you stop an agent looping forever?</p>
-  <p class="a"><strong>A step counter in the graph state and a cap checked in the router, not in the prompt.</strong> My cap is six steps and it is enforced by a plain function, so a model cannot talk its way past it. The test that proves it uses a stub model that never says "done".</p>
-  <p class="why">The single most common production agent bug.</p>
+  <p class="q"><span class="pill">likely</span> How do you regression-test a prompt change?</p>
+  <p class="a">Freeze a set of questions with expected answers and run the same harness before and after, reporting the metric per question rather than the average, because averages hide the two questions that broke.</p>
 </div>
 
 <div class="qa">
-  <p class="q">ReAct or plan-and-execute?</p>
-  <p class="a"><strong>Plan-and-execute for known workflows, ReAct when the shape is unknown.</strong> Plan-and-execute is cheaper to bound and easier to show a human; a bad plan wastes the run, so I add one reflection step that can append an action. I would use plain ReAct for open-ended exploration where a plan would be guesswork.</p>
-  <p class="why">They want a decision rule, not a definition.</p>
+  <p class="q">Offline metrics versus online metrics?</p>
+  <p class="a">Offline is a gate before shipping: recall, faithfulness, pass rate on a fixed set. Online is what users do: click-through, escalation rate, thumbs down, and how often a human rewrites the answer.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How does the agent handle a tool failure?</p>
-  <p class="a"><strong>Tools never raise; they return an error string that becomes an observation the planner can react to.</strong> An exception kills the loop and loses the state; an error string is information. Unknown tools and disallowed tools are blocked before execution, not after.</p>
-  <p class="why">Error handling is where agents are actually built.</p>
+  <p class="q">How do you evaluate a system with no ground truth?</p>
+  <p class="a">Grade the process, not just the answer: was the right document retrieved, was every claim cited, did the checker pass. Those are checkable without a gold answer, and they correlate with the outcome.</p>
 </div>
 
 <div class="qa">
-  <p class="q">When should a human be in the loop?</p>
-  <p class="a"><strong>Any action that changes something outside the system: publishing, paying, deleting, emailing a customer.</strong> I implement it as an interrupt: the graph pauses with the state persisted, a human sees the real tool name and arguments, and the run resumes with approve or deny. A denial is recorded, so the final answer cannot claim the action happened.</p>
-  <p class="why">Judgment about consequences, which is what SDE-2 means.</p>
+  <p class="q">What is your eval harness actually made of?</p>
+  <p class="a">A JSONL of questions with expected chunk ids, a runner that produces answers and traces, and metrics computed from both - all runnable in CI with no API key, because a harness that needs a key is a harness nobody runs.</p>
+</div>
+
+<h2 id="agents">Agents</h2>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> When is an agent the wrong answer?</p>
+  <p class="a">When the steps are known in advance. If you can write the sequence down, a pipeline is cheaper, testable and debuggable; an agent is for when the next step depends on what the last one returned.</p>
+  <p class="why">Follow-up: "Give me a case where you chose the pipeline." The video batch: every item takes the same eight stages, so it is a queue with a fixed pipeline, not an agent.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How do you remember context between turns?</p>
-  <p class="a"><strong>Two layers.</strong> The conversation lives in the graph's checkpointer keyed by thread id, which also lets a paused run resume. Durable facts (brand preferences, creator constraints) live in sqlite with full-text search, because they are short and literal and exact search beats a vector store at that size.</p>
-  <p class="why">"Just put the history in the prompt" is the wrong answer at scale.</p>
+  <p class="q"><span class="pill">likely</span> How do you bound the loop?</p>
+  <p class="a">A step cap and a token or cost budget, both enforced outside the model. When the cap is hit the agent answers with what it has and says it ran out - silence or an exception is worse than a partial answer.</p>
 </div>
 
 <div class="qa">
-  <p class="q">What does an agent cost you that a chain does not?</p>
-  <p class="a"><strong>Latency, tokens, and a non-deterministic number of steps.</strong> Every step is a model call plus a tool call, and the tail is what hurts: a six-step run costs several times a two-step run. That is why the cap, the plan limit and the trace exist, and why I would route most production traffic to a single-shot path and reserve the agent for multi-step requests.</p>
-  <p class="why">Cost awareness separates a demo from an engineer.</p>
-</div>
-
-<h2>LangChain and LangGraph</h2>
-
-<div class="qa">
-  <p class="q">Why LangChain at all?</p>
-  <p class="a"><strong>Two things earn their place: the provider abstraction and the tool schema.</strong> <code>@tool</code> turns a function into the name, description and JSON schema a model needs, which is the boring part worth automating, and one message interface covers ollama, OpenAI and everything compatible. I keep the surface three imports wide and do not use its chains where I need control flow.</p>
-  <p class="why">Framework questions are really "can you judge a dependency".</p>
+  <p class="q"><span class="pill">likely</span> How do you design a tool?</p>
+  <p class="a">One job per tool, a description that says when to use it rather than how it works, typed arguments, and an error string instead of an exception so one bad call does not take the run down.</p>
+  <p class="why">Follow-up: "How many tools is too many?" When the descriptions start overlapping, the model picks wrong; five to eight is comfortable, and past that split by sub-task.</p>
 </div>
 
 <div class="qa">
-  <p class="q">What does LangGraph add over a Python function?</p>
-  <p class="a"><strong>State, persistence and resumability.</strong> A typed state object, conditional edges for routing, a checkpointer that persists every step against a thread so a run can resume, and <code>interrupt</code> for a human approval that does not re-run the work. A while-loop gives you none of that and you will rebuild it badly.</p>
-  <p class="why">They want the specific value, not "it is a graph".</p>
+  <p class="q"><span class="pill">likely</span> How does it recover from a tool error?</p>
+  <p class="a">The error becomes an observation the model can read, and it gets one or two more attempts with that information. Repeated failure on the same tool is a stop condition, not something to retry forever.</p>
 </div>
 
 <div class="qa">
-  <p class="q">What is a checkpointer, and what would you use in production?</p>
-  <p class="a"><strong>It persists graph state per thread id after each step.</strong> I use the in-memory saver for the demo; in production it would be sqlite or Postgres so a paused approval survives a restart, and so you can inspect or replay a run days later.</p>
-  <p class="why">Persistence is the difference between a demo and an operable system.</p>
+  <p class="q"><span class="pill">likely</span> Why does idempotency matter for agents?</p>
+  <p class="a">Because retries and resumes replay steps, and a replayed side effect is a duplicate email or a double charge. Key every mutating action on the intent - item id plus action plus arguments - so a replay is a no-op.</p>
 </div>
 
 <div class="qa">
-  <p class="q">When would you not use a framework?</p>
-  <p class="a"><strong>One model call, or when the control flow is the interesting part.</strong> An HTTP request with urllib is fifteen lines with no upgrade treadmill, and a framework stack trace through five runnables is a bad place to be at 2 a.m. I also avoid framework abstractions that hide the quality lever, like a retriever that hides the fusion weights.</p>
-  <p class="why">Engineers who cannot say no to a framework are a maintenance risk.</p>
+  <p class="q">Why do agents fail silently?</p>
+  <p class="a">Because they produce plausible output at every step. The failure is a wrong tool choice or a stale observation, and the final answer still reads fluently - which is why the trace, not the answer, is what you debug.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How do you get reliable structured output from a small local model?</p>
-  <p class="a"><strong>Ask for JSON, parse tolerantly, and have a deterministic fallback.</strong> A 3B model wraps JSON in prose and code fences, so the parser finds the first balanced object; if that fails, a rule-based planner takes over and the graph still runs. Provider JSON modes are better when available, but the parser has to survive anyway.</p>
-  <p class="why">Practical experience with models that are not GPT-4 class.</p>
-</div>
-
-<h2>Production and judgment</h2>
-
-<div class="qa">
-  <p class="q">What is your biggest risk in this system?</p>
-  <p class="a"><strong>A confident answer attached to the wrong source, in a policy domain where someone acts on it.</strong> That is why citations are verified rather than trusted, why unsupported claims are surfaced, and why mutating actions stop for approval. The second risk is a stale index, which is why the corpus version is part of every answer.</p>
-  <p class="why">Risk ranking shows you think about consequences, not features.</p>
+  <p class="q">Where does a human belong in the loop?</p>
+  <p class="a">Before anything irreversible or external: sending, paying, deleting, publishing. The agent pauses with a proposal, a human approves, and the state checkpoint is what lets it resume exactly there.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How would this scale to a million documents?</p>
-  <p class="a"><strong>The interface stays, the index changes.</strong> Exact search becomes HNSW or pgvector, chunking stays but the build becomes incremental with content hashes, and the eval set has to grow with the corpus. Fusion and reranking stay; the reranker's candidate pool grows to fifty. The parts I would not change are the citation verification and the guardrails, because those are correctness, not scale.</p>
-  <p class="why">Scaling questions test whether you know which parts are load-bearing.</p>
+  <p class="q">What does a long trajectory cost?</p>
+  <p class="a">Every step re-sends the growing context, so cost grows roughly quadratically with steps unless you summarise or trim. Six steps is cheap; sixty is a bill and a context-window problem at once.</p>
 </div>
 
 <div class="qa">
-  <p class="q">How do you handle PII?</p>
-  <p class="a"><strong>Redact at the boundary, in code, before any model call.</strong> PAN, Aadhaar, phone, email, IFSC and account numbers are pattern-matched and replaced, and the log records field types rather than values. The policy in the corpus says PII never leaves the platform, so a prompt instruction would not be enough; a regex is a guarantee you can explain.</p>
-  <p class="why">Compliance questions are answered with mechanisms, not intentions.</p>
+  <p class="q">How do you design agent memory?</p>
+  <p class="a">Separate the three kinds: the working state of this run, durable facts about the user or client, and the conversation history. Durable facts are short and literal, so exact search beats a vector store for them.</p>
 </div>
 
 <div class="qa">
-  <p class="q">What would you do differently with more time?</p>
-  <p class="a"><strong>Three things: a bigger labelled set with held-out questions, a real cross-encoder over fifty candidates instead of eight, and query rewriting for follow-up questions.</strong> All three are measured improvements to retrieval, which is the ceiling on answer quality. I would also add per-run cost and latency logging before adding any feature.</p>
-  <p class="why">Self-assessment with priorities is the senior signal.</p>
+  <p class="q">Multi-agent, or one agent with more tools?</p>
+  <p class="a">One agent until the tool list or the context becomes the problem. Multi-agent buys parallelism and separation, and costs you a coordination protocol and a much harder trace.</p>
+</div>
+
+<h2 id="frameworks">LangChain and LangGraph</h2>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> What is each actually for?</p>
+  <p class="a">LangChain is a set of adapters: models, prompts, tools, retrievers behind one interface. LangGraph is a runtime for a state machine with durable state, so a run can pause, resume and branch.</p>
+  <p class="why">Follow-up: "Which do you actually use?" LangChain for tool schemas and the model adapter, LangGraph for the agent loop - and plain Python for retrieval, because the ranking is the product.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> When would you drop the framework?</p>
+  <p class="a">When the abstraction costs more than it saves: a three-stage chain with a citation check in the middle is ten lines of Python and one fewer dependency to debug. I keep the seams - a protocol per component - so dropping it is a swap, not a rewrite.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How do state and checkpointing work?</p>
+  <p class="a">The graph passes a typed state object between nodes, and a checkpointer writes it after every node under a thread id. That is what makes resume-after-crash and human-in-the-loop the same feature.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How does an interrupt work?</p>
+  <p class="a">A node raises an interrupt, the run stops with the state saved, and the caller resumes the same thread with the human's decision. Nothing is re-executed before the pause, which is why side effects must sit after it.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How would you debug a bad run?</p>
+  <p class="a">Read the trace node by node: the state going in, the decision, the tool result. The bug is almost always an observation the model misread or a state field that was never written.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How does streaming fit?</p>
+  <p class="a">Stream tokens for the answer and events for the steps; they are different consumers. A UI that streams tokens but not step events shows a spinner for the slow part, which is exactly the part the user is worried about.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Subgraphs and parallelism - when?</p>
+  <p class="a">When a sub-task is genuinely reusable or genuinely independent. Fan out for independent lookups and join once; do not fan out for things that share state, because the merge is where these systems break.</p>
+</div>
+
+<div class="qa">
+  <p class="q">What is the framework's real cost?</p>
+  <p class="a">A stack trace you did not write, and version churn. Both are acceptable when you are using the features that are hard to build - checkpointing, interrupts - and not when you are using it as a wrapper around a string.</p>
+</div>
+
+<h2 id="backend">Backend and scale</h2>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> Queue or cron?</p>
+  <p class="a">A queue when items are independent and you want concurrency, retries and backpressure; cron when the job is "once a day, do everything". Ten thousand items is a queue: you want per-item retry, not a rerun of the batch.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> What makes a good idempotency key?</p>
+  <p class="a">The identity of the work, not of the attempt: run id plus item id plus a hash of the inputs. If the brief changes, the hash changes and it is new work; if the worker restarts, the key is the same and the item is skipped.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How do retries and backoff work?</p>
+  <p class="a">Retry only what is retryable - timeouts, 429s, 5xx - with exponential backoff and jitter, and a cap. A retry that hammers a rate limit turns one slow item into a stalled batch.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> Exactly-once is a lie. What do you do?</p>
+  <p class="a">At-least-once delivery plus idempotent effects, which gives you the same outcome. The work is making every side effect replay-safe, not making the queue perfect.</p>
+  <p class="why">Follow-up: "Where does that break?" When the side effect is outside your control - an email already sent, a payment captured - so you key on the provider's request id and check before repeating.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How does resume after a crash work?</p>
+  <p class="a">Every completed stage appends to a ledger, and a restart replays the ledger and skips what is already paid for. In the pipeline the ledger is a JSONL per item: attempt, stage, cost, verdict.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Per-item budgets - how, and why?</p>
+  <p class="a">A ledger per item with a ceiling, charged before each stage, and a refusal that escalates that item instead of the batch. It is the only way a bug in one item cannot spend the whole run's money.</p>
+</div>
+
+<div class="qa">
+  <p class="q">What do you instrument?</p>
+  <p class="a">Per item: duration, attempts, cost, escalation reason. Per batch: first-pass rate, spend against the ceiling, queue depth. The escalation reasons ranked are the most useful line in the whole report.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Dead letter queues - what goes in them?</p>
+  <p class="a">Items that failed for a reason retrying will not fix: a page too thin to fill the slot, a language with no presenter. They leave the queue with their reason attached so a human can act on them, and they do not block the batch.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How would you test 10,000 items without spending 10,000 renders?</p>
+  <p class="a">Separate the cheap stages from the expensive one: run the whole batch with a stub renderer, and test the renderer against ten items. The pipeline logic is exercised at full scale, and the money is spent on a sample.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How do you set concurrency?</p>
+  <p class="a">By the slowest shared resource, not by CPU: provider rate limits for model calls, GPU slots for renders. Start at four workers, watch queue depth and error rate, and raise until the first rate limit appears.</p>
+</div>
+
+<h2 id="python">Python</h2>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> What is wrong with a mutable default argument?</p>
+  <p class="a"><code>def add(item, bucket=[])</code> creates the list once, when the function is defined, and every call shares it. The default is evaluated at def time and stored on the function object, so it is shared mutable state - use <code>None</code> and build the list inside.</p>
+  <p class="why">Follow-up: "Is it ever fine?" For immutables, yes - <code>None</code>, numbers, strings, tuples. The bug is mutation, not the default.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> Late binding in closures?</p>
+  <p class="a">A lambda in a loop captures the variable, not its value, so every lambda sees the last one. Bind it with a default argument (<code>lambda i=i:</code>) or with <code>functools.partial</code>.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> Generators versus lists?</p>
+  <p class="a">A generator is lazy and single-use; a list is materialised and repeatable. For a 10,000-item batch you want a generator feeding the workers, not a list of 10,000 results in memory.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> The GIL - when does it matter?</p>
+  <p class="a">Threads are fine for IO and wrong for CPU: the GIL serialises bytecode, so a CPU-bound batch wants processes. My batch runner uses a thread pool because the work is network and disk; a render farm would use processes or another language.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> What is a context manager for?</p>
+  <p class="a">Deterministic cleanup: files, locks, connections, and in this repo the render workspace. <code>__enter__</code>/<code>__exit__</code> or <code>contextlib.contextmanager</code>, and the reason <code>with</code> is not just style is that it runs on the exception path too.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Decorators - what are they actually doing?</p>
+  <p class="a">A function that takes a function and returns a replacement, applied at def time. <code>functools.wraps</code> keeps the name and docstring, which matters because tools and routes are discovered by name.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Dataclasses or pydantic?</p>
+  <p class="a">Dataclasses for internal data you construct yourself; pydantic when the data comes from outside and must be validated - API payloads, model output, config. Validation at the boundary, plain objects inside.</p>
+</div>
+
+<div class="qa">
+  <p class="q">Async pitfalls?</p>
+  <p class="a">Blocking calls inside a coroutine stall the whole loop, and unbounded <code>gather</code> is a rate-limit incident. Use <code>asyncio.to_thread</code> for blocking libraries and a semaphore for concurrency.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How would you profile a slow function?</p>
+  <p class="a">Measure before you guess: <code>cProfile</code> or <code>timeit</code> for CPU, and timing around the call for IO. In this repo the slow part was never Python, it was the model call and the render - which the per-stage timings in the ledger showed immediately.</p>
+</div>
+
+<h2 id="product">Their product</h2>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How would you do personalised video at scale?</p>
+  <p class="a">One brief per product, a fixed stage pipeline per item, a queue with idempotent workers, a cost ceiling per item and a QC gate with a bounded repair loop. The unit of work is the brief, because that is what makes the run countable, resumable and priceable.</p>
+  <p class="why">Follow-up: "What is the bottleneck?" The render farm, then human review. Both are why the first-pass rate matters more than prompt tuning.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> How do you do QC on generated video?</p>
+  <p class="a">Check what is checkable in code - duration, claim provenance, banned phrases, subtitle length and timing, shot count, presenter fit, disclosure - and make every issue name its repair. What is left is taste, and taste goes to a sampled human review with an overturn rate tracked.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> What would you measure?</p>
+  <p class="a">First-pass rate, attempts per item, cost per shipped video, escalation reasons ranked, and human overturn rate. Those four tell you whether to fix the writer, the render, the budget or the checker.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> What if a client's pages are too thin?</p>
+  <p class="a">Escalate the item with the reason instead of padding it: a repair loop cannot invent source material, and filler that passes the duration check fails the reason the check exists. Then tell the client which pages need real copy.</p>
+</div>
+
+<div class="qa">
+  <p class="q"><span class="pill">likely</span> What would you do in your first month?</p>
+  <p class="a">Read the pipeline and instrument it before changing it: per-item cost, attempts, escalation reasons. Then pick the one number that is worst and fix that, because a new engineer's first win should be measured, not announced.</p>
+</div>
+
+<div class="qa">
+  <p class="q">How would you cut the cost per video in half?</p>
+  <p class="a">Reuse presenter days across more items, raise the first-pass rate so you render less, and render a master and cut variants. The model is not the lever - in my numbers it is 0.003% of the cost.</p>
+</div>
+
+<div class="qa">
+  <p class="q">What about synthetic presenters and disclosure?</p>
+  <p class="a">It is a policy question before it is a technical one: the pipeline appends a disclosure line whenever the voice or likeness is synthesised, and that check is a blocker, not a warning. Consent and licensing for a real presenter's likeness is a contract question I would want answered before shipping.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">If you only have an hour</p>
+  <p>Read the five marked questions in each section, out loud. Then read <a href="room.html">what to say in the room</a> once. The bank is for depth; that page is for the first ten minutes.</p>
 </div>
 
 <footer>
