@@ -6,6 +6,74 @@
 <title>Design a notification system</title>
 <link rel="stylesheet" href="assets/style.css?v=540f07d4">
 <script src="assets/app.js?v=e0298764" defer></script>
+<style>
+figure.diagram svg.nf.dg { max-width: 28rem; min-width: 0; }
+.nf text { font-family: inherit; }
+.nf .nf-t { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.nf .nf-s { font-size: 10.5px; fill: var(--muted); }
+.nf .nf-n { font-size: 11px; font-weight: 700; fill: #fff; text-anchor: middle; }
+.nf .nf-fl { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; fill: #8a4b12; }
+.nf .nf-e { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+.nf .nf-box { stroke-width: 1.5; }
+.nf .nf-badge { stroke: #fff; stroke-width: 1.5; }
+.nf .nf-rim { stroke-width: 1.2; }
+.nf .nf-fbar { fill: none; stroke: #8a4b12; stroke-width: 5; stroke-linecap: round; }
+.nf .nf-edge { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
+.nf .nf-head { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; }
+.nf .nf-fe, .nf .nf-fh { stroke: #b3423a; }
+.nf .nf-fe { stroke-dasharray: 5 4; }
+.nf .nf-dot { fill: var(--accent); opacity: 0; }
+.nf .nf-fdot { fill: #b3423a; }
+.js .nf .nf-node, .js .nf .nf-fail { opacity: .32; }
+@media (prefers-reduced-motion: reduce) {
+  .js .nf .nf-node, .js .nf .nf-fail { opacity: 1 !important; animation: none !important; }
+  .js .nf .nf-dot { display: none; }
+}
+@media print {
+  .js .nf .nf-node, .js .nf .nf-fail { opacity: 1 !important; animation: none !important; }
+  .js .nf .nf-dot { display: none; }
+}
+/* Long lines wrap under their own indentation rather than snapping back to
+   column zero, which is what makes a Python block readable on a phone. */
+figure.code pre .cl { display: block; padding-left: var(--i, 0); }
+@media (max-width: 700px) {
+  figure.code pre { white-space: pre-wrap; overflow-wrap: break-word; }
+}
+.js .nf .nf-d1 { offset-path: path("M98,62 L98,91"); animation: nfd1 9.6s linear infinite; }
+.js .nf .nf-d2 { offset-path: path("M98,144 L98,173"); animation: nfd2 9.6s linear infinite; }
+.js .nf .nf-d3 { offset-path: path("M98,226 L98,255"); animation: nfd3 9.6s linear infinite; }
+.js .nf .nf-d4 { offset-path: path("M98,323 L98,352"); animation: nfd4 9.6s linear infinite; }
+.js .nf .nf-d5 { offset-path: path("M98,405 L98,434"); animation: nfd5 9.6s linear infinite; }
+.js .nf .nf-d6 { offset-path: path("M98,487 L98,516"); animation: nfd6 9.6s linear infinite; }
+.js .nf .nf-fd1 { offset-path: path("M196,200 L207,200 L207,250 L208,250"); animation: nffd1 9.6s linear infinite; }
+.js .nf .nf-fd2 { offset-path: path("M196,543 L207,543 L207,592 L208,592"); animation: nffd2 9.6s linear infinite; }
+@keyframes nfl1 { 0%,100% { opacity:1 } }
+.js .nf .nf-l1 { animation: nfl1 9.6s linear infinite; }
+@keyframes nfl2 { 0%,10.02% { opacity:.32 } 10.42%,100% { opacity:1 } }
+.js .nf .nf-l2 { animation: nfl2 9.6s linear infinite; }
+@keyframes nfl3 { 0%,20.43% { opacity:.32 } 20.83%,100% { opacity:1 } }
+.js .nf .nf-l3 { animation: nfl3 9.6s linear infinite; }
+@keyframes nfl4 { 0%,30.85% { opacity:.32 } 31.25%,100% { opacity:1 } }
+.js .nf .nf-l4 { animation: nfl4 9.6s linear infinite; }
+@keyframes nfl5 { 0%,41.27% { opacity:.32 } 41.67%,100% { opacity:1 } }
+.js .nf .nf-l5 { animation: nfl5 9.6s linear infinite; }
+@keyframes nfl6 { 0%,51.68% { opacity:.32 } 52.08%,100% { opacity:1 } }
+.js .nf .nf-l6 { animation: nfl6 9.6s linear infinite; }
+@keyframes nfl7 { 0%,62.10% { opacity:.32 } 62.50%,100% { opacity:1 } }
+.js .nf .nf-l7 { animation: nfl7 9.6s linear infinite; }
+@keyframes nfd1 { 0%,1.56% { offset-distance:0%; opacity:0 } 2.16% { opacity:1 } 9.90% { offset-distance:100%; opacity:1 } 10.50%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nfd2 { 0%,11.98% { offset-distance:0%; opacity:0 } 12.58% { opacity:1 } 20.31% { offset-distance:100%; opacity:1 } 20.91%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nfd3 { 0%,22.40% { offset-distance:0%; opacity:0 } 23.00% { opacity:1 } 30.73% { offset-distance:100%; opacity:1 } 31.33%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nfd4 { 0%,32.81% { offset-distance:0%; opacity:0 } 33.41% { opacity:1 } 41.15% { offset-distance:100%; opacity:1 } 41.75%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nfd5 { 0%,43.23% { offset-distance:0%; opacity:0 } 43.83% { opacity:1 } 51.56% { offset-distance:100%; opacity:1 } 52.16%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nfd6 { 0%,53.65% { offset-distance:0%; opacity:0 } 54.25% { opacity:1 } 61.98% { offset-distance:100%; opacity:1 } 62.58%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nffd1 { 0%,25.52% { offset-distance:0%; opacity:0 } 26.12% { opacity:1 } 33.85% { offset-distance:100%; opacity:1 } 34.45%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nff1 { 0%,25.52% { opacity:.3 } 33.85% { opacity:1 } 52.60%,100% { opacity:.3 } }
+.js .nf .f-j1 { animation: nff1 9.6s linear infinite; }
+@keyframes nffd2 { 0%,67.19% { offset-distance:0%; opacity:0 } 67.79% { opacity:1 } 75.52% { offset-distance:100%; opacity:1 } 76.12%,100% { offset-distance:100%; opacity:0 } }
+@keyframes nff2 { 0%,67.19% { opacity:.3 } 75.52% { opacity:1 } 94.27%,100% { opacity:.3 } }
+.js .nf .f-j2 { animation: nff2 9.6s linear infinite; }
+</style>
 </head>
 <body>
 <div id="progress" aria-hidden="true"></div>
