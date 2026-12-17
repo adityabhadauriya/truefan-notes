@@ -66,6 +66,41 @@
     window.setTimeout(function () { light(false); }, 2500);
   });
 
+
+  /* The architecture figure: count the ledger up while the token walks. CSS
+     does the movement; this only changes a number, and if it fails the figure
+     still reads. */
+  var ledger = document.getElementById("arch-ledger");
+  if (ledger && !reduce) {
+    var totalCost = 628.75;
+    var started = Date.now();
+    window.setInterval(function () {
+      var phase = ((Date.now() - started) % 7200) / 7200;
+      var shown = phase < 0.08 ? 0 : totalCost * Math.min(1, (phase - 0.08) / 0.7);
+      ledger.textContent = "ledger so far: INR " + shown.toFixed(2);
+    }, 160);
+  }
+
+  /* Decision rows arrive in order, once, as they are read. */
+  var rows = [].slice.call(document.querySelectorAll(".decisions tr"));
+  if (rows.length && hasIO && !reduce) {
+    var seenRows = false;
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        seenRows = true;
+        var row = e.target;
+        var i = rows.indexOf(row);
+        window.setTimeout(function () { row.classList.add("in"); }, Math.min(i, 12) * 70);
+        rio.unobserve(row);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.1 });
+    rows.forEach(function (r) { rio.observe(r); });
+    window.setTimeout(function () {
+      if (!seenRows) rows.forEach(function (r) { r.classList.add("in"); });
+    }, 2500);
+  }
+
   /* No typing effect on the 60-second cards. It was tried, it did not read
      well, and a card you have to wait for is a card you skip. */
 

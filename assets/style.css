@@ -185,8 +185,36 @@ footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem;
 .small { color: var(--muted); font-size: .9rem; }
 .sources li { margin: .3rem 0; }
 
+
+/* The architecture figure animates as an explanation: a token walks down the
+   lanes, boxes light as the request reaches them, the repair arc fires after
+   QC, and the ledger counts up. All CSS except the ledger number, and all of
+   it off under prefers-reduced-motion or when printing. With scripts off the
+   figure is complete and still. */
+@keyframes archLane { 0%, 8% { opacity: .55 } 16%, 74% { opacity: 1 } 100% { opacity: .55 } }
+@keyframes archBox { 0%, 8% { stroke-width: 1.4 } 14%, 38% { stroke-width: 2.6 } 60%, 100% { stroke-width: 1.4 } }
+@keyframes archToken { 0% { opacity: 0; transform: translateY(0) } 8% { opacity: 1 } 72% { opacity: 1; transform: translateY(24px) } 100% { opacity: 0; transform: translateY(24px) } }
+@keyframes archRepair { 0%, 56% { opacity: 0 } 62%, 80% { opacity: 1 } 88%, 100% { opacity: 0 } }
+.arch-lane { animation: archLane 7.2s ease-in-out infinite; }
+.arch-box { animation: archBox 7.2s ease-in-out infinite; }
+.arch-token { fill: var(--accent); animation: archToken 7.2s linear infinite; }
+.arch-repair { animation: archRepair 7.2s ease-in-out infinite; }
+.arch-ledger { fill: var(--accent); }
+
+/* Decision rows arrive in order as you read down them. */
+.js .decisions tr { opacity: 0; transform: translateY(5px); transition: opacity .3s ease, transform .3s ease; }
+.js .decisions tr.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-lane, .arch-box, .arch-token, .arch-repair { animation: none !important; }
+  .arch-token { opacity: 0; }
+  .js .decisions tr { opacity: 1; transform: none; transition: none; }
+}
+
 @media print {
   header.top { position: static; }
+  .arch-token { display: none; }
+  .js .decisions tr { opacity: 1 !important; transform: none !important; }
   /* The architecture diagram is tall by nature: scale it to one printed page
      rather than letting it split across two. */
   .diagram-arch { break-inside: avoid; page-break-inside: avoid; }
