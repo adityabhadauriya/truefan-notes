@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1092 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1049 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,7 +36,7 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 5 &middot; System design &middot; Lesson 13 of 83 &middot; 22 min</p><p class="cando"><strong>You should be able to</strong> run a design answer in the order an interviewer expects.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 5 &middot; System design &middot; Lesson 13 of 83 &middot; 8 min</p><p class="cando"><strong>You should be able to</strong> run a design answer in the order an interviewer expects.</p></div>
 <h1>System design for an applied AI panel</h1>
 <p class="lede">An SDE-2 design question is not "draw the architecture". It is "show me you know which constraint bites first". Here is the shape I use, then six designs worked through it.</p>
 
@@ -59,16 +59,16 @@
 </ol>
 
 <h2>1. A policy assistant for creators and brand managers</h2>
-<p><strong>Requirements.</strong> Answer questions over a handbook that changes weekly; every answer must cite the paragraph; refuse when the handbook does not answer; no PII in prompts; works for a 40-person team at a few thousand questions a month.</p>
-<p><strong>Design.</strong> Offline: markdown corpus, heading-aware chunks with section paths and offsets, embeddings, exact vector store plus BM25, rebuilt on every corpus change. Online: embed the question, retrieve 8 from each retriever, fuse with RRF, rerank to 4, pack to a token budget, ask the model, verify each claim against its cited chunk, return the answer with citations and an unsupported list.</p>
-<p><strong>Tradeoffs.</strong> Exact search instead of ANN (no recall loss at this size; swap the interface at 10<sup>5</sup> chunks). An extractive fallback so the system runs with no key. Full rebuild rather than incremental indexing, because 74 chunks take 40 ms and incremental indexing is a bug farm.</p>
+<p><strong>Requirements.</strong> Answer questions over a handbook that changes weekly. Every answer must cite the paragraph, and the system must refuse when the handbook does not answer. No PII in prompts. It has to work for a 40-person team at a few thousand questions a month.</p>
+<p><strong>Design.</strong> Offline: markdown corpus, heading-aware chunks with section paths and offsets, embeddings, exact vector store plus BM25, rebuilt on every corpus change. Online, in order: embed the question, retrieve 8 from each retriever, fuse with RRF, rerank to 4. Then pack to a token budget, ask the model, verify each claim against its cited chunk, and return the answer with citations and an unsupported list.</p>
+<p><strong>Tradeoffs.</strong> Exact search instead of ANN (no recall loss at this size; swap the interface at 10<sup>5</sup> chunks). An extractive fallback so the system runs with no key.</p> <p> Full rebuild rather than incremental indexing, because 74 chunks take 40 ms and incremental indexing is a bug farm.</p>
 <p><strong>Numbers.</strong> recall@1 0.926, MRR 0.951, 4 chunks and about 700 tokens of context per answer.</p>
-<p><strong>Failure first.</strong> Stale index after a policy edit, so every answer carries a corpus version and the build is a CI step. Wrong-chunk citations, so claims are verified. Over-refusal, so abstention is scored rather than silent.</p>
+<p><strong>Failure first.</strong> Stale index after a policy edit, so every answer carries a corpus version and the build is a CI step. Wrong-chunk citations, so claims are verified.</p> <p> Over-refusal, so abstention is scored rather than silent.</p>
 <p><strong>Measure.</strong> Unsupported-claim rate, abstention rate per corpus version, recall@1 on the labelled set, and thumbs-down rate tagged by whether retrieval or generation was at fault.</p>
 
 <h2>2. Moderation triage at 3x peak load</h2>
 <p><strong>Requirements.</strong> Every asset reviewed within 4 business hours; high risk within 60 minutes; a model may suggest but never decide; 3x volume for two weeks before a festival.</p>
-<p><strong>Design.</strong> A queue with two lanes. A cheap deterministic screen (keyword and category rules) assigns risk and routes: mostly-clear to a fast lane, anything flagged to the senior lane. A classifier scores the asset, the model writes a summary and the matched policy clause for the reviewer, and the human decides. Model output is attached to the review, never to the asset.</p>
+<p><strong>Design.</strong> A queue with two lanes. A cheap deterministic screen (keyword and category rules) assigns risk and routes: mostly-clear to a fast lane, anything flagged to the senior lane.</p> <p> A classifier scores the asset, the model writes a summary and the matched policy clause for the reviewer, and the human decides. Model output is attached to the review, never to the asset.</p>
 <p><strong>Tradeoffs.</strong> Rules first because they are auditable and instant; the classifier is an addition, not a replacement. A model-written summary saves reviewer time but must never become the decision, because the policy says so and because you cannot appeal a classifier.</p>
 <p><strong>Numbers.</strong> 3x volume for 14 days, so temporary reviewers are scheduled and the fast lane absorbs the bulk; the senior lane is capacity-bound, which makes the routing threshold the tuning knob.</p>
 <p><strong>Failure first.</strong> A missed SEV1 is the only failure that matters, so high-risk router recall is the gate and the fast lane is allowed to be noisy. Model drift, so the classifier is re-evaluated on a labelled set per model change.</p>
@@ -76,14 +76,14 @@
 
 <h2>3. A brief generator with brand and policy constraints</h2>
 <p><strong>Requirements.</strong> Turn a brand request into a brief a creator can act on: deliverables, deadlines, do's and don'ts, usage rights, exclusivity, price. Must respect the rate card and the policy, and must not invent terms.</p>
-<p><strong>Design.</strong> A tool-using agent, not a long prompt. Retrieval supplies the template and the relevant policy; a deterministic pricing tool computes the quote from the rate card in integer rupees; a policy screen flags restricted categories; the model drafts prose around those facts; a human approves before it reaches the creator.</p>
-<p><strong>Tradeoffs.</strong> The model never computes money. The template is retrieved rather than hard-coded, so the handbook stays the source of truth. Approval is an interrupt, not a checklist someone forgets.</p>
+<p><strong>Design.</strong> A tool-using agent, not a long prompt. Retrieval supplies the template and the relevant policy. A deterministic pricing tool computes the quote from the rate card in integer rupees.</p> <p> A policy screen flags restricted categories, the model drafts prose around those facts, and a human approves before it reaches the creator.</p>
+<p><strong>Tradeoffs.</strong> The model never computes money. The template is retrieved rather than hard-coded, so the handbook stays the source of truth.</p> <p> Approval is an interrupt, not a checklist someone forgets.</p>
 <p><strong>Failure first.</strong> Invented terms (a made-up exclusivity window) are the damaging failure, so numbers come from tools and the draft names its own open fields. Rate-card drift, so a test parses the policy document and fails when code and document disagree.</p>
 <p><strong>Measure.</strong> Share of drafts sent with no edits, edit distance on price fields (should be zero), time from request to approved brief.</p>
 
 <h2>4. An evaluation pipeline that gates changes</h2>
 <p><strong>Requirements.</strong> Any change to the prompt, model, chunker or index should be blocked if it makes answers worse, and cheap enough to run on every pull request.</p>
-<p><strong>Design.</strong> A labelled set with gold documents and expected facts; deterministic metrics (recall@1, MRR, nDCG, fact recall, citation support, abstention); a config sweep so a change is compared against the current default, not against nothing; the report committed as an artifact so the diff is reviewable.</p>
+<p><strong>Design.</strong> A labelled set with gold documents and expected facts. Deterministic metrics: recall@1, MRR, nDCG, fact recall, citation support, abstention.</p> <p> A config sweep, so a change is compared against the current default and not against nothing. The report is committed as an artifact so the diff is reviewable.</p>
 <p><strong>Tradeoffs.</strong> Deterministic checks rather than an LLM judge for the gate, because a judge that changes its mind makes the gate untrustworthy; the judge stays as a second opinion for paraphrase faithfulness. Thirty questions is a smoke test, and saying so beats pretending it is a benchmark.</p>
 <p><strong>Failure first.</strong> A metric that can be gamed, so per-question rows are printed and a human reads the misses. Overfitting to the set, so questions are held out and rotated.</p>
 <p><strong>Measure.</strong> The gate itself: how many changes it caught, and how often a human overrode it.</p>
@@ -92,12 +92,12 @@
 <p><strong>Requirements.</strong> A budget per request and a p95 latency target. Most teams discover this after launch; do it first.</p>
 <p><strong>Design.</strong> Count tokens at each stage and cap them: retrieval returns 8, context is 4 chunks inside 1,800 tokens, the answer is capped, the agent is capped at 6 steps. Cache embeddings per chunk hash; cache answers per (question, index version); stream the answer so perceived latency is the first token.</p>
 <p><strong>Tradeoffs.</strong> Fewer, better chunks beat more, worse ones on both axes: cost and accuracy move together, which is rare. A local model removes marginal cost and adds latency and quality risk; a hosted small model is usually the right default for a 40-person internal tool.</p>
-<p><strong>Failure first.</strong> The agent loop is where cost runs away, which is why the cap is in the router. Silent retries double the bill; retries are counted and capped.</p>
+<p><strong>Failure first.</strong> The agent loop is where cost runs away, which is why the cap is in the router. Silent retries double the bill. Retries are counted and capped.</p>
 <p><strong>Measure.</strong> Cost per answered question, p50/p95 latency, share of requests that hit the step cap.</p>
 
 <h2>6. Multi-tenant isolation and PII</h2>
 <p><strong>Requirements.</strong> Several brands, creators' PII in payout records, a policy that says PAN and bank details never leave the platform, and an audit trail.</p>
-<p><strong>Design.</strong> Redact at the boundary: PII patterns are stripped before any model call, and the redaction is logged with field types, not values. Tenant id is a mandatory filter on every retrieval call, not a convention. Prompts and answers are stored with a run id so an answer can be reconstructed; the stored prompt holds the redacted text.</p>
+<p><strong>Design.</strong> Redact at the boundary. PII patterns are stripped before any model call, and the redaction is logged with field types, not values. Tenant id is a mandatory filter on every retrieval call, not a convention.</p> <p> Prompts and answers are stored with a run id so an answer can be reconstructed; the stored prompt holds the redacted text.</p>
 <p><strong>Tradeoffs.</strong> Regex redaction will miss things a model would catch and will never leak in a way you cannot explain. Defence in depth: redact, keep the provider under a data-processing agreement, log access.</p>
 <p><strong>Failure first.</strong> A tenant filter that defaults to "all" is the classic multi-tenant bug; make the parameter required and make the default raise.</p>
 <p><strong>Measure.</strong> Redaction hit rate on a sample, zero PII findings in outbound prompts, access-review completeness per quarter.</p>
@@ -111,6 +111,10 @@
   <li>Say what you would measure before you say what you would build.</li>
 </ol>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="13" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="cost.html"><span>Previous</span>12. Cost and budget</a><a class="next" href="framework.html"><span>Next</span>14. The design framework</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1092 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1049 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,7 +36,7 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 5 &middot; System design &middot; Lesson 15 of 83 &middot; 18 min</p><p class="cando"><strong>You should be able to</strong> answer any either-or with what it buys, what it costs, and the measurement.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 5 &middot; System design &middot; Lesson 15 of 83 &middot; 10 min</p><p class="cando"><strong>You should be able to</strong> answer any either-or with what it buys, what it costs, and the measurement.</p></div>
 <h1>Why this over that</h1>
 <p class="lede">Every design question in the room is a trade-off wearing a costume. For each pair: the honest case for each side, the signal that should make you switch, and the line to say out loud. If you can do this for six of these without pausing, the design round is yours.</p>
 
@@ -55,7 +55,8 @@
 <div class="pair">
   <h3>Dense vs BM25 vs hybrid</h3>
   <p><strong>Dense</strong> finds paraphrases and synonyms. <strong>BM25</strong> finds exact tokens: SKUs, policy numbers, names, error codes. <strong>Hybrid</strong> costs one more index and one more query, and removes the class of miss where the words match but the meaning does not, or the reverse.</p>
-  <p class="switch">Switch signal: look at your misses. Misses that share no words with the query want dense. Misses on identifiers and rare words want BM25. Both kinds in the same set means hybrid.</p>
+  <p class="switch">Switch signal: look at your misses. Misses that share no words with the query want dense.</p>
+<p>Misses on identifiers and rare words want BM25. Both kinds in the same set means hybrid.</p>
   <p class="say">"I run both and fuse with reciprocal rank fusion, because my misses were of both kinds and one retriever cannot cover the other's blind spot."</p>
 </div>
 
@@ -173,9 +174,14 @@
 
 <div class="sixty">
   <p class="eyebrow">How to use this page</p>
-  <p>Do not memorise the pairs. Memorise the shape: <strong>what each side buys, what it costs, and the measurement that decides.</strong> Any pair they invent, you can answer in that shape. Then name one number from your own work that settles it.</p>
+  <p>Do not memorise the pairs. Memorise the shape: <strong>what each side buys, what it costs, and the measurement that decides.</strong> Any pair they invent, you can answer in that shape.</p>
+<p>Then name one number from your own work that settles it.</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="15" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="framework.html"><span>Previous</span>14. The design framework</a><a class="next" href="d-ratelimit.html"><span>Next</span>16. Design a rate limiter</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

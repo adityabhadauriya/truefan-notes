@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1092 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1049 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,13 +36,14 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 8 &middot; Low-level design &middot; Lesson 50 of 83 &middot; 13 min</p><p class="cando"><strong>You should be able to</strong> draw the car's state machine, put the scheduler behind an interface, and explain why nearest-first looks right and loses under load.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 8 &middot; Low-level design &middot; Lesson 50 of 83 &middot; 9 min</p><p class="cando"><strong>You should be able to</strong> draw the car's state machine, put the scheduler behind an interface, and explain why nearest-first looks right and loses under load.</p></div>
 <h1>Design an elevator system</h1>
-<p class="lede">This question is a state machine wearing a scheduling problem as a coat. The car has five states and a few guards, the calls are a queue with two directions, and the interesting answer is why the obvious scheduler, take the nearest call, produces worse waits than a dull one that keeps going the same way.</p>
+<p class="lede">This question is a state machine wearing a scheduling problem as a coat. The car has five states and a few guards, and the calls are a queue with two directions. The interesting answer is why the obvious scheduler, take the nearest call, produces worse waits than a dull one that keeps going the same way.</p>
 
 <div class="plain">
   <p class="eyebrow">In plain words</p>
-  <p>Someone presses a button in the lobby, someone presses a button inside a car, and a car has to visit floors in an order that keeps people from waiting forever. The car can only do a few things: sit, move up, move down, hold its doors open. It must never do two of those at once.</p>
+  <p>Someone presses a button in the lobby, and someone presses a button inside a car. A car then has to visit floors in an order that keeps people from waiting forever.</p>
+<p>The car can only do a few things: sit, move up, move down, hold its doors open. It must never do two of those at once.</p>
   <p>So there are two separate objects. The car owns its own state and refuses illegal moves. The scheduler only decides which call a car should take next, and it is allowed to be wrong sometimes, because the car re-checks everything before it moves.</p>
 </div>
 
@@ -52,11 +53,11 @@
 <ol>
   <li><strong>Say the behaviours.</strong> A hall call registers a floor and a direction. A car call registers a destination inside a car. A car arrives, opens, waits, closes, and moves on. A car passes a floor whose call it cannot serve because it is full, and the call stays queued.</li>
   <li><strong>Name the entities.</strong> <code>Elevator</code> (the car), <code>Request</code> (floor, direction, source, timestamp), <code>Scheduler</code>, <code>DoorController</code>, <code>SafetyInterlock</code>. The car is the only thing with mutable state that matters; everything else is either a message or a policy.</li>
-  <li><strong>Write the state machine before the classes.</strong> <code>IDLE</code>, <code>MOVING_UP</code>, <code>MOVING_DOWN</code>, <code>DOOR_OPEN</code>, <code>FAULT</code>. Guards, said as sentences: doors open only when velocity is zero and the car is level with a floor; a direction change requires passing through <code>DOOR_OPEN</code> or <code>IDLE</code>; <code>FAULT</code> is reachable from any state and leaves only through a technician reset. Every illegal transition is a refused call, not an exception thrown at the passenger.</li>
-  <li><strong>Scheduling as an interface.</strong> <code>Scheduler.next(cars, requests) -&gt; Assignment</code>. The implementations worth naming: nearest-first (what a first draft does), SCAN or LOOK (sweep up, then sweep down), and a cost-based dispatcher that scores each car by estimated arrival time and load. The interface is the point: the car does not know which policy is running, so the policy can be replaced without touching the safety code.</li>
+  <li><strong>Write the state machine before the classes.</strong> <code>IDLE</code>, <code>MOVING_UP</code>, <code>MOVING_DOWN</code>, <code>DOOR_OPEN</code>, <code>FAULT</code>. Guards, said as sentences. Doors open only when velocity is zero and the car is level with a floor. A direction change requires passing through <code>DOOR_OPEN</code> or <code>IDLE</code>. <code>FAULT</code> is reachable from any state and leaves only through a technician reset. Every illegal transition is a refused call, not an exception thrown at the passenger.</li>
+  <li><strong>Scheduling as an interface.</strong> <code>Scheduler.next(cars, requests) -&gt; Assignment</code>. The implementations worth naming: nearest-first (what a first draft does), SCAN or LOOK (sweep up, then sweep down), and a cost-based dispatcher. That last one scores each car by estimated arrival time and load. The interface is the point: the car does not know which policy is running, so the policy can be replaced without touching the safety code.</li>
   <li><strong>The request queue.</strong> Per car, two ordered sets: stops going up and stops going down, because a stop is served in the direction of travel. Hall calls live in a shared queue with a direction, and are removed when a car opens its doors at that floor, not when a car is assigned. Assignment is a hint; the doors are the proof. A call a full car passes stays in the queue and gets a higher age.</li>
-  <li><strong>Move with a monotone sweep.</strong> A car keeps its direction while it has stops ahead in that direction, then turns once at the last one. That single rule gives bounded wait, gives passengers a predictable ride, and makes the capacity arithmetic possible: round-trip time divided by the number of cars is the wait you can promise.</li>
-  <li><strong>One owner per car.</strong> Each car is an actor or a thread with a lock over its own state; the scheduler reads a snapshot and writes assignments through the car's mailbox. Two schedulers running at once produce two assignments, and the car's guard is what makes that harmless: it accepts the first and refuses the second because it is no longer idle in that direction.</li>
+  <li><strong>Move with a monotone sweep.</strong> A car keeps its direction while it has stops ahead in that direction, then turns once at the last one. That single rule gives bounded wait and a predictable ride. It also makes the capacity arithmetic possible: round-trip time divided by the number of cars is the wait you can promise.</li>
+  <li><strong>One owner per car.</strong> Each car is an actor or a thread with a lock over its own state; the scheduler reads a snapshot and writes assignments through the car's mailbox. Two schedulers running at once produce two assignments, and the car's guard is what makes that harmless. It accepts the first and refuses the second because it is no longer idle in that direction.</li>
 </ol>
 
 <h2>Why nearest-first is wrong under load</h2>
@@ -66,7 +67,8 @@
   <li><strong>It starves the far end.</strong> Calls cluster where people are, so a nearest-first car keeps serving the cluster. A lobby call at rush hour can wait indefinitely while the car does one-floor hops on a busy floor. There is no bound you can state, and a bound you cannot state is a bound you cannot test.</li>
   <li><strong>It herds the fleet.</strong> With four cars and one busy zone, nearest-first sends all four to the same zone, because each one is individually nearest. The other zone then has no car at all, and the fleet behaves like one big slow car.</li>
 </ul>
-<p>A sweep fixes all three: movement is monotone, so a reversal happens once per round trip instead of once per call; the far end is reached because the sweep goes there; and cars spread out because the assignment cost includes where each car will be, not just where it is.</p>
+<p>A sweep fixes all three. Movement is monotone, so a reversal happens once per round trip instead of once per call.</p>
+<p>The far end is reached because the sweep goes there. And cars spread out because the assignment cost includes where each car will be, not just where it is.</p>
 
 <h2>The invariants</h2>
 <ul>
@@ -89,22 +91,28 @@
 <h2>What an interviewer asks</h2>
 <div class="qa">
   <p class="q">Why not just take the nearest car? It is obviously the shortest wait.</p>
-  <p class="a">For one call on an idle building it is. Under load it optimises the wrong thing: it minimises the distance to this call and ignores what it does to every passenger already inside and to every call behind this one. A reversal in the middle of a trip costs a stop and a re-acceleration, and a fleet of nearest-first cars converges on the busiest zone. A sweep gives a worst case I can state and test, which matters more than a better average on an empty floor.</p>
+  <p class="a">For one call on an idle building it is. Under load it optimises the wrong thing.</p>
+<p>It minimises the distance to this call and ignores what it does to every passenger already inside and to every call behind this one. A reversal in the middle of a trip costs a stop and a re-acceleration, and a fleet of nearest-first cars converges on the busiest zone.</p> <p class="a"> A sweep gives a worst case I can state and test, which matters more than a better average on an empty floor.</p>
 </div>
 <div class="qa">
   <p class="q">A car arrives at a floor and it is full. What happens to the call?</p>
-  <p class="a">Nothing. The car opens, takes nobody, closes and continues, and the call stays in the queue with a higher age. That is why the call is removed on doors opening rather than on assignment: assignment is a promise the car may not be able to keep. The age is also the metric I would alert on, because a rising age means the fleet is saturated rather than that the scheduler is wrong.</p>
+  <p class="a">Nothing. The car opens, takes nobody, closes and continues, and the call stays in the queue with a higher age.</p> <p class="a"> That is why the call is removed on doors opening rather than on assignment: assignment is a promise the car may not be able to keep. The age is also the metric I would alert on, because a rising age means the fleet is saturated rather than that the scheduler is wrong.</p>
 </div>
 <div class="qa">
   <p class="q">Where does the door safety check live, and why there?</p>
-  <p class="a">In the car's state machine, as a guard on the transitions, with the interlock as a separate input that can force <code>FAULT</code>. It is not in the scheduler, because a scheduler is policy and policy changes; the guard is the thing that must hold under every policy, including a buggy one. If someone writes a bad dispatcher, the worst outcome should be a slow lift, never an open door on a moving car.</p>
+  <p class="a">In the car's state machine, as a guard on the transitions, with the interlock as a separate input that can force <code>FAULT</code>. It is not in the scheduler, because a scheduler is policy and policy changes.</p>
+<p>The guard is the thing that must hold under every policy, including a buggy one. If someone writes a bad dispatcher, the worst outcome should be a slow lift, never an open door on a moving car.</p>
 </div>
 
 <div class="sixty">
   <p class="eyebrow">60 seconds</p>
-  <p>A car is a state machine: idle, moving up, moving down, doors open, fault, with guards that forbid moving with doors open and opening unless stopped level at a floor. Requests are hall calls with a direction and car stops per direction, and a call leaves the queue when doors open, not when a car is assigned. Scheduling sits behind one interface so nearest-first, sweep and cost-based can be swapped; the car re-checks every assignment, so a bad scheduler can only make the lift slow. Nearest-first reverses mid-trip, starves the far end and herds the fleet; a sweep gives monotone travel and a wait I can bound and test.</p>
+  <p>A car is a state machine: idle, moving up, moving down, doors open, fault, with guards that forbid moving with doors open and opening unless stopped level at a floor. Requests are hall calls with a direction and car stops per direction, and a call leaves the queue when doors open, not when a car is assigned.</p> <p>Scheduling sits behind one interface so nearest-first, sweep and cost-based can be swapped. The car re-checks every assignment, so a bad scheduler can only make the lift slow.</p> <p>Nearest-first reverses mid-trip, starves the far end and herds the fleet; a sweep gives monotone travel and a wait I can bound and test.</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="50" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="lld-parking.html"><span>Previous</span>49. Design a parking lot</a><a class="next" href="lld-ledger.html"><span>Next</span>51. Design a Splitwise-style ledger</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>

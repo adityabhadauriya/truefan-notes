@@ -16,7 +16,7 @@
 </div></header>
 <div class="shell">
 <aside class="sidebar" id="sidebar">
-<p class="sidebar-title">Course <span>83 lessons &middot; 1092 min</span></p>
+<p class="sidebar-title">Course <span>83 lessons &middot; 1049 min</span></p>
 <nav class="course" aria-label="Course contents">
 <details class="mod" open><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
 <details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
@@ -36,7 +36,7 @@
 </nav>
 </aside>
 <main class="wrap">
-<div class="lessonhead"><p class="eyebrow">Module 14 &middot; Before the interview &middot; Lesson 78 of 83 &middot; 30 min</p><p class="cando"><strong>You should be able to</strong> answer the five likely questions in each section out loud.</p></div>
+<div class="lessonhead"><p class="eyebrow">Module 14 &middot; Before the interview &middot; Lesson 78 of 83 &middot; 19 min</p><p class="cando"><strong>You should be able to</strong> answer the five likely questions in each section out loud.</p></div>
 <h1>The question bank</h1>
 <p class="lede">Everything they could plausibly ask, grouped the way an interview actually moves: retrieval, evaluation, agents, frameworks, backend, Python, and their own product. Two-line answers, and the follow-up they push with where it matters.</p>
 
@@ -47,7 +47,7 @@
 
 <div class="card">
   <p class="eyebrow">How to use it</p>
-  <p>Each section has five questions marked <span class="pill">likely</span>. If you have an hour, read only those and the follow-up lines under them. If you have a day, read everything and say each answer out loud once - the ones you cannot say in two sentences are the ones you do not know yet.</p>
+  <p>Each section has five questions marked likely. If you have an hour, read only those and the follow-up lines under them.</p> <p> If you have a day, read everything and say each answer out loud once. The ones you cannot say in two sentences are the ones you do not know yet.</p>
   <p>Answers are short on purpose. In the room, a two-sentence answer followed by silence reads as confidence; a paragraph reads as memorisation.</p>
 </div>
 
@@ -69,46 +69,46 @@
 <div class="qa">
   <p class="q"><span class="pill">likely</span> When should you not use RAG?</p>
   <p class="a">When the knowledge is small enough to put in the prompt, when the task is behaviour rather than knowledge (that is prompting or fine-tuning), or when the answer must be exact and auditable (that is a database query, not a similarity search).</p>
-  <p class="why">Follow-up: "So when is a database the right answer?" When the question maps to a field - order status, price, entitlement - retrieval is the wrong tool because the truth is already structured.</p>
+  <p class="why">Follow-up: "So when is a database the right answer?" When the question maps to a field - order status, price, entitlement - retrieval is the wrong tool. The truth is already structured.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you choose a chunk size?</p>
-  <p class="a">Start from what one fact looks like in your documents, then measure: I chunked by markdown section at roughly 180 tokens with 40 overlap and got 0.926 recall@1, against 0.852 for fixed windows on the same corpus.</p>
+  <p class="a">Start from what one fact looks like in your documents, then measure. I chunked by markdown section at roughly 180 tokens with 40 overlap. That got 0.926 recall@1, against 0.852 for fixed windows on the same corpus.</p>
   <p class="why">Follow-up: "Why not bigger?" A chunk is one vector, so a big chunk averages several topics into a point that matches none of them.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> Why does reranking help?</p>
-  <p class="a">Dense retrieval is good at recall and bad at ordering: it gets the right chunk into the top 40 and then sorts by an approximation. A cross-encoder reads the question and the chunk together, so it orders the top few properly, which is all you need because only the top few reach the prompt.</p>
+  <p class="a">Dense retrieval is good at recall and bad at ordering. It gets the right chunk into the top 40 and then sorts by an approximation.</p> <p class="a"> A cross-encoder reads the question and the chunk together, so it orders the top few properly. That is all you need, because only the top few reach the prompt.</p>
   <p class="why">Follow-up: "What does it cost?" One forward pass per candidate, so rerank 40 and keep 5; reranking everything is where people make it slow.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> Hybrid search or dense only?</p>
-  <p class="a">Hybrid, unless you have measured otherwise. BM25 catches exact tokens - product codes, error strings, names - that embeddings blur, and fusing the two ranked lists with reciprocal rank fusion needs no score calibration because it only uses position.</p>
+  <p class="a">Hybrid, unless you have measured otherwise. BM25 catches exact tokens - product codes, error strings, names - that embeddings blur. Fusing the two ranked lists with reciprocal rank fusion needs no score calibration, because it only uses position.</p>
   <p class="why">Follow-up: "Why RRF rather than weighted scores?" Two score scales that mean different things cannot be added without a calibration you will be re-tuning forever.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you know the problem is retrieval and not the model?</p>
-  <p class="a">Look at the chunks that were sent. If the answer is in the context and the model still got it wrong, it is the prompt or the model; if the answer was never in the context, no prompt will fix it.</p>
-  <p class="why">Follow-up: "How do you make that routine?" Log the retrieved ids and scores per question, and build the eval set from questions whose correct chunk you know.</p>
+  <p class="a">Look at the chunks that were sent. If the answer is in the context and the model still got it wrong, it is the prompt or the model. If the answer was never in the context, no prompt will fix it.</p>
+  <p class="why">Follow-up: "How do you make that routine?" Log the retrieved ids and scores per question. Build the eval set from questions whose correct chunk you know.</p>
 </div>
 
 <div class="qa">
   <p class="q">What do you do when the answer is not in the documents?</p>
-  <p class="a">The system must be able to say so, and that has to be designed rather than hoped for: an explicit instruction to refuse, a citation check that fails closed, and a "no answer" path that returns the closest thing with its source instead of a guess.</p>
+  <p class="a">The system must be able to say so, and that has to be designed rather than hoped for. That means an explicit instruction to refuse, a citation check that fails closed, and a "no answer" path that returns the closest thing with its source instead of a guess.</p>
 </div>
 
 <div class="qa">
   <p class="q">Is stuffing the context window better than retrieval?</p>
-  <p class="a">It works until it does not: long contexts degrade in the middle, cost scales with every call, and you lose the citation trail. Retrieval is what gives you a source per sentence.</p>
+  <p class="a">It works until it does not. Long contexts degrade in the middle, cost scales with every call, and you lose the citation trail. Retrieval is what gives you a source per sentence.</p>
 </div>
 
 <div class="qa">
   <p class="q">How do you handle freshness and re-indexing?</p>
-  <p class="a">Index writes are keyed on document id plus a content hash, so an unchanged document is not re-embedded; a changed one replaces its chunks atomically. Deletes matter as much as inserts, because a stale chunk is worse than a missing one.</p>
+  <p class="a">Index writes are keyed on document id plus a content hash, so an unchanged document is not re-embedded. A changed one replaces its chunks atomically. Deletes matter as much as inserts, because a stale chunk is worse than a missing one.</p>
 </div>
 
 <div class="qa">
@@ -126,12 +126,12 @@
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you build a labelled evaluation set?</p>
   <p class="a">Take real questions, not invented ones, and label the chunk that should be retrieved for each. I started with 30 questions written against the corpus, which is enough to catch a regression and not enough to claim quality.</p>
-  <p class="why">Follow-up: "How many is enough?" A few hundred with rotation, and hold some back so you are not tuning on the test set.</p>
+  <p class="why">Follow-up: "How many is enough?" A few hundred with rotation. Hold some back so you are not tuning on the test set.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> What do recall@k, MRR and nDCG each tell you?</p>
-  <p class="a">Recall@k asks whether the right chunk is in the top k at all; MRR asks how high it ranked (1/rank, averaged); nDCG asks the same but weights the top of the list more and handles multiple relevant chunks.</p>
+  <p class="a">Recall@k asks whether the right chunk is in the top k at all. MRR asks how high it ranked (1/rank, averaged). nDCG asks the same but weights the top of the list more and handles multiple relevant chunks.</p>
   <p class="why">Follow-up: "Which do you quote?" Recall@1 for a headline, because it is the number that decides whether the prompt has the answer.</p>
 </div>
 
@@ -148,7 +148,7 @@
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you regression-test a prompt change?</p>
-  <p class="a">Freeze a set of questions with expected answers and run the same harness before and after, reporting the metric per question rather than the average, because averages hide the two questions that broke.</p>
+  <p class="a">Freeze a set of questions with expected answers and run the same harness before and after. Report the metric per question rather than the average, because averages hide the two questions that broke.</p>
 </div>
 
 <div class="qa">
@@ -163,25 +163,25 @@
 
 <div class="qa">
   <p class="q">What is your eval harness actually made of?</p>
-  <p class="a">A JSONL of questions with expected chunk ids, a runner that produces answers and traces, and metrics computed from both - all runnable in CI with no API key, because a harness that needs a key is a harness nobody runs.</p>
+  <p class="a">A JSONL of questions with expected chunk ids, a runner that produces answers and traces, and metrics computed from both - all runnable in CI with no API key. A harness that needs a key is a harness nobody runs.</p>
 </div>
 
 <h2 id="agents">Agents</h2>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> When is an agent the wrong answer?</p>
-  <p class="a">When the steps are known in advance. If you can write the sequence down, a pipeline is cheaper, testable and debuggable; an agent is for when the next step depends on what the last one returned.</p>
+  <p class="a">When the steps are known in advance. If you can write the sequence down, a pipeline is cheaper, testable and debuggable. An agent is for when the next step depends on what the last one returned.</p>
   <p class="why">Follow-up: "Give me a case where you chose the pipeline." The video batch: every item takes the same eight stages, so it is a queue with a fixed pipeline, not an agent.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you bound the loop?</p>
-  <p class="a">A step cap and a token or cost budget, both enforced outside the model. When the cap is hit the agent answers with what it has and says it ran out - silence or an exception is worse than a partial answer.</p>
+  <p class="a">A step cap and a token or cost budget, both enforced outside the model. When the cap is hit the agent answers with what it has and says it ran out. Silence or an exception is worse than a partial answer.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you design a tool?</p>
-  <p class="a">One job per tool, a description that says when to use it rather than how it works, typed arguments, and an error string instead of an exception so one bad call does not take the run down.</p>
+  <p class="a">One job per tool, and a description that says when to use it rather than how it works. Typed arguments, and an error string instead of an exception, so one bad call does not take the run down.</p>
   <p class="why">Follow-up: "How many tools is too many?" When the descriptions start overlapping, the model picks wrong; five to eight is comfortable, and past that split by sub-task.</p>
 </div>
 
@@ -197,7 +197,7 @@
 
 <div class="qa">
   <p class="q">Why do agents fail silently?</p>
-  <p class="a">Because they produce plausible output at every step. The failure is a wrong tool choice or a stale observation, and the final answer still reads fluently - which is why the trace, not the answer, is what you debug.</p>
+  <p class="a">Because they produce plausible output at every step. The failure is a wrong tool choice or a stale observation, and the final answer still reads fluently. That is why the trace, not the answer, is what you debug.</p>
 </div>
 
 <div class="qa">
@@ -225,12 +225,12 @@
 <div class="qa">
   <p class="q"><span class="pill">likely</span> What is each actually for?</p>
   <p class="a">LangChain is a set of adapters: models, prompts, tools, retrievers behind one interface. LangGraph is a runtime for a state machine with durable state, so a run can pause, resume and branch.</p>
-  <p class="why">Follow-up: "Which do you actually use?" LangChain for tool schemas and the model adapter, LangGraph for the agent loop - and plain Python for retrieval, because the ranking is the product.</p>
+  <p class="why">Follow-up: "Which do you actually use?" LangChain for tool schemas and the model adapter, LangGraph for the agent loop. Plain Python for retrieval, because the ranking is the product.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> When would you drop the framework?</p>
-  <p class="a">When the abstraction costs more than it saves: a three-stage chain with a citation check in the middle is ten lines of Python and one fewer dependency to debug. I keep the seams - a protocol per component - so dropping it is a swap, not a rewrite.</p>
+  <p class="a">When the abstraction costs more than it saves. A three-stage chain with a citation check in the middle is ten lines of Python and one fewer dependency to debug. I keep the seams - a protocol per component - so dropping it is a swap, not a rewrite.</p>
 </div>
 
 <div class="qa">
@@ -240,7 +240,7 @@
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How does an interrupt work?</p>
-  <p class="a">A node raises an interrupt, the run stops with the state saved, and the caller resumes the same thread with the human's decision. Nothing is re-executed before the pause, which is why side effects must sit after it.</p>
+  <p class="a">A node raises an interrupt, and the run stops with the state saved. The caller resumes the same thread with the human's decision. Nothing is re-executed before the pause, which is why side effects must sit after it.</p>
 </div>
 
 <div class="qa">
@@ -250,29 +250,29 @@
 
 <div class="qa">
   <p class="q">How does streaming fit?</p>
-  <p class="a">Stream tokens for the answer and events for the steps; they are different consumers. A UI that streams tokens but not step events shows a spinner for the slow part, which is exactly the part the user is worried about.</p>
+  <p class="a">Stream tokens for the answer and events for the steps; they are different consumers. A UI that streams tokens but not step events shows a spinner for the slow part. That is exactly the part the user is worried about.</p>
 </div>
 
 <div class="qa">
   <p class="q">Subgraphs and parallelism - when?</p>
-  <p class="a">When a sub-task is genuinely reusable or genuinely independent. Fan out for independent lookups and join once; do not fan out for things that share state, because the merge is where these systems break.</p>
+  <p class="a">When a sub-task is genuinely reusable or genuinely independent. Fan out for independent lookups and join once. Do not fan out for things that share state, because the merge is where these systems break.</p>
 </div>
 
 <div class="qa">
   <p class="q">What is the framework's real cost?</p>
-  <p class="a">A stack trace you did not write, and version churn. Both are acceptable when you are using the features that are hard to build - checkpointing, interrupts - and not when you are using it as a wrapper around a string.</p>
+  <p class="a">A stack trace you did not write, and version churn. Both are acceptable when you are using the features that are hard to build - checkpointing, interrupts. They are not acceptable when you are using it as a wrapper around a string.</p>
 </div>
 
 <h2 id="backend">Backend and scale</h2>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> Queue or cron?</p>
-  <p class="a">A queue when items are independent and you want concurrency, retries and backpressure; cron when the job is "once a day, do everything". Ten thousand items is a queue: you want per-item retry, not a rerun of the batch.</p>
+  <p class="a">A queue when items are independent and you want concurrency, retries and backpressure. Cron when the job is "once a day, do everything". Ten thousand items is a queue: you want per-item retry, not a rerun of the batch.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> What makes a good idempotency key?</p>
-  <p class="a">The identity of the work, not of the attempt: run id plus item id plus a hash of the inputs. If the brief changes, the hash changes and it is new work; if the worker restarts, the key is the same and the item is skipped.</p>
+  <p class="a">The identity of the work, not of the attempt: run id plus item id plus a hash of the inputs. If the brief changes, the hash changes and it is new work. If the worker restarts, the key is the same and the item is skipped.</p>
 </div>
 
 <div class="qa">
@@ -283,7 +283,7 @@
 <div class="qa">
   <p class="q"><span class="pill">likely</span> Exactly-once is a lie. What do you do?</p>
   <p class="a">At-least-once delivery plus idempotent effects, which gives you the same outcome. The work is making every side effect replay-safe, not making the queue perfect.</p>
-  <p class="why">Follow-up: "Where does that break?" When the side effect is outside your control - an email already sent, a payment captured - so you key on the provider's request id and check before repeating.</p>
+  <p class="why">Follow-up: "Where does that break?" When the side effect is outside your control: an email already sent, a payment captured. Then you key on the provider's request id and check before repeating.</p>
 </div>
 
 <div class="qa">
@@ -308,7 +308,7 @@
 
 <div class="qa">
   <p class="q">How would you test 10,000 items without spending 10,000 renders?</p>
-  <p class="a">Separate the cheap stages from the expensive one: run the whole batch with a stub renderer, and test the renderer against ten items. The pipeline logic is exercised at full scale, and the money is spent on a sample.</p>
+  <p class="a">Separate the cheap stages from the expensive one. Run the whole batch with a stub renderer, and test the renderer against ten items. The pipeline logic is exercised at full scale, and the money is spent on a sample.</p>
 </div>
 
 <div class="qa">
@@ -320,7 +320,7 @@
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> What is wrong with a mutable default argument?</p>
-  <p class="a"><code>def add(item, bucket=[])</code> creates the list once, when the function is defined, and every call shares it. The default is evaluated at def time and stored on the function object, so it is shared mutable state - use <code>None</code> and build the list inside.</p>
+  <p class="a"><code>def add(item, bucket=[])</code> creates the list once, when the function is defined, and every call shares it. The default is evaluated at def time and stored on the function object, so it is shared mutable state. Use <code>None</code> and build the list inside.</p>
   <p class="why">Follow-up: "Is it ever fine?" For immutables, yes - <code>None</code>, numbers, strings, tuples. The bug is mutation, not the default.</p>
 </div>
 
@@ -336,12 +336,12 @@
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> The GIL - when does it matter?</p>
-  <p class="a">Threads are fine for IO and wrong for CPU: the GIL serialises bytecode, so a CPU-bound batch wants processes. My batch runner uses a thread pool because the work is network and disk; a render farm would use processes or another language.</p>
+  <p class="a">Threads are fine for IO and wrong for CPU: the GIL serialises bytecode, so a CPU-bound batch wants processes. My batch runner uses a thread pool because the work is network and disk. A render farm would use processes or another language.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> What is a context manager for?</p>
-  <p class="a">Deterministic cleanup: files, locks, connections, and in this repo the render workspace. <code>__enter__</code>/<code>__exit__</code> or <code>contextlib.contextmanager</code>, and the reason <code>with</code> is not just style is that it runs on the exception path too.</p>
+  <p class="a">Deterministic cleanup: files, locks, connections, and in this repo the render workspace. <code>__enter__</code>/<code>__exit__</code> or <code>contextlib.contextmanager</code>. The reason <code>with</code> is not just style is that it runs on the exception path too.</p>
 </div>
 
 <div class="qa">
@@ -351,7 +351,7 @@
 
 <div class="qa">
   <p class="q">Dataclasses or pydantic?</p>
-  <p class="a">Dataclasses for internal data you construct yourself; pydantic when the data comes from outside and must be validated - API payloads, model output, config. Validation at the boundary, plain objects inside.</p>
+  <p class="a">Dataclasses for internal data you construct yourself. Pydantic when the data comes from outside and must be validated - API payloads, model output, config. Validation at the boundary, plain objects inside.</p>
 </div>
 
 <div class="qa">
@@ -361,26 +361,26 @@
 
 <div class="qa">
   <p class="q">How would you profile a slow function?</p>
-  <p class="a">Measure before you guess: <code>cProfile</code> or <code>timeit</code> for CPU, and timing around the call for IO. In this repo the slow part was never Python, it was the model call and the render - which the per-stage timings in the ledger showed immediately.</p>
+  <p class="a">Measure before you guess: <code>cProfile</code> or <code>timeit</code> for CPU, and timing around the call for IO. In this repo the slow part was never Python. It was the model call and the render, which the per-stage timings in the ledger showed immediately.</p>
 </div>
 
 <h2 id="product">Their product</h2>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> What does TrueFan actually do?</p>
-  <p class="a">Enterprise marketing video: a brand records once and the platform turns that into thousands of personalised variants - licensed AI avatars, 175+ languages with lip sync, delivered as ads or on WhatsApp - on their own video model. They quote 20M+ videos in 2025 and capacity of 500K videos a minute.</p>
+  <p class="a">Enterprise marketing video: a brand records once and the platform turns that into thousands of personalised variants. Licensed AI avatars, 175+ languages with lip sync, delivered as ads or on WhatsApp, on their own video model. They quote 20M+ videos in 2025 and capacity of 500K videos a minute.</p>
   <p class="why">Follow-up: "Why does that need a content systems team?" Because at that volume the work is a pipeline with a cost ceiling and a quality gate, not a single generation. See <a href="product.html">their product</a> for the sources.</p>
 </div>
 
 <div class="qa">
   <p class="q">How would you localise a campaign into 175 languages?</p>
-  <p class="a">Treat every language as its own work item rather than a post-process: transcreate the script instead of translating it, synthesise the voice, lip-sync to that language's audio, retime the subtitles, then run the same QC per language. Cache on (script hash, language) so a re-run in Hindi does not re-pay for Tamil, and report cost per language, because a cheap language hides an expensive one.</p>
+  <p class="a">Treat every language as its own work item rather than a post-process. Transcreate the script instead of translating it, synthesise the voice, lip-sync to that language's audio, retime the subtitles, then run the same QC per language.</p> <p class="a"> Cache on (script hash, language) so a re-run in Hindi does not re-pay for Tamil. Report cost per language, because a cheap language hides an expensive one.</p>
   <p class="why">Follow-up: "What breaks first?" Lip-sync and subtitle timing, because both are frame-accurate and neither survives a naive text swap.</p>
 </div>
 
 <div class="qa">
   <p class="q">How would you deliver personalised video over WhatsApp?</p>
-  <p class="a">A CRM event triggers a render, the render lands on a CDN, and a message with the link goes out through the WhatsApp Business API - keeping each video small (their guide says under 8MB) and the render inside about a minute. Idempotency on the event id so a retry does not double-send, and delivery and play rates tracked per campaign.</p>
+  <p class="a">A CRM event triggers a render, the render lands on a CDN, and a message with the link goes out through the WhatsApp Business API. Each video stays small (their guide says under 8MB) and the render stays inside about a minute. Idempotency on the event id so a retry does not double-send, and delivery and play rates tracked per campaign.</p>
   <p class="why">Follow-up: "Where does that fail?" At the queue: a festival spike is a backlog problem, so you batch renders ahead of time and degrade to a shorter cut rather than miss the send window.</p>
 </div>
 
@@ -391,13 +391,13 @@
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How would you do personalised video at scale?</p>
-  <p class="a">One brief per variant - product times language times channel - a fixed stage pipeline per item, a queue with idempotent workers, a cost ceiling per item and a QC gate with a bounded repair loop. The unit of work is the brief, because that is what makes the run countable, resumable and priceable.</p>
+  <p class="a">One brief per variant - product times language times channel. A fixed stage pipeline per item, a queue with idempotent workers, a cost ceiling per item and a QC gate with a bounded repair loop. The unit of work is the brief, because that is what makes the run countable, resumable and priceable.</p>
   <p class="why">Follow-up: "What is the bottleneck?" The render farm, then human review. Both are why the first-pass rate matters more than prompt tuning.</p>
 </div>
 
 <div class="qa">
   <p class="q"><span class="pill">likely</span> How do you do QC on generated video?</p>
-  <p class="a">Check what is checkable in code - duration, claim provenance, banned phrases, subtitle length and timing, shot count, avatar fit, disclosure - and make every issue name its repair. What is left is taste, and taste goes to a sampled human review with an overturn rate tracked.</p>
+  <p class="a">Check what is checkable in code - duration, claim provenance, banned phrases, subtitle length and timing, shot count, avatar fit, disclosure. Make every issue name its repair. What is left is taste, and taste goes to a sampled human review with an overturn rate tracked.</p>
 </div>
 
 <div class="qa">
@@ -407,7 +407,7 @@
 
 <div class="qa">
   <p class="q">What if a client's pages are too thin?</p>
-  <p class="a">Escalate the item with the reason instead of padding it: a repair loop cannot invent source material, and filler that passes the duration check fails the reason the check exists. Then tell the client which pages need real copy.</p>
+  <p class="a">Escalate the item with the reason instead of padding it. A repair loop cannot invent source material, and filler that passes the duration check fails the reason the check exists. Then tell the client which pages need real copy.</p>
 </div>
 
 <div class="qa">
@@ -422,7 +422,7 @@
 
 <div class="qa">
   <p class="q">What about synthetic avatars and disclosure?</p>
-  <p class="a">It is a policy question before it is a technical one: the pipeline appends a disclosure line whenever the voice or likeness is synthesised, and that check is a blocker, not a warning. Consent and licensing for a real avatar's likeness is a contract question I would want answered before shipping.</p>
+  <p class="a">It is a policy question before it is a technical one. The pipeline appends a disclosure line whenever the voice or likeness is synthesised, and that check is a blocker, not a warning. Consent and licensing for a real avatar's likeness is a contract question I would want answered before shipping.</p>
 </div>
 
 <div class="sixty">
@@ -430,6 +430,10 @@
   <p>Read the five marked questions in each section, out loud. Then read <a href="room.html">what to say in the room</a> once. The bank is for depth; that page is for the first ten minutes.</p>
 </div>
 
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
 <div class="donebar"><button class="markdone" type="button" data-lesson="78" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="failures.html"><span>Previous</span>77. The failure checklist</a><a class="next" href="cards.html"><span>Next</span>79. 60-second cards</a></nav>
 <footer>
   <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
