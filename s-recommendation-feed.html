@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a recommendation feed</title>
+<link rel="stylesheet" href="assets/style.css?v=c3619f20">
+<script src="assets/app.js?v=e0298764" defer></script>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Lessons</button>
+  <p class="pill" id="coursepct" title="lessons you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Course <span>50 lessons &middot; 677 min</span></p>
+<nav class="course" aria-label="Course contents">
+<details class="mod"><summary><span class="modn">1</span> Start here</summary><ol><li><a href="project.html" data-lesson="1"><span class="num">1</span> The project, end to end</a></li><li><a href="product.html" data-lesson="2"><span class="num">2</span> The company and its product</a></li></ol></details>
+<details class="mod"><summary><span class="modn">2</span> Retrieval and RAG</summary><ol><li><a href="rag.html" data-lesson="3"><span class="num">3</span> RAG, end to end</a></li><li><a href="bm25.html" data-lesson="4"><span class="num">4</span> BM25 and hybrid search</a></li><li><a href="vstore.html" data-lesson="5"><span class="num">5</span> Vector stores and indexes</a></li></ol></details>
+<details class="mod"><summary><span class="modn">3</span> Agents</summary><ol><li><a href="agents.html" data-lesson="6"><span class="num">6</span> Agentic patterns</a></li><li><a href="langgraph.html" data-lesson="7"><span class="num">7</span> LangGraph</a></li><li><a href="langchain.html" data-lesson="8"><span class="num">8</span> LangChain</a></li></ol></details>
+<details class="mod"><summary><span class="modn">4</span> The video pipeline</summary><ol><li><a href="pipeline.html" data-lesson="9"><span class="num">9</span> The pipeline, stage by stage</a></li><li><a href="batch.html" data-lesson="10"><span class="num">10</span> Batch and queues</a></li><li><a href="qc.html" data-lesson="11"><span class="num">11</span> QC and regeneration</a></li><li><a href="cost.html" data-lesson="12"><span class="num">12</span> Cost and budget</a></li></ol></details>
+<details class="mod"><summary><span class="modn">5</span> System design</summary><ol><li><a href="design.html" data-lesson="13"><span class="num">13</span> Six worked designs</a></li><li><a href="framework.html" data-lesson="14"><span class="num">14</span> The design framework</a></li><li><a href="tradeoffs.html" data-lesson="15"><span class="num">15</span> Why this over that</a></li></ol></details>
+<details class="mod"><summary><span class="modn">6</span> System designs</summary><ol><li><a href="d-ratelimit.html" data-lesson="16"><span class="num">16</span> Design a rate limiter</a></li><li><a href="d-queue.html" data-lesson="17"><span class="num">17</span> Design a job queue with retries</a></li><li><a href="d-shortener.html" data-lesson="18"><span class="num">18</span> Design a URL shortener</a></li><li><a href="d-feed.html" data-lesson="19"><span class="num">19</span> Design a news feed</a></li><li><a href="d-uploads.html" data-lesson="20"><span class="num">20</span> Design a file upload and processing pipeline</a></li><li><a href="d-searchindex.html" data-lesson="21"><span class="num">21</span> Design a search index with updates and deletes</a></li><li><a href="d-payments.html" data-lesson="22"><span class="num">22</span> Design an idempotent payment flow</a></li><li><a href="d-tenant.html" data-lesson="23"><span class="num">23</span> Design a multi-tenant SaaS</a></li><li><a href="d-scraping.html" data-lesson="24"><span class="num">24</span> Design a scraping fleet with proxies and bans</a></li><li><a href="d-notify.html" data-lesson="25"><span class="num">25</span> Design a notification system</a></li></ol></details>
+<details class="mod" open><summary><span class="modn">7</span> Design skeletons</summary><ol><li><a href="s-cdn.html" data-lesson="26"><span class="num">26</span> Design a CDN</a></li><li><a href="s-video-streaming.html" data-lesson="27"><span class="num">27</span> Design video streaming</a></li><li><a href="s-transcoding-farm.html" data-lesson="28"><span class="num">28</span> Design a transcoding farm</a></li><li><a href="s-feature-flags.html" data-lesson="29"><span class="num">29</span> Design feature flags</a></li><li><a href="s-ab-testing.html" data-lesson="30"><span class="num">30</span> Design an A/B testing system</a></li><li><a href="s-webhooks.html" data-lesson="31"><span class="num">31</span> Design webhook delivery</a></li><li><a href="s-email-delivery.html" data-lesson="32"><span class="num">32</span> Design email delivery</a></li><li><a href="s-recommendation-feed.html" aria-current="page" data-lesson="33"><span class="num">33</span> Design a recommendation feed</a></li><li><a href="s-event-sourcing.html" data-lesson="34"><span class="num">34</span> Design event sourcing and CQRS</a></li><li><a href="s-sagas.html" data-lesson="35"><span class="num">35</span> Design saga orchestration</a></li></ol></details>
+<details class="mod"><summary><span class="modn">8</span> Building blocks</summary><ol><li><a href="blocks.html" data-lesson="36"><span class="num">36</span> Building blocks</a></li></ol></details>
+<details class="mod"><summary><span class="modn">9</span> Python</summary><ol><li><a href="python.html" data-lesson="37"><span class="num">37</span> Python for this job</a></li></ol></details>
+<details class="mod"><summary><span class="modn">10</span> Model foundations</summary><ol><li><a href="tokens.html" data-lesson="38"><span class="num">38</span> Tokens and embeddings</a></li><li><a href="attention.html" data-lesson="39"><span class="num">39</span> Attention and transformers</a></li><li><a href="training.html" data-lesson="40"><span class="num">40</span> Training, loss and overfitting</a></li><li><a href="finetuning.html" data-lesson="41"><span class="num">41</span> Fine-tuning, LoRA and when not to</a></li><li><a href="alignment.html" data-lesson="42"><span class="num">42</span> Alignment and RLHF</a></li><li><a href="compression.html" data-lesson="43"><span class="num">43</span> Quantization and distillation</a></li><li><a href="evaldepth.html" data-lesson="44"><span class="num">44</span> Evaluation, at depth</a></li><li><a href="scale.html" data-lesson="45"><span class="num">45</span> Scalability and efficiency</a></li></ol></details>
+<details class="mod"><summary><span class="modn">11</span> Before the interview</summary><ol><li><a href="failures.html" data-lesson="46"><span class="num">46</span> The failure checklist</a></li><li><a href="questions.html" data-lesson="47"><span class="num">47</span> The question bank</a></li><li><a href="cards.html" data-lesson="48"><span class="num">48</span> 60-second cards</a></li><li><a href="demo.html" data-lesson="49"><span class="num">49</span> The demo script</a></li><li><a href="room.html" data-lesson="50"><span class="num">50</span> What to say in the room</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Module 7 &middot; Design skeletons &middot; Lesson 33 of 50 &middot; 9 min</p><p class="cando"><strong>You should be able to</strong> describe a feed as retrieve, filter, score, re-rank, and say where the latency goes.</p></div>
+<h1>Design a recommendation feed</h1>
+<p class="lede">A feed has to choose twenty items out of millions in the time a finger takes to scroll. Nobody scores millions of items per request, so the design is a funnel: cheap retrieval gets thousands, a model scores hundreds, and rules pick the final twenty.</p>
+
+<div class="plain">
+  <p class="eyebrow">In plain words</p>
+  <p>You cannot look at everything, so the system first grabs a few thousand plausible items with something cheap, removes the ones the user must not see, then scores what is left with a model and keeps the best.</p>
+  <p>The last step is not about the model at all. Twenty near-identical posts feel worse than twenty good ones, so diversity, freshness and repetition rules sit on top of the scores. And the whole thing is only as good as the feedback you log, because that log is what trains tomorrow's model.</p>
+</div>
+
+<h2>1. Requirements and scale</h2>
+<ul>
+  <li><strong>Latency.</strong> Under 200ms p99 for the whole feed, because the feed is on the critical path of the app opening. Retrieval, scoring and re-ranking all share that budget.</li>
+  <li><strong>Catalogue.</strong> Tens of millions of items, tens of thousands of new ones an hour, and a per-user history that matters more than the item pool.</li>
+  <li><strong>Freshness.</strong> A new post should be recommendable within minutes, which rules out any index that rebuilds nightly.</li>
+  <li><strong>Honesty about the goal.</strong> Clicks, dwell time, follows and long-term retention are different objectives, and optimising one of them alone reliably damages the others.</li>
+</ul>
+
+<h2>2. The design</h2>
+<ol class="steps">
+  <li><strong>Retrieve candidates cheaply.</strong> Several sources in parallel: people and topics the user follows, an approximate nearest-neighbour search over item embeddings against the user embedding, trending within the user's locale, and a small exploration slot. A few thousand candidates in tens of milliseconds.</li>
+  <li><strong>Filter before scoring.</strong> Remove blocked authors, already-seen items, expired content, and anything the user is not eligible for. Filtering first saves the model from scoring items that cannot be shown.</li>
+  <li><strong>Score with a model.</strong> A ranking model over user features, item features and context, predicting the action you care about: click, or better, a weighted mix of click, dwell and follow. Hundreds of items, one batched call.</li>
+  <li><strong>Re-rank for the experience.</strong> Diversity across authors and topics, a freshness boost, a cap on consecutive items from one source, and the business rules that must always hold. Scores decide the order; rules decide the shape.</li>
+  <li><strong>Serve from a cache with a short TTL.</strong> Precompute the feed for active users and refresh on a timer, with on-demand assembly for cold users. The cache is what makes the latency budget achievable at peak.</li>
+  <li><strong>Log impressions with position.</strong> What was shown, where, to whom, and what happened next with a fixed attribution window. Position matters because the top of the feed gets clicked regardless of quality, and a model trained without position learns to reproduce that bias.</li>
+  <li><strong>Close the training loop.</strong> Features from the feature store, training on the impression log, offline evaluation on held-out days, then a small online experiment before a full rollout.</li>
+  <li><strong>Handle the cold start explicitly.</strong> A new user gets a popularity and locale prior, then personalises as signals arrive; a new item gets a small exploration budget so it can earn a score instead of waiting for one.</li>
+</ol>
+
+<h2>3. Three trade-offs</h2>
+<table>
+  <tr><th>Decision</th><th>What it buys</th><th>What it costs</th><th>Switch signal</th></tr>
+  <tr><td>Precomputed feeds with a short TTL</td><td>Low latency at peak and predictable cost</td><td>A feed that can be minutes stale, and compute spent on users who never open the app</td><td>Freshness complaints, or a news-heavy product: move assembly on demand</td></tr>
+  <tr><td>Two-tower retrieval with approximate search</td><td>Millions of items narrowed to thousands in milliseconds</td><td>Approximate recall, so some good items are never seen by the ranker</td><td>Offline recall of the final feed drops: widen candidates or improve the index</td></tr>
+  <tr><td>Heavier ranking model</td><td>Better ordering, which is where most of the measured gain comes from</td><td>Latency and cost per request, and a harder system to operate</td><td>Model time exceeds its share of the budget: shrink it or precompute more features</td></tr>
+  <tr><td>Exploration slot</td><td>New items and new interests get a chance, which is what keeps the feed from narrowing</td><td>Some clicks the model would not have chosen, so short-term metrics dip</td><td>Item diversity falls and creators complain: widen the slot, do not remove it</td></tr>
+</table>
+
+<h2>4. What breaks first, and at 10x</h2>
+<ul>
+  <li><strong>First to break: a stale feature.</strong> The model is fine, the features are ten minutes old, and the feed recommends what the user was interested in an hour ago. Feature freshness is a latency problem wearing quality's clothes.</li>
+  <li><strong>Then the index rebuild.</strong> New items are the ones users complain about missing, and an index that rebuilds hourly means an hour of invisibility.</li>
+  <li><strong>Then the impression log.</strong> It grows faster than anything else in the system and every model trains on it, so its schema and its join to outcomes become the most load-bearing part of the pipeline.</li>
+  <li><strong>At 10x:</strong> precompute cost for active users dominates the bill, the index needs sharding with its own read replicas, and training has to run continuously rather than nightly. Cold users become the majority in some markets, so the prior matters more than the model.</li>
+  <li><strong>What does not change:</strong> filter before scoring, and log position with every impression. Both are cheap and both are painful to fix later.</li>
+</ul>
+
+<h2>5. Numbers that matter</h2>
+<table>
+  <tr><th>Thing</th><th>Number</th><th>Why it matters</th></tr>
+  <tr><td>Latency budget</td><td>200ms p99 end to end</td><td>The feed is on the app-open path; every stage competes for this one number</td></tr>
+  <tr><td>Funnel shape</td><td>Thousands retrieved, hundreds scored, 20 shown</td><td>Where the cost sits, and why the retriever is cheap and the ranker is small</td></tr>
+  <tr><td>Nearest-neighbour recall</td><td>Around 90% at 10 neighbours</td><td>Approximate search trades recall for speed; too low and the ranker never sees the best items</td></tr>
+  <tr><td>Embedding size</td><td>64 to 256 dimensions</td><td>Index size, memory and query time all scale with it</td></tr>
+  <tr><td>Cache TTL</td><td>5 to 15 minutes for precomputed feeds</td><td>The staleness a user will tolerate against the compute it saves</td></tr>
+  <tr><td>Attribution window</td><td>Fixed, and identical in training and evaluation</td><td>A mismatch here silently teaches the model to predict the wrong thing</td></tr>
+</table>
+
+<h2>6. What an interviewer asks</h2>
+<div class="qa">
+  <p class="q">How does a brand-new user get a feed?</p>
+  <p class="a">A prior: popular items in their locale, weighted by recency, plus anything they picked at signup, and an exploration slot that is wider for them than for an established user. Their first few sessions generate the signals that personalise it, so the goal is to make those sessions informative rather than optimal. The failure to avoid is a cold-start path that shows the same generic list to everyone forever, because then nothing is ever learned.</p>
+</div>
+<div class="qa">
+  <p class="q">How do you stop the feed showing the same author five times?</p>
+  <p class="a">In re-ranking, not in the model. The model scores items independently, so nothing in it knows what is already in the list; the re-ranker walks the sorted candidates and applies caps per author and per topic, plus a similarity check against what is already chosen. That is deliberate: it keeps the model simple and puts the experience rules somewhere a product person can change them without retraining anything.</p>
+</div>
+
+<div class="sixty">
+  <p class="eyebrow">60 seconds</p>
+  <p>A feed is a funnel inside a 200 millisecond budget. Retrieval pulls a few thousand candidates from follows, embeddings with approximate nearest-neighbour search, and trending, then filters out blocked, seen and ineligible items before any model runs. A ranking model scores a few hundred, and a re-ranker applies diversity, freshness and caps because the model scores items independently and knows nothing about the list. Feeds are precomputed with a short TTL and assembled on demand for cold users, who get a locale prior and a wider exploration slot. Every impression is logged with its position, because training on clicks without position teaches the model to reproduce the bias of the top of the feed.</p>
+</div>
+
+<div class="donebar"><button class="markdone" type="button" data-lesson="33" hidden>Mark this lesson done</button><p class="donestate" hidden>Marked done.</p></div><nav class="pager" aria-label="Lesson navigation"><a class="prev" href="s-email-delivery.html"><span>Previous</span>32. Design email delivery</a><a class="next" href="s-event-sourcing.html"><span>Next</span>34. Design event sourcing and CQRS</a></nav>
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. The repository is the argument; these pages are the index into it.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
