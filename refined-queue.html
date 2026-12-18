@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a job queue: the answer, in the room</title>
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
+<script src="assets/app.js?v=e0298764" defer></script>
+<style>
+figure.diagram svg.dg { max-width: 30rem; }
+figure.diagram.wide svg.dg { max-width: 42rem; }
+.dg .dg-badge { stroke: #fff; stroke-width: 1.5; }
+.script td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 650; }
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Pages</button>
+  <p class="pill">Refined answer</p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Refined answers <span>the same question, answered in the room</span></p>
+<nav class="course" aria-label="Refined answers">
+<details class="mod" open><summary><span class="modn">1</span> Design rounds</summary><ol>
+<li><a href="refined-tenant.html"><span class="num">1</span> Multi-tenant SaaS</a></li>
+<li><a href="refined-ratelimit.html"><span class="num">2</span> Rate limiter</a></li>
+<li><a href="refined-queue.html" aria-current="page"><span class="num">3</span> Job queue</a></li>
+<li><a href="refined-feed.html"><span class="num">4</span> News feed</a></li>
+</ol></details>
+<details class="mod"><summary><span class="modn">2</span> Back to the course</summary><ol>
+<li><a href="index.html"><span class="num">&larr;</span> All 83 lessons</a></li>
+</ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Refined answers &middot; Page 3 of 4 &middot; 45 minute round</p><p class="cando"><strong>You should be able to</strong> keep a job alive when the worker holding it dies, say why a job will sometimes run twice, and choose a store for the queue with a number rather than a preference.</p></div>
+<h1>Design a job queue</h1>
+<p class="lede">The queue is easy. The hard part is the moment a worker takes a job and then stops answering.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>What they are really asking</li>
+    <li>Requirements</li>
+    <li>Core entities</li>
+    <li>API</li>
+    <li>High level design</li>
+    <li>Deep dives: the lease, the store, the poison</li>
+    <li>What is expected at SDE-2</li>
+    <li>How to say it out loud</li>
+    <li>Likely follow-ups</li>
+  </ol>
+</div>
+
+<h2>1. What they are really asking</h2>
+<p>This question tests whether you understand delivery guarantees, which is to say whether you know that a job will sometimes run twice and that the fix lives in the job handler rather than in the queue. They also want to see you pick a store on evidence: throughput, ordering and the cost of a lost message.</p>
+
+<h2>2. Requirements</h2>
+<h3>Functional</h3>
+<ul>
+  <li><strong>F1.</strong> Accept a job with a type, a payload, a priority and an earliest run time, and return an id immediately.</li>
+  <li><strong>F2.</strong> Hand a job to exactly one worker at a time, and never lose it if that worker dies.</li>
+  <li><strong>F3.</strong> Retry a failed job a limited number of times, with a growing delay, then park it in a dead-letter queue (a holding area for jobs nobody could finish).</li>
+  <li><strong>F4.</strong> Support delayed and scheduled jobs, such as a reminder at 09:00, without a busy loop.</li>
+  <li><strong>F5.</strong> Show depth, the age of the oldest ready job, and per-type success rates; allow a job to be cancelled.</li>
+</ul>
+<h3>Non-functional, with the numbers that drive the design</h3>
+<table>
+<thead><tr><th>Requirement</th><th>Number</th><th>Why that number</th></tr></thead>
+<tbody>
+<tr><td>Throughput</td><td>20M jobs a day, 1,000 a second at peak</td><td>20M over 86,400 seconds is 231 a second average; a daytime peak of roughly 4x gives 1,000, which is the number the claim path has to survive.</td></tr>
+<tr><td>Start latency</td><td>90% of jobs start within 1 second</td><td>Interactive work (a webhook, an email) is what users notice. One second is the point where a spinner still feels honest.</td></tr>
+<tr><td>Duplicates</td><td>Under 0.01%</td><td>At 20M jobs that is 2,000 duplicate runs a day, so the number is not "zero". It is small enough to be acceptable only because every handler is idempotent.</td></tr>
+<tr><td>Job duration</td><td>p50 200 ms, p99 30 s, hard cap 15 min</td><td>The cap is what stops one stuck job holding a worker slot forever; 15 minutes covers every batch task the product has.</td></tr>
+<tr><td>Retention</td><td>7 days of job history, 30 days of dead letters</td><td>Long enough to debug last week's incident, short enough that storage stays near 280 GB (20M x 2 KB x 7).</td></tr>
+<tr><td>Availability</td><td>99.9% for enqueue</td><td>8.8 hours a year. A queue may be briefly unavailable, but it may never lose an accepted job, so durability matters more than uptime here.</td></tr>
+<tr><td>Ordering</td><td>Ordered within a queue, not across queues</td><td>Per-key ordering is what people actually need (all events for one document in order). Global ordering costs throughput and buys nothing.</td></tr>
+</tbody>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+<thead><tr><th>Entity</th><th>Fields</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><strong>Job</strong></td><td>id, queue, type, payload, state (ready, running, done, dead), attempts, run_at, priority, idempotency_key, created_at</td><td>The unit of work. The idempotency key is what makes a duplicate harmless.</td></tr>
+<tr><td><strong>Queue</strong></td><td>name, max_concurrency, visibility_timeout_s, max_attempts</td><td>Configuration per type of work, so a slow export cannot starve a fast email.</td></tr>
+<tr><td><strong>Lease</strong></td><td>job_id, worker_id, expires_at, heartbeat_at</td><td>The claim. Held in the job row rather than a separate table, so claiming is one statement.</td></tr>
+<tr><td><strong>Attempt</strong></td><td>job_id, attempt_no, started_at, ended_at, error, worker_id</td><td>Append-only. This is what you read at 3am.</td></tr>
+<tr><td><strong>DeadLetter</strong></td><td>job_id, reason, first_seen, last_error, replayed_at</td><td>A job nobody could finish, kept for inspection and replay rather than deleted.</td></tr>
+</tbody>
+</table>
+
+<h2>4. API</h2>
+<figure class="code"><figcaption>four calls: enqueue, claim, ack, extend</figcaption><pre><code>POST /v1/jobs
+  req   { "queue": "email", "type": "send_receipt",
+          "payload": { "order_id": "o_91" },
+          "run_at": "2026-12-18T12:00:00Z", "priority": 5,
+          "idempotency_key": "receipt:o_91" }
+  res   202 { "id": "j_4417", "state": "ready" }
+
+POST /v1/queues/{queue}/claim?wait=20      // long poll, holds 20 s
+  res   200 { "id": "j_4417", "payload": {...}, "attempt": 1,
+              "lease_until": "2026-12-18T11:40:30Z" }
+  res   204                                  // nothing ready, come back
+
+POST /v1/jobs/{id}/ack                     // success: state done
+POST /v1/jobs/{id}/nack  { "error": "smtp 451" }   // retry or dead-letter
+POST /v1/jobs/{id}/extend                  // heartbeat, +30 s of lease
+
+GET /v1/queues/email
+  res   { "ready": 812, "running": 40, "oldest_ready_s": 0.4,
+          "done_24h": 1902331, "dead_24h": 12 }</code></pre></figure>
+<ul>
+  <li>Claim is a long poll, so an idle worker waits in one request instead of asking twice a second. 40 idle workers polling at 1 Hz is 40 wasted requests a second for nothing.</li>
+  <li><code>extend</code> is what makes a long job safe: the lease moves forward while the worker is alive, so the sweeper only reclaims work from a worker that has actually stopped.</li>
+  <li><code>idempotency_key</code> is a unique index. A duplicate enqueue is refused at the database, which is cheaper than deduplicating later.</li>
+</ul>
+
+<h2>5. High level design</h2>
+<p>Six steps, and step 3 is the one that decides whether this design is honest. A claim is a lease, not a handover.</p>
+<figure class="diagram wide">
+<svg class="dg" viewBox="0 0 440 623" role="img" aria-label="Six numbered steps of a job's life, with the worker-dies branch leaving step three"><g class="dg-node"><path class="dg-box" d="M14.4,11.3 L193.2,11.0 Q201.5,11.5 202.6,20.0 L202.0,65.5 Q201.1,74.8 193.2,74.2 L15.5,74.5 Q5.5,74.2 6.9,66.4 L6.7,20.2 Q5.2,10.7 15.0,10.3 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="29" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="33" style="text-anchor:middle;fill:#fff">1</text><text class="dg-t" x="39" y="34" style="text-anchor:start;font-size:13px">Producer enqueues</text><text class="dg-s" x="39" y="49" style="text-anchor:start">one row, state ready</text><text class="dg-s" x="39" y="64" style="text-anchor:start">API returns in 5 ms</text></g><g class="dg-node"><path class="dg-box" d="M15.8,112.8 L192.4,113.6 Q201.3,113.8 201.9,122.1 L201.7,168.0 Q201.4,176.2 193.7,176.5 L15.5,176.5 Q6.8,177.7 6.5,168.5 L6.1,122.4 Q5.3,113.0 15.6,112.5 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="131" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="135" style="text-anchor:middle;fill:#fff">2</text><text class="dg-t" x="39" y="136" style="text-anchor:start;font-size:13px">Queue partitions it</text><text class="dg-s" x="39" y="151" style="text-anchor:start">ordered per queue</text><text class="dg-s" x="39" y="166" style="text-anchor:start">priority in the index</text></g><g class="dg-node"><path class="dg-box" d="M15.8,215.7 L192.8,214.8 Q201.9,214.8 202.9,223.8 L201.1,269.3 Q202.4,279.9 193.0,279.0 L15.1,279.4 Q5.5,279.2 6.1,270.2 L5.4,223.4 Q5.7,215.8 14.7,215.2 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="233" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="237" style="text-anchor:middle;fill:#fff">3</text><text class="dg-t" x="39" y="238" style="text-anchor:start;font-size:13px">Worker claims a lease</text><text class="dg-s" x="39" y="253" style="text-anchor:start">SKIP LOCKED, 30 s</text><text class="dg-s" x="39" y="268" style="text-anchor:start">nothing else can take it</text></g><g class="dg-node"><path class="dg-box" d="M14.7,316.3 L192.2,317.6 Q202.5,316.8 202.3,326.3 L202.7,372.8 Q201.8,381.9 193.8,381.2 L15.7,381.0 Q5.8,380.5 6.7,371.4 L5.2,326.5 Q6.5,317.0 15.6,316.2 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="335" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="339" style="text-anchor:middle;fill:#fff">4</text><text class="dg-t" x="39" y="340" style="text-anchor:start;font-size:13px">Job runs, heartbeat</text><text class="dg-s" x="39" y="355" style="text-anchor:start">lease extended every 10 s</text><text class="dg-s" x="39" y="370" style="text-anchor:start">15 min hard cap</text></g><g class="dg-node"><path class="dg-box" d="M14.6,418.6 L192.9,418.4 Q201.2,418.7 202.7,428.9 L202.4,474.0 Q201.6,483.8 193.0,483.4 L14.2,482.5 Q6.6,483.5 6.7,474.2 L5.9,428.1 Q6.6,418.7 15.1,418.6 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="437" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="441" style="text-anchor:middle;fill:#fff">5</text><text class="dg-t" x="39" y="442" style="text-anchor:start;font-size:13px">Ack, or retry</text><text class="dg-s" x="39" y="457" style="text-anchor:start">attempts + 1, backoff</text><text class="dg-s" x="39" y="472" style="text-anchor:start">1 s, 2 s, 4 s, jitter</text></g><g class="dg-node"><path class="dg-box" d="M15.5,520.1 L193.3,521.8 Q201.1,521.2 202.3,530.6 L202.2,575.6 Q201.8,585.8 193.7,584.3 L14.3,584.3 Q5.1,584.9 5.4,576.7 L6.3,529.3 Q6.1,520.7 15.0,520.5 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="539" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="543" style="text-anchor:middle;fill:#fff">6</text><text class="dg-t" x="39" y="544" style="text-anchor:start;font-size:13px">Dead letter, then replay</text><text class="dg-s" x="39" y="559" style="text-anchor:start">after 5 attempts</text><text class="dg-s" x="39" y="574" style="text-anchor:start">inspected, never lost</text></g><path class="dg-edge" d="M104,75 L104,110"/><path class="dg-edge dg-head" d="M104,110 L100.0,102.0 M104,110 L108.0,102.0" fill="none"/><path class="dg-edge" d="M104,177 L104,212"/><path class="dg-edge dg-head" d="M104,212 L100.0,204.0 M104,212 L108.0,204.0" fill="none"/><path class="dg-edge" d="M104,279 L104,314"/><path class="dg-edge dg-head" d="M104,314 L100.0,306.0 M104,314 L108.0,306.0" fill="none"/><path class="dg-edge" d="M104,381 L104,416"/><path class="dg-edge dg-head" d="M104,416 L100.0,408.0 M104,416 L108.0,408.0" fill="none"/><path class="dg-edge" d="M104,483 L104,518"/><path class="dg-edge dg-head" d="M104,518 L100.0,510.0 M104,518 L108.0,510.0" fill="none"/><path class="dg-edge dg-dash" d="M202,247 L212,247 L212,253" fill="none" style="stroke:#b3423a"/><path class="dg-edge dg-head" d="M215,253.0 L207,249.0 M215,253.0 L207,257.0" fill="none" style="stroke:#b3423a"/><g class="dg-node"><path class="dg-box" d="M224.4,220.4 L428.8,221.4 Q436.1,220.2 436.4,228.7 L436.5,278.5 Q435.1,284.9 428.2,285.5 L224.4,285.4 Q217.6,285.4 217.7,277.2 L217.8,227.7 Q218.7,220.6 225.0,221.1 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-fail-label" x="226" y="234" style="text-anchor:start;fill:#8a4b12">on failure</text><text class="dg-t" x="226" y="249" style="text-anchor:start;font-size:12.5px">Worker dies mid-job</text><text class="dg-s" x="226" y="263" style="text-anchor:start">lease expires</text><text class="dg-s" x="226" y="276" style="text-anchor:start">sweeper re-queues it</text></g></svg>
+
+<figcaption>Six steps and one gap. Step 3 hands out a lease with an expiry, so a worker that stops answering loses the job instead of holding it. The amber branch is the price of that: the job runs again, which is why every handler needs an idempotency key.</figcaption>
+</figure>
+<ol class="steps">
+  <li><strong>Producer enqueues.</strong> One insert, state ready, with an idempotency key and an earliest run time. The API returns in about 5 ms because nothing has run yet.</li>
+  <li><strong>The queue holds it.</strong> Jobs live in one table partitioned by queue, indexed on (queue, state, run_at, priority). Ordering is per queue, not global.</li>
+  <li><strong>A worker claims a lease.</strong> One statement marks the row running, sets the worker and an expiry 30 seconds out, and returns the payload. <code>SKIP LOCKED</code> means two workers never get the same row, and neither waits for the other.</li>
+  <li><strong>The job runs and heartbeats.</strong> The worker calls <code>extend</code> every 10 seconds, so the lease stays ahead of a job that takes minutes. A 15 minute cap kills anything pathological.</li>
+  <li><strong>Ack or retry.</strong> Success marks it done. Failure increments attempts and sets <code>run_at</code> to now plus a backoff, so the row reappears later without any timer process.</li>
+  <li><strong>Dead letter after five attempts.</strong> The job moves to the dead-letter table with its last error and stays there for 30 days, where a person can inspect it and replay it.</li>
+</ol>
+<p>Off the happy path: a sweeper runs every 10 seconds and returns rows whose lease expired to ready with attempts unchanged, so a crashed worker costs a delay rather than a job. Autoscaling reads queue depth and the age of the oldest ready job, not CPU.</p>
+
+<h2>6. Deep dives</h2>
+
+<h3>6.1 The lease, and why a job runs twice</h3>
+<p>Two computers cannot agree on one atomic fact over a network without a round trip that can fail, so "delivered exactly once" is not available. What is available is at least once: the job runs, and if the queue cannot confirm that it finished, the job runs again.</p>
+<p>The mechanism is a visibility timeout, or lease. When a worker claims a job, the job is invisible to everyone else until the lease expires. Three things can go wrong, and each one has a different answer.</p>
+<table>
+<thead><tr><th>What happened</th><th>What the queue sees</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Worker finishes, ack lost in the network</td><td>Lease expires, job returns</td><td>Runs twice. Handler must be idempotent.</td></tr>
+<tr><td>Worker crashes mid-job</td><td>Lease expires, job returns</td><td>Runs again, and may have half-finished. Handler must be safe to repeat.</td></tr>
+<tr><td>Job hangs without crashing</td><td>Heartbeat stops, lease expires</td><td>Runs again in parallel with the original if the original wakes up. Hence the 15 minute cap.</td></tr>
+</tbody>
+</table>
+<p>The fix is not a better queue, it is a handler that can be run twice. For <code>send_receipt:o_91</code> that means a unique index on the idempotency key and an insert that either wins or is ignored, so the second run finds the work done and returns. For anything that calls a third party, the key travels with the call, because the provider will happily send two receipts.</p>
+<p>Do the arithmetic out loud: 20M jobs a day with 0.01% duplicates is 2,000 duplicate runs a day, roughly 1.4 a minute. If a duplicate sends an email, that is a support ticket every hour. That sentence is why idempotency is a requirement and not a nicety.</p>
+
+<h3>6.2 The store: a number decides it</h3>
+<table>
+<thead><tr><th>Store</th><th>Claim cost</th><th>Where it stops working</th></tr></thead>
+<tbody>
+<tr><td><strong>Postgres with SKIP LOCKED</strong></td><td>One indexed update, about 1 ms; comfortable to 5,000 claims a second</td><td>Past a few thousand claims a second the write amplification on the index starts to hurt. This system needs 1,000, so it fits with room to grow.</td></tr>
+<tr><td><strong>Redis lists</strong></td><td>Microseconds, tens of thousands a second</td><td>Durability is the issue: losing a node loses accepted jobs unless you run AOF and replicas, and delayed jobs need a second structure (a sorted set) to be correct.</td></tr>
+<tr><td><strong>Kafka</strong></td><td>Sequential read, extremely fast</td><td>It is a log, not a queue: no per-message ack, only an offset per consumer group, and no native delay. Replay is a feature, but "delete this one job" is not.</td></tr>
+<tr><td><strong>Managed queue (SQS and similar)</strong></td><td>One HTTP call, a few ms</td><td>Costs per operation and gives up ordering unless you pay for a FIFO queue, which caps throughput by design.</td></tr>
+</tbody>
+</table>
+<p>Choose Postgres here and say why in one line: at 1,000 claims a second a single indexed statement with <code>SKIP LOCKED</code> is enough, it gives transactional enqueue (the job commits with the business row that caused it), and it is one fewer system to run. That last point is the real reason: a job enqueued in the same transaction as the order cannot exist without the order.</p>
+<p>The signal to move is a claim rate above roughly 5,000 a second, or a consumer that needs replay over days, which is when Kafka earns its operational cost. Say the trigger, not the preference.</p>
+
+<h3>6.3 Backpressure, priority and poison</h3>
+<p>A queue is a buffer, and a buffer that grows without bound is just a slower outage. Four controls, and each has a number.</p>
+<ul>
+  <li><strong>Autoscale on age, not depth.</strong> Scale out when the oldest ready job is over 2 seconds old. Depth alone lies: 10,000 jobs of 5 ms each are fine, 100 jobs of 10 minutes each are not.</li>
+  <li><strong>Separate queues per duration class.</strong> Email at 200 ms and exports at 10 minutes share nothing. One queue means the exports fill every worker slot and the receipts wait behind them, which is head-of-line blocking.</li>
+  <li><strong>Backoff with jitter.</strong> Retries at 1, 2, 4, 8 and 16 seconds with plus or minus 20% jitter: five attempts span about 31 seconds, and 1,000 failing jobs do not all return at the same instant. Without jitter the retries synchronise into a wave that fails again.</li>
+  <li><strong>A dead-letter queue with a replay button.</strong> Five attempts, then out of the way. A poison job (one that fails every time it runs) must not consume a worker slot forever, and a dead-letter queue that nobody reads is just a slower poison.</li>
+</ul>
+<p>The number to keep in your head: at 1,000 jobs a second, one job stuck for 15 minutes holds one worker slot for 900 seconds. If every worker is stuck, the queue stops, and the dashboard that catches it is the age of the oldest ready job, not the depth.</p>
+
+<h2>7. What is expected at SDE-2</h2>
+<table>
+<thead><tr><th>An SDE-2 answer must contain</th><th>What makes it strong</th></tr></thead>
+<tbody>
+<tr><td>At-least-once delivery, said out loud, with idempotent handlers as the consequence.</td><td>The three ways a duplicate happens, and the 2,000-a-day arithmetic that turns it from trivia into a design requirement.</td></tr>
+<tr><td>A lease with an expiry, so a dead worker does not hold a job.</td><td>Heartbeats that extend it, plus a hard cap so a hung job cannot run forever next to its own replacement.</td></tr>
+<tr><td>Retries with backoff and a dead-letter queue.</td><td>Jitter, a five-attempt budget of about 31 seconds, and a replay path a person can actually use.</td></tr>
+<tr><td>A store choice with a throughput number attached.</td><td>Knowing that <code>SKIP LOCKED</code> is enough at 1,000 claims a second and naming the point where it is not.</td></tr>
+<tr><td>Delayed jobs without a polling loop.</td><td>Implementing them as a <code>run_at</code> column or a sorted set, so a 09:00 reminder costs nothing until 09:00.</td></tr>
+</tbody>
+</table>
+<p>The mid-level answer says "use a queue, it retries". The strong answer says which guarantee the queue gives, what the handler must do about it, and which dashboard tells you the queue is behind.</p>
+
+<h2>8. How to say it out loud</h2>
+<table class="script">
+<thead><tr><th>Clock</th><th>What you do</th><th>What you say</th></tr></thead>
+<tbody>
+<tr><td>0:00</td><td>One sentence to frame it, nothing drawn.</td><td>"A queue is durable state plus a claim protocol. I'll design the claim first, because that's where the interesting failure is."</td></tr>
+<tr><td>0:02</td><td>Two questions.</td><td>"Does order matter across all jobs or only within a key? And is a duplicate run acceptable if it is rare? I'll assume per-key ordering and duplicates acceptable, and show why that has to be true."</td></tr>
+<tr><td>0:04</td><td>Numbers boxed, top left.</td><td>"20M jobs a day, 1,000 a second at peak, 90% starting within a second, duplicates under 0.01%, 15 minute cap per job."</td></tr>
+<tr><td>0:06</td><td>Five entity boxes.</td><td>"Job, queue, lease, attempt, dead letter. The lease is a column on the job, so claiming is one statement and not two."</td></tr>
+<tr><td>0:08</td><td>Four API lines, long poll noted.</td><td>"Enqueue returns an id in 5 ms. Claim long-polls for 20 seconds, so an idle worker is not a request generator. Ack, nack, extend."</td></tr>
+<tr><td>0:10</td><td>Draw the flow 1 to 6 and put the worker-death branch on step 3 immediately.</td><td>"The worker gets a 30 second lease. If it dies, the lease expires and a sweeper puts the job back. That is the whole design, and it is why a job can run twice."</td></tr>
+<tr><td>0:16</td><td>Check in.</td><td>"That's the shape. The rest is the guarantee, the store and the poison job. Which is more interesting to you?"</td></tr>
+<tr><td>0:18</td><td>Draw the three duplicate cases as three rows.</td><td>"Ack lost, worker crashed, job hung. All three end in the same place: run it again. So the handler owns idempotency, not the queue. 2,000 duplicates a day at this volume, which is why."</td></tr>
+<tr><td>0:25</td><td>Four stores as a table with the claim cost in each row.</td><td>"Postgres with SKIP LOCKED is 1 ms and good to 5,000 a second, we need 1,000, and the job commits with the order that caused it. Redis is faster and loses durability, Kafka is a log and cannot delete one job."</td></tr>
+<tr><td>0:33</td><td>Backpressure as four short lines, each with a number.</td><td>"Scale on the age of the oldest job, 2 seconds. Separate queues by duration. Backoff 1, 2, 4, 8, 16 with jitter, so 1,000 failures do not retry in the same instant. Five attempts, then dead letter with a replay button."</td></tr>
+<tr><td>0:39</td><td>Their follow-ups, two lines each, back to the board.</td><td>Point at the lease box whenever they ask about loss or duplicates. Both answers live there.</td></tr>
+<tr><td>0:43</td><td>Close with the weak point.</td><td>"The weak part is the sweeper: a lease that expires while a worker is slow, not dead, gives two runs. The heartbeat and the cap make it rare, and idempotency makes it harmless. If I had more time I'd add per-key ordering, which is a single-worker-per-key rule and costs throughput."</td></tr>
+</tbody>
+</table>
+<p>Two habits for this round. Say "at least once" before they say it, because it is the word they are listening for. And whenever you mention a failure, name the thing that makes it harmless, because a failure with no mitigation reads as a gap.</p>
+
+<h2>9. Likely follow-ups</h2>
+<div class="qa"><p class="q">"Can you make it exactly once?"</p><p class="a">Not across a network. You can make the effect exactly once with an idempotency key and a unique index, which is what actually matters. A queue that claims exactly-once delivery is usually doing that under a different name.</p></div>
+<div class="qa"><p class="q">"How do you keep per-key ordering?"</p><p class="a">Hash the key to a worker slot and let one worker take at most one job per key at a time, so two events for one document never run in parallel. Throughput drops for hot keys, which is the price of the guarantee.</p></div>
+<div class="qa"><p class="q">"What if a job needs to run at 9am exactly?"</p><p class="a">Store it with <code>run_at</code> and index that column, so it is simply not visible until then. A sorted set does the same in Redis. Either way there is no timer per job and no polling loop.</p></div>
+<div class="qa"><p class="q">"How do workers know how many to run?"</p><p class="a">Scale on the age of the oldest ready job, not on depth, and cap the total so a backlog does not spin up 500 workers against a database that cannot take them. The cap is a queue-level setting, not an infrastructure one.</p></div>
+<div class="qa"><p class="q">"What happens to jobs during a deploy?"</p><p class="a">Workers stop claiming, finish what they hold, and release the rest when their lease expires, so a rolling deploy costs at most 30 seconds of extra latency. A hard kill costs the same because the lease was always the safety net.</p></div>
+
+<div class="pager"><a class="prev" href="refined-ratelimit.html"><span>Back</span>Rate limiter</a><a class="next" href="refined-feed.html"><span>Next</span>Design a news feed</a></div>
+<footer><p>Refined answers, page 3 of 4. Written to be said out loud, not read silently.</p></footer>
+</main>
+</div>
+</body>
+</html>
