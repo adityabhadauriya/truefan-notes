@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a payment flow, refined</title>
+<style>
+/* One stylesheet, no framework, no build. Readable on a phone at arm's length
+   and on a laptop next to an editor. Print-friendly because a page of notes
+   still gets printed before an interview. */
+:root {
+  --ink: #16181d;
+  --muted: #5b616e;
+  --rule: #e3e6ec;
+  --paper: #fbfbf9;
+  --card: #ffffff;
+  --accent: #1f5f4f;
+  --accent-soft: #eef5f2;
+  --warn: #8a4b12;
+  --warn-soft: #fdf3e7;
+  --code-bg: #f4f6f8;
+  --max: 46rem;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(31,95,79,.25); }
+a:hover { border-bottom-color: var(--accent); }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 1.1rem 5rem; }
+header.top {
+  border-bottom: 1px solid var(--rule);
+  background: var(--card);
+  position: sticky; top: 0; z-index: 10;
+}
+header.top .bar {
+  max-width: var(--max); margin: 0 auto; padding: .7rem 1.1rem;
+  display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap;
+}
+header.top .brand { font-weight: 650; letter-spacing: -.01em; }
+header.top .navtoggle {
+  display: none; font: inherit; font-size: .9rem; color: var(--ink);
+  background: var(--card); border: 1px solid var(--rule); border-radius: 8px;
+  padding: .35rem .7rem; cursor: pointer;
+}
+header.top .pill {
+  margin: 0 0 0 auto; font-size: .8rem; color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 999px; padding: .2rem .6rem;
+}
+
+/* The shell: a lesson sidebar and the page. */
+.shell { display: block; }
+.sidebar {
+  border-bottom: 1px solid var(--rule); background: #f7f8f7; padding: .8rem 1.1rem 1.2rem;
+}
+.sidebar-title {
+  margin: .2rem 0 .6rem; font-size: .72rem; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--muted); font-weight: 650;
+}
+.sidebar-title span { display: block; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.sidebar .mod { border-top: 1px solid var(--rule); padding: .35rem 0; }
+.sidebar .mod:first-of-type { border-top: 0; }
+.sidebar .mod > summary {
+  cursor: pointer; font-weight: 600; font-size: .95rem; padding: .25rem 0; list-style: none;
+}
+.sidebar .mod > summary::-webkit-details-marker { display: none; }
+.sidebar .mod > summary::before { content: "\25B8"; display: inline-block; width: 1em; color: var(--muted); }
+.sidebar .mod[open] > summary::before { content: "\25BE"; }
+.sidebar .modn {
+  display: inline-block; min-width: 1.4em; color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.sidebar ol { list-style: none; margin: .1rem 0 .4rem; padding: 0 0 0 .2rem; }
+.sidebar li a {
+  display: block; padding: .28rem .4rem .28rem .2rem; border: 0; border-radius: 6px;
+  font-size: .92rem; color: var(--muted); line-height: 1.35;
+}
+.sidebar li a .num {
+  display: inline-block; min-width: 1.6em; color: #97a0ac; font-variant-numeric: tabular-nums;
+}
+.sidebar li a[aria-current="page"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.sidebar li a[aria-current="page"] .num { color: var(--accent); }
+.sidebar li a.is-done .num::after { content: " \2713"; color: var(--accent); }
+
+/* Lesson header, mark-done and the pager. */
+.lessonhead { border-left: 3px solid var(--accent); padding: .1rem 0 .1rem .8rem; margin: 1.2rem 0 1.4rem; }
+.lessonhead .eyebrow { margin: 0 0 .25rem; }
+.lessonhead .cando { margin: 0; font-size: .95rem; color: #33383f; }
+.donebar { margin: 2rem 0 .4rem; }
+.markdone {
+  font: inherit; font-size: .92rem; padding: .45rem .8rem; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600;
+}
+.markdone[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.donestate { color: var(--accent); font-size: .9rem; margin: .4rem 0 0; }
+.pager { display: flex; gap: .8rem; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 1rem; margin: 1.2rem 0 0; }
+.pager a { border: 0; max-width: 48%; font-size: .92rem; }
+.pager a span { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pager .next { text-align: right; margin-left: auto; }
+
+/* Course home: modules as a path. */
+.path { list-style: none; padding: 0; margin: 1.2rem 0 0; counter-reset: none; }
+.path .pmodule { border-top: 1px solid var(--rule); padding: 1.1rem 0 .6rem; }
+.path .pmodule:first-child { border-top: 0; }
+.path .pmodule h2 { margin: 0 0 .2rem; font-size: 1.1rem; }
+.path .pblurb { margin: 0 0 .5rem; color: var(--muted); font-size: .93rem; }
+.path ol { list-style: none; margin: 0; padding: 0; }
+.path li a {
+  display: grid; grid-template-columns: 2rem 1fr auto; gap: .1rem .6rem; align-items: baseline;
+  border: 0; padding: .5rem .5rem; border-radius: 8px;
+}
+.path li a:hover { background: var(--accent-soft); }
+.path .pnum { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 650; }
+.path .ptitle { font-weight: 600; color: var(--ink); }
+.path .pmin { color: var(--muted); font-size: .82rem; }
+.path .pintro { grid-column: 2 / 4; color: var(--muted); font-size: .9rem; }
+
+@media (min-width: 62rem) {
+  .shell { display: grid; grid-template-columns: 17rem minmax(0, 1fr); align-items: start; }
+  .sidebar {
+    position: sticky; top: 0; max-height: 100vh; overflow-y: auto;
+    border-bottom: 0; border-right: 1px solid var(--rule); padding: 1.2rem 1rem 2rem;
+  }
+  .wrap { margin: 0; }
+  header.top .navtoggle { display: none !important; }
+}
+@media (max-width: 61.99rem) {
+  .js header.top .navtoggle { display: inline-block; }
+  .js .sidebar { display: none; }
+  .js.navopen .sidebar { display: block; }
+}
+
+.sixty { background: var(--accent-soft); border: 1px solid #cfe2da; border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.sixty .eyebrow { color: var(--accent); }
+.sixty p { margin: .35rem 0 0; }
+.warn { background: var(--warn-soft); border: 1px solid #f0dcc2; border-radius: 10px; padding: .9rem 1.1rem; margin: 1rem 0; }
+.warn .eyebrow { color: var(--warn); }
+figure.code { margin: 1rem 0; }
+figure.code figcaption {
+  font: 600 .78rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent); padding: .35rem .6rem; background: var(--accent-soft);
+  border: 1px solid #cfe2da; border-bottom: 0; border-radius: 8px 8px 0 0;
+}
+figure.code pre {
+  margin: 0; overflow-x: auto; background: var(--code-bg); border: 1px solid var(--rule);
+  border-radius: 0 0 8px 8px; padding: .7rem .8rem;
+  font: .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--code-bg); padding: .1em .3em; border-radius: 4px; }
+figure.code code { background: none; padding: 0; font-size: 1em; }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .92rem; }
+th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+ol, ul { padding-left: 1.2rem; }
+li { margin: .3rem 0; }
+.grid { display: grid; gap: .9rem; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+.toc { border: 1px solid var(--rule); border-radius: 10px; padding: .8rem 1rem; background: var(--card); font-size: .93rem; }
+.toc ol { margin: .3rem 0 0; }
+footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem; color: var(--muted); font-size: .88rem; }
+.pill { display: inline-block; font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); border: 1px solid #cfe2da; margin-right: .35rem; }
+.qa { border-left: 3px solid var(--accent); padding-left: .9rem; margin: 1.3rem 0; }
+.qa .q { font-weight: 620; }
+.qa .a { margin: .3rem 0 0; }
+.qa .why { color: var(--muted); font-size: .9rem; margin-top: .35rem; }
+@media (max-width: 760px) {
+  header.top nav.row { display: none; }
+  header.top .menu { display: block; }
+}
+@media (min-width: 761px) {
+  header.top nav.row { flex-wrap: wrap; white-space: normal; overflow: visible; }
+  header.top .bar { align-items: center; }
+}
+
+
+
+/* the "in plain words" box at the top of a page */
+.plain { background: #f7f9f7; border: 1px solid #dfe6e1; border-left: 4px solid var(--accent); border-radius: 10px; padding: .9rem 1.1rem; margin: 1.1rem 0; }
+.plain .eyebrow { color: var(--accent); }
+.plain p { margin: .5rem 0 0; font-size: 1.02rem; line-height: 1.6; }
+
+/* trade-off pairs and the framework page */
+.pair { border-left: 3px solid #cfe2da; padding: .1rem 0 .1rem .9rem; margin: 1.2rem 0; }
+.pair h3 { margin: .2rem 0 .3rem; font-size: 1.05rem; }
+.pair p { margin: .3rem 0; }
+.pair .switch { color: #555; font-size: .95rem; }
+.pair .say { font-style: italic; background: #f6f8f6; border-radius: 8px; padding: .45rem .6rem; }
+.steps li { margin: .45rem 0; }
+.small { color: var(--muted); font-size: .9rem; }
+.sources li { margin: .3rem 0; }
+
+
+/* The architecture figure animates as an explanation: a token walks down the
+   lanes, boxes light as the request reaches them, the repair arc fires after
+   QC, and the ledger counts up. All CSS except the ledger number, and all of
+   it off under prefers-reduced-motion or when printing. With scripts off the
+   figure is complete and still. */
+@keyframes archLane { 0%, 8% { opacity: .55 } 16%, 74% { opacity: 1 } 100% { opacity: .55 } }
+@keyframes archBox { 0%, 8% { stroke-width: 1.4 } 14%, 38% { stroke-width: 2.6 } 60%, 100% { stroke-width: 1.4 } }
+@keyframes archToken { 0% { opacity: 0; transform: translateY(0) } 8% { opacity: 1 } 72% { opacity: 1; transform: translateY(24px) } 100% { opacity: 0; transform: translateY(24px) } }
+@keyframes archRepair { 0%, 56% { opacity: 0 } 62%, 80% { opacity: 1 } 88%, 100% { opacity: 0 } }
+.arch-lane { animation: archLane 7.2s ease-in-out infinite; }
+.arch-box { animation: archBox 7.2s ease-in-out infinite; }
+.arch-token { fill: var(--accent); animation: archToken 7.2s linear infinite; }
+.arch-repair { animation: archRepair 7.2s ease-in-out infinite; }
+.arch-ledger { fill: var(--accent); }
+
+/* Decision rows arrive in order as you read down them. */
+.js .decisions tr { opacity: 0; transform: translateY(5px); transition: opacity .3s ease, transform .3s ease; }
+.js .decisions tr.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-lane, .arch-box, .arch-token, .arch-repair { animation: none !important; }
+  .arch-token { opacity: 0; }
+  .js .decisions tr { opacity: 1; transform: none; transition: none; }
+}
+
+
+/* The failure checklist: three short lines per row, and a visible marker for
+   the places this project does not detect the failure yet. */
+.checklist td { vertical-align: top; font-size: .93rem; }
+.checklist td:first-child { color: var(--ink); }
+.checklist .gap { display: block; margin-top: .25rem; color: var(--warn); font-size: .85rem; }
+.checklist .gap::before { content: "not yet: "; font-weight: 650; }
+
+/* On a phone three columns of prose become three slivers. Below 700px each row
+   becomes a card and each cell carries its own label, so the checklist still
+   reads in the order it is meant to be said out loud. */
+@media (max-width: 700px) {
+  .checklist, .checklist tbody, .checklist tr, .checklist td { display: block; width: 100%; }
+  .checklist tr:first-child { display: none; }
+  .checklist tr { border: 0; border-top: 1px solid var(--line); padding: .7rem 0 .2rem; }
+  .checklist td { padding: 0 0 .5rem; font-size: .95rem; }
+  .checklist td::before {
+    content: attr(data-label);
+    display: block; margin-bottom: .1rem;
+    font-size: .68rem; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted); font-weight: 650;
+  }
+}
+
+@media print {
+  header.top { position: static; }
+  .arch-token { display: none; }
+  .js .decisions tr { opacity: 1 !important; transform: none !important; }
+  /* The architecture diagram is tall by nature: scale it to one printed page
+     rather than letting it split across two. */
+  .diagram-arch { break-inside: avoid; page-break-inside: avoid; }
+  .diagram-arch svg { max-height: 235mm; width: auto; }
+
+  .sidebar, .navtoggle, .pager, .donebar, #progress { display: none !important; }
+  .shell { display: block; }
+  header.top .menu { display: none; }
+  body { background: #fff; font-size: 11pt; }
+  a { color: #000; border: 0; }
+  .sixty, .warn, .card { break-inside: avoid; }
+}
+
+/* ---- Diagrams ------------------------------------------------------------
+   Inline SVG, generated by diagrams.py. Nothing here is required to read a
+   diagram: with scripts off every node is at full opacity and the arrows are
+   plain lines. The motion only says which way to read. */
+#progress {
+  position: fixed; top: 0; left: 0; height: 3px; width: 0;
+  background: var(--accent); z-index: 60; transition: width .12s linear;
+}
+figure.diagram {
+  margin: 1.4rem 0; padding: .6rem .5rem .3rem;
+  background: var(--card); border: 1px solid var(--rule); border-radius: 12px;
+}
+figure.diagram svg.dg { display: block; width: 100%; height: auto; max-width: 30rem; margin: 0 auto; }
+figure.diagram figcaption {
+  font-size: .82rem; color: var(--muted); padding: .5rem .6rem .3rem; line-height: 1.45;
+}
+.dg text { font-family: inherit; }
+.dg .dg-box { stroke-width: 1.6; stroke-linejoin: round; }
+.dg .dg-ghost { stroke-width: 1; opacity: .45; }
+.dg .dg-t { font-size: 13.5px; font-weight: 620; fill: var(--ink); text-anchor: middle; }
+.dg .dg-s { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.dg .dg-n { font-size: 10.5px; fill: var(--warn); }
+.dg .dg-label { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+.dg .dg-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+.dg .dg-head { stroke-width: 1.8; }
+.dg .dg-ok { stroke: var(--accent); }
+.dg .dg-loop { stroke: var(--accent); stroke-width: 1.9; }
+.dg .dg-loop-label { fill: var(--accent); }
+
+/* Node lighting. Only when JS is on: with scripts off nothing is hidden. */
+.js .dg-node { opacity: .16; transition: opacity .45s ease; }
+.js .dg-node.is-lit { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dg .dg-edge { stroke-dasharray: 6 7; animation: dgflow 1.15s linear infinite; }
+  .dg .dg-head { animation: none; stroke-dasharray: none; }
+  .dg .dg-loop { animation: dgpulse 1.9s ease-in-out infinite; }
+  .dg .dg-loop.dg-head { animation: none; }
+}
+@keyframes dgflow { to { stroke-dashoffset: -26; } }
+@keyframes dgpulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+/* ---- Scroll reveal ------------------------------------------------------- */
+.js .reveal { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; }
+.js .reveal.in { opacity: 1; transform: none; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+  .js .dg-node { opacity: 1; transition: none; }
+  .dg .dg-edge, .dg .dg-loop { animation: none; }
+}
+
+/* The cost bars grow from the left when their diagram lights up, so the eye
+   reads the proportion instead of the numbers. */
+.dg .dg-rl { font-size: 11px; fill: var(--ink); }
+.dg .dg-rv { font-size: 11px; fill: var(--muted); font-weight: 600; }
+.dg-bars .dg-node .dg-box { transform-box: fill-box; transform-origin: left center; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
+.js .dg-bars .dg-node:not(.is-lit) .dg-box { transform: scaleX(0.02); }
+@media (prefers-reduced-motion: reduce) {
+  .js .dg-bars .dg-node:not(.is-lit) .dg-box { transform: none; }
+  .dg-bars .dg-node .dg-box { transition: none; }
+}
+
+/* Print. The scroll reveal only un-hides what the observer has seen, and a
+   printed page never runs the observer for anything below the fold - so the
+   first PDF I made of the room page was a header and three blank pages. Print
+   shows everything, always, and never animates. */
+@media print {
+  .js .reveal { opacity: 1 !important; transform: none !important; }
+  .js .dg-node { opacity: 1 !important; }
+  .js .dg-bars .dg-node:not(.is-lit) .dg-box { transform: none !important; }
+  .dg .dg-edge, .dg .dg-loop { animation: none; stroke-dasharray: none; }
+  #progress { display: none; }
+  figure.diagram { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  .dg-anim .dg-chunk, .dg-anim .dg-dot, .dg-anim .dg-draw, .dg-anim .dg-spin,
+  .dg-anim .dg-travel, .dg-anim .dg-step, .dg-anim .dg-up2, .dg-anim .dg-down1,
+  .dg-anim .dg-down2, .dg-anim .dg-metric-in, .dg-anim .dg-metric-out {
+    animation: none !important;
+  }
+  .dg-metric-in { opacity: 1; }
+  .dg-metric-out { opacity: 0; }
+}
+
+/* ---- Animated diagrams ---------------------------------------------------
+   Every animation below is decoration on a picture that already works: with
+   scripts off, with reduced motion, and in print the elements sit at their
+   natural state. The custom property is how "start when the diagram is on
+   screen" reaches every child - animation-play-state is not inherited, but
+   custom properties are. */
+.dg-anim { --dg-play: paused; }
+.dg-anim.is-lit { --dg-play: running; }
+.dg-anim .dg-chunk, .dg-anim .dg-dot, .dg-anim .dg-draw, .dg-anim .dg-spin,
+.dg-anim .dg-travel, .dg-anim .dg-step, .dg-anim .dg-up2, .dg-anim .dg-down1,
+.dg-anim .dg-down2, .dg-anim .dg-metric-in, .dg-anim .dg-metric-out {
+  animation-play-state: var(--dg-play, running);
+}
+
+@keyframes dgchunk {
+  0% { transform: scaleX(.08); opacity: .1; }
+  10%, 88% { transform: none; opacity: 1; }
+  100% { transform: scaleX(.08); opacity: .1; }
+}
+.dg-chunk { transform-box: fill-box; transform-origin: left center; animation: dgchunk 7s ease-in-out infinite both; }
+
+@keyframes dgpop {
+  0% { opacity: 0; transform: translateY(-10px) scale(.4); }
+  8%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px) scale(.4); }
+}
+.dg-dot { transform-box: fill-box; transform-origin: center; animation: dgpop 9s ease-out infinite both; }
+
+@keyframes dgdraw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+.dg-draw { animation: dgdraw 1.6s ease forwards; }
+
+@keyframes dgspin { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.dg-spin { animation: dgspin 7s linear infinite; }
+@keyframes dgtravel {
+  0% { offset-distance: 0%; }
+  42%, 62% { offset-distance: 75%; }
+  100% { offset-distance: 100%; }
+}
+.dg-travel { animation: dgtravel 8s ease-in-out infinite; }
+
+@keyframes dgstep {
+  0% { opacity: .12; }
+  10%, 90% { opacity: 1; }
+  100% { opacity: .12; }
+}
+.dg-step { animation: dgstep 6s ease infinite both; }
+
+@keyframes dgup2 { 0%, 35% { transform: translateY(0); } 50%, 90% { transform: translateY(-72px); } 100% { transform: translateY(0); } }
+@keyframes dgdown1 { 0%, 35% { transform: translateY(0); } 50%, 90% { transform: translateY(36px); } 100% { transform: translateY(0); } }
+@keyframes dgdown2 { 0%, 35% { transform: translateY(0); } 50%, 90% { transform: translateY(72px); } 100% { transform: translateY(0); } }
+.dg-up2 { animation: dgup2 9s ease-in-out infinite both; }
+.dg-down1 { animation: dgdown1 9s ease-in-out infinite both; }
+.dg-down2 { animation: dgdown2 9s ease-in-out infinite both; }
+@keyframes dgfadeout { 0%, 35% { opacity: 1; } 50%, 90% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes dgfadein { 0%, 35% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.dg-metric-out { opacity: 0; animation: dgfadeout 9s ease infinite both; }
+.dg-metric-in { animation: dgfadein 9s ease infinite both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-anim .dg-chunk, .dg-anim .dg-dot, .dg-anim .dg-draw, .dg-anim .dg-spin,
+  .dg-anim .dg-travel, .dg-anim .dg-step, .dg-anim .dg-up2, .dg-anim .dg-down1,
+  .dg-anim .dg-down2, .dg-anim .dg-metric-in, .dg-anim .dg-metric-out {
+    animation: none !important;
+  }
+  .dg-metric-in { opacity: 1; }
+  .dg-metric-out { opacity: 0; }
+}
+
+/* --- diagram variants and small-screen reading (deeper design pages) --- */
+figure.diagram.wide svg.dg { max-width: 44rem; }
+figure.diagram.dg-xl svg.dg { max-width: 52rem; }
+.dg .dg-t { font-size: 15px; }
+.dg .dg-s { font-size: 12px; }
+.dg .dg-label { font-size: 11.5px; }
+.dg .dg-cap { font-size: 11px; fill: var(--muted); text-anchor: start; }
+.dg .dg-num { font-size: 12px; font-weight: 700; fill: var(--accent); text-anchor: start; }
+.dg .dg-fail { stroke: #b3423a; }
+.dg .dg-dash { stroke-dasharray: 5 4; }
+.dg .dg-fail-label { font-size: 11.5px; font-weight: 600; fill: #b3423a; text-anchor: middle; }
+
+@media (max-width: 640px) {
+  figure.diagram { overflow-x: auto; }
+  figure.diagram svg.dg { min-width: 26rem; }
+  figure.diagram.wide svg.dg { min-width: 34rem; }
+  figure.diagram.dg-xl svg.dg { min-width: 40rem; }
+  table { display: block; font-size: .95rem; }
+  table tr { display: block; margin: .55rem 0; padding: .55rem .7rem; border: 1px solid var(--rule); border-radius: .6rem; background: var(--card); }
+  table tr:first-child { display: none; }
+  table th, table td { display: block; border: 0; padding: .1rem 0; text-align: left; }
+  table td:first-child { font-weight: 600; }
+}
+
+</style>
+<style id="flow-css">
+figure.diagram.flow { padding: .55rem .4rem .15rem; }
+figure.diagram.flow svg.dg { max-width: 26rem; }
+figure.diagram.flow .fl-node path { stroke-width: 1.5; stroke-linejoin: round; }
+figure.diagram.flow .dg-t { font-size: 12.5px; font-weight: 650; fill: var(--ink); text-anchor: middle; }
+figure.diagram.flow .dg-s { font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+figure.diagram.flow .dg-el { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.diagram.flow .dg-fb { font-size: 10.5px; fill: #8f2f28; text-anchor: start; }
+figure.diagram.flow .dg-wb { font-size: 10.5px; fill: #6d3a0c; text-anchor: start; }
+figure.diagram.flow .dg-badge { font-size: 10.5px; font-weight: 700; fill: #fff; text-anchor: middle; }
+figure.diagram.flow .dg-legend { font-size: 10.5px; fill: var(--muted); text-anchor: start; }
+figure.diagram.flow .dg-edge { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+figure.diagram.flow .dg-head { stroke: var(--muted); }
+figure.diagram.flow .dg-dash { stroke-dasharray: 5 4; }
+figure.diagram.flow .dg-solid { stroke-dasharray: none !important; animation: none !important; }
+.fl-list { list-style: none; padding-left: 0; margin: .9rem 0 1.3rem; }
+.fl-list li { display: grid; grid-template-columns: 2.1rem 1fr; gap: 0 .55rem; margin: .6rem 0; align-items: start; }
+.fl-k { font: 700 .8rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); }
+.fl-k.is-fail { color: #b3423a; }
+.fl-k.is-warn { color: var(--warn); }
+@media (max-width: 640px) { figure.diagram.flow svg.dg { min-width: 0 !important; } }
+@media print {
+  figure.diagram.flow { break-inside: avoid; page-break-inside: avoid; }
+  figure.diagram.flow svg.dg { width: auto; height: auto; max-width: 15.5cm; max-height: 21.5cm; }
+}
+
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Pages</button>
+  <p class="pill" id="coursepct" title="pages you have marked done"><span>0%</span></p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Refined pages <span>3 pages &middot; 39 min</span></p>
+<nav class="course" aria-label="Refined pages">
+<details class="mod" open><summary><span class="modn">1</span> Problem breakdown</summary><ol><li><a href="refined-feed.html"><span class="num">1</span> Design a news feed</a></li><li><a href="refined-uploads.html"><span class="num">2</span> Design file uploads</a></li><li><a href="refined-payments.html"><span class="num">3</span> Design a payment flow</a></li></ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Refined &middot; Problem breakdown &middot; 9 sections &middot; 13 min</p><p class="cando"><strong>You should be able to</strong> say why a retried payment is dangerous, show the record that makes it safe, and close on the job that assumes you were wrong.</p></div>
+<h1>Design a payment flow</h1>
+<p class="lede">Money makes retries dangerous, and every network makes retries necessary. The design is a key chosen before the first attempt, a record written before the call leaves, a ledger that only ever appends, and a job that assumes something went wrong.</p>
+
+<h2>1. What they are really asking</h2>
+<p>They are asking whether you understand that a payment is the one write in your system that cannot be repeated by accident, and that the network gives you no way to tell "the charge failed" from "the answer was lost". So the question is really about how you make a second attempt safe, and how you prove it was safe.</p>
+<p>They are also checking whether you know that your database and the payment provider can disagree, and that the disagreement is normal rather than exceptional, which is why the design ends with a reconciliation job rather than a retry loop.</p>
+
+<h2>2. Requirements</h2>
+<p>Say these out loud. Two of them, the no-double-charge rule and the latency budget, decide the whole shape of the answer.</p>
+<h3>Functional</h3>
+<ul>
+  <li><strong>Pay.</strong> A user pays for an order with a card, once, even if their phone retries the request.</li>
+  <li><strong>Status.</strong> The user and the order service can ask whether a payment succeeded, is processing, or failed.</li>
+  <li><strong>Refund.</strong> A payment can be refunded in full or in part, and a refund is itself retryable.</li>
+  <li><strong>Record.</strong> Every movement of money is recorded permanently, and the records add up.</li>
+  <li><strong>Reconcile.</strong> Each day the provider's settlement file is compared against our records, and every difference is explained.</li>
+</ul>
+<h3>Non-functional, with the numbers that decide the design</h3>
+<table>
+  <tr><th>Requirement</th><th>Number</th><th>Why that number, and what it decides</th></tr>
+  <tr><td>No double charge</td><td>Zero, by construction</td><td>Not "rare". It is enforced by a unique constraint on the idempotency key, and tested by running every handler twice in the test suite. This is the requirement that shapes the API.</td></tr>
+  <tr><td>Payments</td><td>10M a day, so 116/s average and 580/s at peak</td><td>A checkout peaks at 5&times; average during a sale, because buyers arrive together when a price changes. The peak sizes the connection pool and the PSP concurrency limit, not the database.</td></tr>
+  <tr><td>Our latency budget</td><td>p99 250 ms, of which the provider takes 180 ms</td><td>The provider's own p99 is about 180 ms, so our work gets 70 ms: two writes and one cached read. This is why the provider call cannot sit inside a database transaction.</td></tr>
+  <tr><td>Write availability</td><td>99.99%</td><td>52.6 minutes of downtime a year, from 525,600 &times; 0.0001. Enough for two failovers. A payment API that is down is a shop that is shut, so it gets the higher number.</td></tr>
+  <tr><td>Durability</td><td>Survives the loss of one availability zone</td><td>A synchronous replica in a second zone, with the commit acknowledged only after both have it. It costs about a millisecond and it is the difference between a bad afternoon and an audit.</td></tr>
+  <tr><td>Audit retention</td><td>7 years, immutable</td><td>Set by tax law and card network rules, not by taste. It is the reason the ledger is append-only: you cannot retain what you overwrite.</td></tr>
+  <tr><td>Card data</td><td>Never stored, never logged</td><td>PCI DSS scope, the card industry's security standard. If a card number touches your server you inherit an audit regime, so the card goes straight to the provider and you keep a token.</td></tr>
+  <tr><td>Amounts</td><td>Integer minor units</td><td>Paise, cents. Never a float: 0.1 + 0.2 is not 0.3 in binary floating point, and a rounding error in money is a support ticket at best.</td></tr>
+  <tr><td>Idempotency window</td><td>24 hours</td><td>Longer than any realistic retry, and one row per payment: 10M rows a day at about 200 bytes is 2 GB, which is affordable. After the window, the same key is a new request.</td></tr>
+</table>
+<p>Two numbers are load-bearing. "Zero double charges" turns the API into one that requires a key. "The provider takes 180 ms of a 250 ms budget" is what forbids holding a database transaction open across the provider call: at 580 payments a second, 180 ms each is about 104 connections held open doing nothing.</p>
+
+<h2>3. Core entities</h2>
+<table>
+  <tr><th>Entity</th><th>Fields</th><th>What it is for</th></tr>
+  <tr><td><strong>Payment</strong></td><td>payment_id, order_id, amount_minor, currency, status, created_at</td><td>The intent to take money for an order. Status moves only forwards: created, processing, succeeded, failed, refunded.</td></tr>
+  <tr><td><strong>Idempotency record</strong></td><td>key, request_hash, state, response_body, created_at, expires_at</td><td>The memory of a request. Unique on the key, so a retry cannot become a second payment. <code>request_hash</code> catches a key reused with different amounts.</td></tr>
+  <tr><td><strong>Ledger entry</strong></td><td>entry_id, payment_id, account, direction, amount_minor, currency, created_at</td><td>One line of an append-only book. Every payment writes two lines, a debit and a credit, which must sum to zero.</td></tr>
+  <tr><td><strong>Provider attempt</strong></td><td>attempt_id, payment_id, provider_ref, request_sent_at, result, raw_response</td><td>One call out to the payment provider. There can be more than one, and the raw response is what you show an auditor.</td></tr>
+  <tr><td><strong>Outbox event</strong></td><td>event_id, payment_id, type, payload, published_at</td><td>A message written in the same commit as the ledger, then sent later. It is how you avoid "money moved, order never shipped".</td></tr>
+  <tr><td><strong>Refund</strong></td><td>refund_id, payment_id, amount_minor, status, idempotency_key</td><td>A separate movement with its own key, because refunds are retried by support tools more often than payments are.</td></tr>
+</table>
+<p>The <strong>ledger</strong> is the noun to get right. It is append-only, which means rows are never updated or deleted, only added, and it is double-entry, which means every payment writes two rows that sum to zero. Those two properties are what let you rebuild any balance from the book rather than trusting a stored total.</p>
+
+<h2>4. API</h2>
+<p>One header carries the whole design. The request body is ordinary; the key is what makes the endpoint safe.</p>
+<figure class="code"><figcaption>the key goes in a header, and it is chosen by the client before the first attempt</figcaption><pre><code>POST /v1/payments
+  Idempotency-Key: 7d3f0c1a-...          # generated once, reused on every retry
+  { "order_id": "o_8812", "amount_minor": 49900, "currency": "INR",
+    "payment_method": "pm_9f2c..." }
+201 { "payment_id": "pay_01H...", "status": "processing", "ledger_ref": "le_77..." }
+
+# a retry with the same key and the same body
+200 { "payment_id": "pay_01H...", "status": "succeeded", ... }   # the stored answer
+# the same key with a different body
+409 { "error": "idempotency_key_reuse" }
+
+GET  /v1/payments/{payment_id}
+200  { "status": "succeeded", "amount_minor": 49900, "attempts": 1 }
+
+POST /v1/payments/{payment_id}/refunds
+  Idempotency-Key: 5b1e...
+  { "amount_minor": 10000, "reason": "damaged" }
+201 { "refund_id": "rf_01H...", "status": "processing" }
+
+POST /webhooks/provider        # signature verified before the body is trusted
+200                            # answer fast, then work in the background</code></pre></figure>
+<p>An <strong>idempotency key</strong> is a client-generated identifier for one logical request. Send it twice and the server does the work once and replays the first answer, which is why a retry is safe and why the client never has to know whether the first attempt landed. Generating it on the client, before the first attempt, is the part that matters: a key generated on the server per request protects nothing.</p>
+<p>The status codes are the contract. The first success is 201 and every replay is 200 with the original body, so a client can tell "I created this" from "this already existed" without parsing. And a key reused with a different body is a 409 rather than a silent second charge, because that combination is almost always a bug in the caller.</p>
+
+<h2>5. High level design</h2>
+<p>Nine boxes. The left column is your system, the two provider boxes are the part you do not control, and the last box is the one that fixes the days when the two disagree.</p>
+<figure class="diagram flow" id="flow-payments">
+<svg class="dg" viewBox="0 0 340 956" role="img" aria-label="A payment flow in nine steps: the client sends a payment with an idempotency key, the API claims the key in an idempotency record, the ledger appends a debit and a credit in one commit with an outbox event, the call goes out to the payment provider, the provider answers or stays silent, a verified webhook moves the payment forward, and a daily reconcile compares the settlement file with the ledger. Two branches are marked: a timeout where the outcome is unknown, and a duplicated webhook." xmlns="http://www.w3.org/2000/svg">
+<path d="M66.7,413.0 L66.7,465.0" stroke="#6b7280" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>
+<path d="M129.3,413.0 L129.3,465.0" stroke="#6b7280" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>
+<g class="fl-node"><path d="M11.0,10.8 Q98.0,10.8 185.0,10.7 Q191.3,10.2 191.9,17.0 Q192.1,39.0 191.3,61.0 Q191.4,67.9 185.0,67.5 Q98.0,67.9 11.0,67.1 Q3.3,68.4 3.9,61.0 Q4.0,39.0 4.4,17.0 Q3.7,9.2 11.0,10.5 Z" fill="#fff" stroke="#6b7280"/>
+<circle cx="17" cy="12.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="15.6">1</text>
+<text class="dg-t" x="98.0" y="42.0">client</text>
+<text class="dg-s" x="98.0" y="60.0">pays, retries freely</text></g>
+<g class="fl-node"><path d="M11.0,110.2 Q98.0,110.3 185.0,110.2 Q192.8,109.8 192.5,117.0 Q191.8,139.0 192.1,161.0 Q192.3,167.7 185.0,167.3 Q98.0,168.0 11.0,168.4 Q4.2,167.9 4.3,161.0 Q3.4,139.0 3.4,117.0 Q3.7,110.6 11.0,109.5 Z" fill="#fff" stroke="#6b7280"/>
+<circle cx="17" cy="112.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="115.6">2</text>
+<text class="dg-t" x="98.0" y="142.0">payments API</text>
+<text class="dg-s" x="98.0" y="160.0">claims the key first</text></g>
+<g class="fl-node"><path d="M4.0,218.0 A94.0,8.0 0 0 1 192.0,218.0 L192.0,260.0 A94.0,8.0 0 0 1 4.0,260.0 L4.0,218.0 A94.0,8.0 0 0 1 192.0,218.0 L192.0,218.0 A94.0,8.0 0 0 1 4.0,218.0 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<circle cx="17" cy="212.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="215.6">3</text>
+<text class="dg-t" x="98.0" y="244.0">idempotency record</text>
+<text class="dg-s" x="98.0" y="262.0">key to outcome</text></g>
+<g class="fl-node"><path d="M4.0,318.0 A94.0,8.0 0 0 1 192.0,318.0 L192.0,360.0 A94.0,8.0 0 0 1 4.0,360.0 L4.0,318.0 A94.0,8.0 0 0 1 192.0,318.0 L192.0,318.0 A94.0,8.0 0 0 1 4.0,318.0 Z" fill="#eef5f2" stroke="#1f5f4f"/>
+<circle cx="17" cy="312.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="315.6">4</text>
+<text class="dg-t" x="98.0" y="344.0">ledger</text>
+<text class="dg-s" x="98.0" y="362.0">append-only, double entry</text></g>
+<g class="fl-node"><path d="M11.0,409.3 Q98.0,409.3 185.0,409.2 Q191.6,410.1 192.6,417.0 Q191.7,439.0 191.8,461.0 Q191.6,467.6 185.0,468.5 Q98.0,468.1 11.0,467.6 Q3.3,468.5 4.4,461.0 Q4.6,439.0 3.5,417.0 Q4.1,410.8 11.0,410.2 Z" fill="#fbfbf9" stroke="#3f444e"/>
+<circle cx="17" cy="412.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="415.6">5</text>
+<text class="dg-t" x="98.0" y="442.0">outbox</text>
+<text class="dg-s" x="98.0" y="460.0">event in the same commit</text></g>
+<g class="fl-node"><path d="M13.0,510.0 L192.0,510.0 L183.0,568.0 L4.0,568.0 Z" fill="#fff" stroke="#6b7280"/>
+<circle cx="17" cy="512.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="515.6">6</text>
+<text class="dg-t" x="98.0" y="542.0">provider call</text>
+<text class="dg-s" x="98.0" y="560.0">leaves, may time out</text></g>
+<g class="fl-node"><path d="M13.0,610.0 L192.0,610.0 L183.0,668.0 L4.0,668.0 Z" fill="#fff" stroke="#6b7280"/>
+<circle cx="17" cy="612.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="615.6">7</text>
+<text class="dg-t" x="98.0" y="642.0">provider</text>
+<text class="dg-s" x="98.0" y="660.0">charge, decline, silence</text></g>
+<g class="fl-node"><path d="M11.0,710.8 Q98.0,709.4 185.0,710.9 Q191.2,709.8 191.1,717.0 Q192.6,739.0 192.3,761.0 Q192.9,768.5 185.0,768.8 Q98.0,768.1 11.0,768.9 Q4.4,767.7 4.9,761.0 Q3.8,739.0 3.4,717.0 Q3.2,709.9 11.0,709.5 Z" fill="#fff" stroke="#6b7280"/>
+<circle cx="17" cy="712.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="715.6">8</text>
+<text class="dg-t" x="98.0" y="742.0">webhook handler</text>
+<text class="dg-s" x="98.0" y="760.0">their word, verified</text></g>
+<g class="fl-node"><path d="M11.0,810.8 Q98.0,810.8 185.0,809.5 Q191.3,810.1 191.4,817.0 Q192.1,839.0 192.6,861.0 Q191.6,867.9 185.0,868.7 Q98.0,867.9 11.0,867.7 Q4.7,868.6 4.7,861.0 Q4.3,839.0 3.8,817.0 Q4.3,810.6 11.0,810.3 Z" fill="#fff" stroke="#6b7280"/>
+<circle cx="17" cy="812.0" r="9.5" fill="#1f5f4f"/><text class="dg-badge" x="17" y="815.6">9</text>
+<text class="dg-t" x="98.0" y="842.0">reconcile</text>
+<text class="dg-s" x="98.0" y="860.0">settlement file, daily</text></g>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,68.0 Q97.5,89.0 98.0,110.0"/><path class="dg-edge dg-head" d="M98.0,110.0 L93.6,101.4 M98.0,110.0 L102.4,101.4"/>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,168.0 Q97.6,189.0 98.0,210.0"/><path class="dg-edge dg-head" d="M98.0,210.0 L93.6,201.4 M98.0,210.0 L102.4,201.4"/>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,268.0 Q97.8,289.0 98.0,310.0"/><path class="dg-edge dg-head" d="M98.0,310.0 L93.6,301.4 M98.0,310.0 L102.4,301.4"/>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,368.0 Q98.5,389.0 98.0,410.0"/><path class="dg-edge dg-head" d="M98.0,410.0 L93.6,401.4 M98.0,410.0 L102.4,401.4"/>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,468.0 Q98.1,489.0 98.0,510.0"/><path class="dg-edge dg-head" d="M98.0,510.0 L93.6,501.4 M98.0,510.0 L102.4,501.4"/>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,568.0 Q98.1,589.0 98.0,610.0"/><path class="dg-edge dg-head" d="M98.0,610.0 L93.6,601.4 M98.0,610.0 L102.4,601.4"/>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,668.0 Q98.6,689.0 98.0,710.0"/><path class="dg-edge dg-head" d="M98.0,710.0 L93.6,701.4 M98.0,710.0 L102.4,701.4"/>
+<path class="dg-edge" style="stroke-dasharray:none" d="M98.0,768.0 Q97.3,789.0 98.0,810.0"/><path class="dg-edge dg-head" d="M98.0,810.0 L93.6,801.4 M98.0,810.0 L102.4,801.4"/>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M192,539.0 L207,539.0"/><path d="M208,539.0 L199.4,534.6 M208,539.0 L199.4,543.4" fill="none" stroke="#b3423a" stroke-width="1.6"/>
+<g class="fl-node"><path d="M214.0,517.2 Q272.0,516.7 330.0,517.1 Q336.6,516.5 336.8,523.0 Q335.2,539.0 336.1,555.0 Q336.1,560.5 330.0,561.1 Q272.0,560.9 214.0,560.9 Q208.4,560.1 207.8,555.0 Q208.5,539.0 207.4,523.0 Q208.7,516.5 214.0,517.3 Z" fill="#fdf1f0" stroke="#b3423a"/><circle cx="223" cy="519.0" r="9.5" fill="#b3423a"/><text class="dg-badge" x="223" y="522.6">6a</text><text class="dg-fb" x="216" y="543.0">the call times out</text><text class="dg-fb" x="216" y="558.0">outcome unknown</text></g>
+<path class="dg-edge dg-dash" stroke="#b3423a" d="M208,539.0 L203.0,539.0 L203.0,839.0 L193,839.0"/><path d="M192,839.0 L200.6,834.6 M192,839.0 L200.6,843.4" fill="none" stroke="#b3423a" stroke-width="1.6"/>
+<path class="dg-edge dg-dash" stroke="#8a4b12" d="M192,739.0 L207,739.0"/><path d="M208,739.0 L199.4,734.6 M208,739.0 L199.4,743.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<g class="fl-node"><path d="M214.0,716.4 Q272.0,716.9 330.0,716.9 Q335.2,717.4 336.0,723.0 Q336.3,739.0 336.1,755.0 Q336.1,761.0 330.0,760.6 Q272.0,761.7 214.0,760.3 Q208.7,761.7 208.0,755.0 Q208.5,739.0 208.3,723.0 Q208.2,716.6 214.0,716.7 Z" fill="#fdf3e7" stroke="#8a4b12"/><circle cx="223" cy="719.0" r="9.5" fill="#8a4b12"/><text class="dg-badge" x="223" y="722.6">8a</text><text class="dg-wb" x="216" y="743.0">a duplicate webhook</text><text class="dg-wb" x="216" y="758.0">handler is idempotent</text></g>
+<path class="dg-edge dg-dash" stroke="#8a4b12" d="M208,739.0 L197.0,739.0 L197.0,839.0 L193,839.0"/><path d="M192,839.0 L200.6,834.6 M192,839.0 L200.6,843.4" fill="none" stroke="#8a4b12" stroke-width="1.6"/>
+<path class="dg-edge" d="M6,896.0 L26,896.0"/><text class="dg-legend" x="32" y="900.0">the flow, in order</text><path class="dg-edge dg-dash" stroke="#b3423a" d="M6,916.0 L26,916.0"/><text class="dg-legend" x="32" y="920.0">where it fails</text><path class="dg-edge dg-dash" stroke="#8a4b12" d="M6,936.0 L26,936.0"/><text class="dg-legend" x="32" y="940.0">the slow path</text>
+</svg>
+<figcaption>Every attempt claims the key before it calls the provider, writes the ledger and the outbox in one commit, and is settled the next day against the provider's own file. The red branch is a timeout, where nobody in your system knows whether money moved.</figcaption></figure>
+<ol class="steps fl-list">
+  <li><span class="fl-k">1</span><span><strong>The client pays, and retries freely.</strong> It generates the key once, before the first attempt, and reuses it for every retry. That is the whole basis of safety.</span></li>
+  <li><span class="fl-k">2</span><span><strong>The API claims the key.</strong> An insert into the idempotency table with a unique constraint, before anything else happens. If the insert fails, this request is a duplicate.</span></li>
+  <li><span class="fl-k">3</span><span><strong>The record holds the outcome.</strong> In-flight while the call is out, done with the stored response afterwards, so a replay never reaches the provider at all.</span></li>
+  <li><span class="fl-k">4</span><span><strong>The ledger appends two rows.</strong> A debit and a credit that sum to zero. Rows are never updated, which is what makes seven years of history possible.</span></li>
+  <li><span class="fl-k">5</span><span><strong>The outbox is written in the same commit.</strong> The event that tells the order service to ship exists in the same transaction as the ledger, so it cannot be lost.</span></li>
+  <li><span class="fl-k">6</span><span><strong>The call leaves for the provider.</strong> This is the only place in the design where the outcome is not under your control.</span></li>
+  <li><span class="fl-k is-fail">6a</span><span><strong>The call times out.</strong> The charge may have happened. Nobody in your system knows, which is why the record stays in-flight and the reconcile job exists.</span></li>
+  <li><span class="fl-k">7</span><span><strong>The provider answers, or does not.</strong> A card is charged, declined, or the request is accepted and confirmed later. All three are normal outcomes.</span></li>
+  <li><span class="fl-k">8</span><span><strong>The webhook is verified, then handled.</strong> The signature proves the provider sent it. The handler is keyed on the provider's reference, so a second delivery changes nothing.</span></li>
+  <li><span class="fl-k is-warn">8a</span><span><strong>The webhook arrives twice, or out of order.</strong> Both are expected. The handler is idempotent, so a duplicate is a no-op and a late success can still move a payment forward.</span></li>
+  <li><span class="fl-k">9</span><span><strong>Reconcile settles the day.</strong> The provider's settlement file is compared with the ledger, and every difference is classified, repaired or reversed, and alerted on.</span></li>
+</ol>
+
+<h2>6. Deep dives</h2>
+<p>Three. The idempotency record, the ledger and its one transaction, and the job that assumes you were wrong.</p>
+
+<h3>Deep dive one: the idempotency record, and the window it cannot close</h3>
+<p>The record is one row, inserted before the provider is called. The unique constraint on the key is the whole safety mechanism: two concurrent retries both try to insert, one wins, and the loser reads the winner's row. State is <code>in-flight</code> or <code>done</code>. In-flight means "someone is working on this and you should wait"; done means "here is the answer, replay it".</p>
+<p>The 24-hour window is a design choice with a number behind it. A retry happens within seconds or minutes; a day is far longer than any retry and still costs only 2 GB a day at 10M payments. After the window the key is gone and the same string is a new request, which is acceptable because a client that retries a day later has lost its own state and is really making a new purchase.</p>
+<p>Now the honest part, and this is what separates a real answer from a recited one. The record closes the window between your own retries, not the window inside the provider call. If the process dies after the request leaves and before the answer is written, the record says in-flight and the truth is unknown. Two things shrink that window. First, send your own key to the provider as their idempotency key, so a retry of the same charge is deduplicated at their end as well, not just yours. Second, when a retry finds a record stuck in-flight for longer than the provider's p99, do not guess: query the provider by that key, and if the answer is still unknown, leave it to reconcile. Guessing here is how systems double charge.</p>
+
+<h3>Deep dive two: the ledger, and the one transaction</h3>
+<p>A ledger is a book of movements, not a balance. Every payment writes two rows, one debit and one credit, and the pair sums to zero, so the book can always be checked against itself. Balances are then derived by summing rows, or maintained as a snapshot plus the rows after it, which is a cheap read and an auditable one.</p>
+<p>Why append-only: the seven-year retention rule is easy to satisfy if nothing is ever overwritten, and an auditor can be shown what the system believed on any date. An update in place destroys exactly the evidence you need.</p>
+<p>The one transaction is the other half. Three writes belong together: the two ledger rows, the idempotency record moving to done with its stored response, and the outbox event. All three commit, or none do. That is what makes "money recorded but order never told" impossible, and it is why the outbox exists at all: you cannot publish a message and commit a row atomically, so you write the message into a table in the same commit and a separate publisher drains it.</p>
+<p>The provider call is deliberately outside that transaction. Holding a transaction open for the provider's 180 ms at 580 payments a second means about 104 connections held open doing nothing, which is how a payment system falls over during a sale. So the order is: claim the key, commit the intent, call the provider, then commit the outcome. The intermediate state is visible, and it is honest about being intermediate.</p>
+
+<h3>Deep dive three: reconcile, the job that assumes you were wrong</h3>
+<p>Every payment provider sends a settlement file, usually daily, listing what it actually did: charges, refunds, fees and chargebacks. Reconcile compares that file with the ledger, and its purpose is not to catch rare disasters but to catch the ordinary drift of a distributed system.</p>
+<p>The arithmetic is small. 10M lines a day parsed at 20,000 lines a second takes 500 seconds, about eight minutes, so a nightly job is not a scalability problem. It is a correctness job and it should be boring.</p>
+<p>Every line falls into one of three buckets. <strong>Charged, but missing from the ledger</strong>: the provider took money and your write was lost, which happens after a crash between the provider call and the commit. Repair forward: insert the ledger rows, mark the payment succeeded, emit the outbox event, which may ship an order late but does ship it. <strong>In the ledger, but not at the provider</strong>: a phantom. Reverse it with a compensating entry and never by deleting, because the book is append-only. <strong>Amount mismatch</strong>: usually a currency or fee error, always a human review, because it means one of the two systems misunderstood something.</p>
+<p>The rule that decides the direction of every repair is worth saying out loud: the provider's file wins on whether money moved. Your ledger wins on what it was for. And the alert is on the count of unmatched lines, not on their existence, because a handful of unmatched lines every night is the normal cost of doing this at all.</p>
+
+<h2>7. What is expected at SDE-2</h2>
+<p>The bar is not "knows what idempotency means". It is: can you put the key in the right place, in the right order, and can you describe the case where you still do not know.</p>
+<table>
+  <tr><th>A mid-level answer must contain</th><th>What makes it strong</th></tr>
+  <tr><td>An idempotency key supplied by the client, before the first attempt.</td><td>Saying why a server-generated key protects nothing, and what the 409 on key reuse is for.</td></tr>
+  <tr><td>A unique constraint, named as the enforcement.</td><td>Describing the two concurrent retries racing on the insert, and which one loses.</td></tr>
+  <tr><td>A ledger that is append-only.</td><td>Double entry, sums to zero, balances derived rather than stored, and seven years of evidence for free.</td></tr>
+  <tr><td>One transaction for the writes that must agree.</td><td>Naming all three: ledger rows, idempotency outcome, outbox event. And saying why the provider call is outside it.</td></tr>
+  <tr><td>Refunds treated as their own retryable request.</td><td>Their own key, their own ledger pair, and the same idempotency machinery reused rather than reinvented.</td></tr>
+  <tr><td>Something about the provider being unreliable.</td><td>The timeout case, the in-flight record, the provider-side key, and reconcile as the last word.</td></tr>
+  <tr><td>A statement of what is not solved.</td><td>Admitting the window between sending the charge and recording the result, and saying how small you made it.</td></tr>
+</table>
+<p>The common mid-level failure is a design that is perfectly idempotent on your side and has nothing to say about a crash between the charge and the record. That is the case an interviewer is listening for, because it is the one that costs real money.</p>
+
+<h2>8. How to say it out loud</h2>
+<p>Forty-five minutes. This problem rewards order more than breadth, so follow the order and let the deep dives carry the weight.</p>
+<table>
+  <tr><th>Minutes</th><th>What you do</th><th>What you draw or check</th></tr>
+  <tr><td>0&ndash;3</td><td>Restate: a user pays once, retries are inevitable, the provider is outside our control. Ask three things: one provider or several, do we refund, and does the order service need to hear about success immediately.</td><td>Their answers on the left. The third answer decides whether the outbox is in scope.</td></tr>
+  <tr><td>3&ndash;8</td><td>Numbers: 10M payments a day, 580/s at peak, p99 250 ms with 180 ms of it at the provider, 99.99% availability, zero double charges by construction.</td><td>The latency bar drawn as one line with the provider's 180 ms shaded, because the empty 70 ms is your argument.</td></tr>
+  <tr><td>8&ndash;13</td><td>Entities: payment, idempotency record, ledger entry, provider attempt, outbox, refund. Say "the ledger is a book of movements, not a balance".</td><td>Six boxes with fields, and the ledger drawn as two lines with a zero underneath.</td></tr>
+  <tr><td>13&ndash;18</td><td>The API. Put the key in a header, say who generates it, and give the 201, 200 and 409 cases.</td><td>The request and the three responses, side by side.</td></tr>
+  <tr><td>18&ndash;26</td><td>Walk the nine boxes in order, and stop at box 6 to say the outcome is out of your hands.</td><td>The numbered flow with both side branches.</td></tr>
+  <tr><td>26&ndash;33</td><td>Deep dive one: the claim, the two states, the 24-hour window, and the honest admission about the in-flight case.</td><td>A small timeline: claim, call, commit, and the gap drawn as a shaded band.</td></tr>
+  <tr><td>33&ndash;38</td><td>Deep dive two: the one transaction, the three writes in it, and why 180 ms inside a transaction is 104 idle connections at peak.</td><td>The three writes inside one bracket, and the provider call outside it.</td></tr>
+  <tr><td>38&ndash;42</td><td>Deep dive three: reconcile, the three buckets, and the rule that the provider wins on whether money moved.</td><td>Two lists side by side with three arrows between them.</td></tr>
+  <tr><td>42&ndash;45</td><td>Close: the one thing you would build first is the idempotency record, because everything else can be repaired and that cannot.</td><td>Circle box 3.</td></tr>
+</table>
+<p>Phrases worth having ready: "the network cannot tell me whether that charge happened", "the provider's file wins on whether money moved", and "I would not delete that row, I would append a compensating one".</p>
+
+<h2>9. Likely follow-ups</h2>
+<div class="qa">
+  <p class="q">The client sends the same key twice at the same instant. What happens?</p>
+  <p class="a">Both insert into the idempotency table and the unique constraint lets exactly one through. The loser reads the winner's row, sees in-flight, and either waits a moment and replays the answer or returns 409 with a retry hint.</p>
+</div>
+<div class="qa">
+  <p class="q">The provider confirms a charge we had already marked failed. Now what?</p>
+  <p class="a">Move the payment forward to succeeded with a compensating entry, and let the outbox emit the success event so the order ships. Never edit the old failure out of the book: the history is the audit trail, and a late success is a normal event in card payments.</p>
+</div>
+<div class="qa">
+  <p class="q">Why not just retry the provider call until it succeeds?</p>
+  <p class="a">Because a timeout does not mean failure, so a blind retry is a second charge. The retry is only safe with a key the provider deduplicates on, and beyond a couple of attempts the right move is to stop and let reconcile decide with the settlement file.</p>
+</div>
+<div class="qa">
+  <p class="q">How do you refund part of a payment without breaking the ledger?</p>
+  <p class="a">A refund is its own payment-like object with its own key, and it appends a reversing pair for the refunded amount. The original pair is untouched, so the book still sums to zero and the refund history is its own trail.</p>
+</div>
+<div class="qa">
+  <p class="q">What if the idempotency store is unavailable?</p>
+  <p class="a">Fail the request before the provider is called, and say so. A payment API that cannot check the key must not charge, because the alternative is charging twice and apologising, which is worse than a retryable error.</p>
+</div>
+
+<footer>
+  <p>Built as interview preparation for an SDE-2 applied AI role on content systems. Every page here is written to be said out loud.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>
