@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a multi-tenant SaaS: the answer, in the room</title>
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
+<script src="assets/app.js?v=e0298764" defer></script>
+<style>
+/* The numbered flow keeps the site's hand-drawn boxes and adds a badge per
+   step. Everything here is decoration on an SVG that reads with scripts off. */
+figure.diagram svg.dg { max-width: 30rem; }
+.dg .dg-badge { stroke: #fff; stroke-width: 1.5; }
+.dg .dg-t, .dg .dg-s, .dg .dg-num, .dg .dg-fail-label { dominant-baseline: auto; }
+figure.diagram.wide svg.dg { max-width: 42rem; }
+.script td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 650; }
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Pages</button>
+  <p class="pill">Refined answer</p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Refined answers <span>the same question, answered in the room</span></p>
+<nav class="course" aria-label="Refined answers">
+<details class="mod" open><summary><span class="modn">1</span> Design rounds</summary><ol>
+<li><a href="refined-tenant.html" aria-current="page"><span class="num">1</span> Multi-tenant SaaS</a></li>
+<li><a href="refined-ratelimit.html"><span class="num">2</span> Rate limiter</a></li>
+<li><a href="refined-queue.html"><span class="num">3</span> Job queue</a></li>
+<li><a href="refined-feed.html"><span class="num">4</span> News feed</a></li>
+</ol></details>
+<details class="mod"><summary><span class="modn">2</span> Back to the course</summary><ol>
+<li><a href="index.html"><span class="num">&larr;</span> All 83 lessons</a></li>
+</ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Refined answers &middot; Page 1 of 4 &middot; 45 minute round</p><p class="cando"><strong>You should be able to</strong> pick an isolation model, price it out loud, make a cross-tenant read impossible instead of unlikely, and stop one customer from becoming everyone else's outage.</p></div>
+<h1>Design a multi-tenant SaaS</h1>
+<p class="lede">The question is not how to store the data. It is what one forgotten line of code costs when it is wrong.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>What they are really asking</li>
+    <li>Requirements</li>
+    <li>Core entities</li>
+    <li>API</li>
+    <li>High level design</li>
+    <li>Deep dives: isolation, the boundary, the noisy neighbour</li>
+    <li>What is expected at SDE-2</li>
+    <li>How to say it out loud</li>
+    <li>Likely follow-ups</li>
+  </ol>
+</div>
+
+<h2>1. What they are really asking</h2>
+<p>This question tests whether you can turn a security property (tenant A must never see tenant B's rows) into an architecture, and then price that property in dollars and latency. They are also watching for the second half, which most candidates skip: what happens when one customer sends ten times the traffic.</p>
+
+<h2>2. Requirements</h2>
+<h3>Functional</h3>
+<ul>
+  <li><strong>F1.</strong> Sign a user in and resolve which tenant (one paying customer, whose data must never mix with anyone else's) they belong to, on every single request.</li>
+  <li><strong>F2.</strong> Create, read, update and delete tenant-owned records. Documents stand in for the records, since the shape matters less than the scoping.</li>
+  <li><strong>F3.</strong> Enforce a per-tenant quota and record usage for billing.</li>
+  <li><strong>F4.</strong> Onboard a tenant (create, seed, invite) and offboard one (export, then delete).</li>
+  <li><strong>F5.</strong> Let a support engineer act across tenants, with every such action audited.</li>
+</ul>
+<h3>Non-functional, with the numbers that drive the design</h3>
+<table>
+<thead><tr><th>Requirement</th><th>Number</th><th>Why that number</th></tr></thead>
+<tbody>
+<tr><td>Tenants</td><td>5,000</td><td>The point where one database per tenant at roughly $60 a month becomes $300k a year of idle capacity, so a pooled model has to be the default.</td></tr>
+<tr><td>Users</td><td>40,000 daily active</td><td>Eight users per tenant on average. Small teams, many of them, which is the shape that makes per-tenant provisioning expensive and cross-tenant leakage likely.</td></tr>
+<tr><td>Traffic</td><td>700 requests a second at peak</td><td>40,000 users x 300 requests a day = 12M requests a day. A day is about 10<sup>5</sup> seconds, so 120 a second average, and business hours plus a morning spike give roughly 6x average, rounded to 700.</td></tr>
+<tr><td>Read latency</td><td>200 ms p99</td><td>A page render budgets about a second for five calls in sequence. One call that eats 500 ms ruins the page, so each call gets 200.</td></tr>
+<tr><td>Write latency</td><td>400 ms p99</td><td>A write pays for a durable commit plus the usage event. Twice the read budget is honest about the commit.</td></tr>
+<tr><td>Availability</td><td>99.95%</td><td>0.05% of 8,760 hours in a year is 4.4 hours of allowed downtime. That buys you maintenance windows and no more, which is what an enterprise contract asks for.</td></tr>
+<tr><td>Data isolation</td><td>Zero cross-tenant reads</td><td>Not a percentage. One leaked row is a reportable breach, so the design has to make the mistake impossible rather than rare.</td></tr>
+<tr><td>Recovery</td><td>RPO (recovery point objective, how much data you may lose) 5 minutes; RTO (recovery time objective, how long you may be down) 1 hour</td><td>Continuous archiving gives the 5 minutes. Restoring one tenant's slice into a running cluster is the one hour.</td></tr>
+<tr><td>Storage</td><td>400 GB of documents</td><td>5,000 tenants x 80 MB, and 80 MB is 200 documents of 400 KB each. Small enough for one primary, large enough that a per-tenant copy is wasteful.</td></tr>
+</tbody>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+<thead><tr><th>Entity</th><th>Fields</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><strong>Tenant</strong></td><td>id, name, plan, status (active, suspended, deleting), region, created_at</td><td>The unit of billing, quota, deletion and, later, placement.</td></tr>
+<tr><td><strong>User</strong></td><td>id, email, password_hash, created_at</td><td>A person. Global, because one person can belong to two tenants.</td></tr>
+<tr><td><strong>Membership</strong></td><td>tenant_id, user_id, role (owner, editor, viewer, support), invited_by</td><td>The join that decides access. The composite key is the tenant boundary in human form.</td></tr>
+<tr><td><strong>Document</strong></td><td>id, tenant_id, title, body, version, updated_at, deleted_at</td><td>tenant_id is on every row, indexed first, never null.</td></tr>
+<tr><td><strong>UsageRecord</strong></td><td>tenant_id, period_start, api_calls, documents, storage_bytes</td><td>Written by a consumer, read by billing. Append-only.</td></tr>
+<tr><td><strong>AuditEvent</strong></td><td>id, actor_user_id, tenant_id, action, target, at, request_id</td><td>Support access and deletion both land here.</td></tr>
+</tbody>
+</table>
+
+<h2>4. API</h2>
+<p>One rule shapes the whole surface: the tenant is never a parameter. It travels in the signed token, so a client cannot ask for another tenant's data even by accident.</p>
+<figure class="code"><figcaption>the whole public surface, six calls</figcaption><pre><code>POST /v1/auth/token
+  req   { "email": "ada@acme.example", "password": "..." }
+  res   { "token": "eyJ...", "tenant_id": "t_8f2", "role": "editor", "expires_in": 900 }
+
+GET /v1/documents?limit=50&amp;cursor=eyJpZCI6...
+  res   { "items": [ { "id": "d_1", "title": "Q3 plan", "updated_at": "..." } ],
+          "next_cursor": "eyJpZCI6..." }
+
+POST /v1/documents
+  req   { "title": "Q3 plan", "body": "..." }
+  res   201 { "id": "d_1", "version": 1 }
+
+PATCH /v1/documents/{id}
+  req   { "title": "Q3 plan, v2", "if_version": 1 }
+  res   200 { "id": "d_1", "version": 2 }        // 409 if the version moved
+
+GET /v1/usage?from=2026-12-01&amp;to=2026-12-31
+  res   { "api_calls": 912004, "documents": 811, "storage_bytes": 334000000 }
+
+POST /v1/admin/tenants/{id}/export          // support only, audited
+  res   202 { "job_id": "j_77", "status": "queued" }</code></pre></figure>
+<ul>
+  <li>Every response is scoped. There is no <code>tenant_id</code> in any request body or path, and a code review rule says one never gets added.</li>
+  <li>Reads are cursor-paginated, not offset, because a tenant with 200 documents and a tenant with 200,000 must use the same query shape.</li>
+  <li><code>if_version</code> makes writes optimistic, so two editors in one tenant do not silently overwrite each other.</li>
+  <li>Errors are deliberately boring: 404 for a document in another tenant, never 403. A 403 would confirm the id exists.</li>
+</ul>
+
+<h2>5. High level design</h2>
+<p>Seven steps. The order matters, because each step narrows what the next one can touch.</p>
+<figure class="diagram wide">
+<svg class="dg" viewBox="0 0 440 623" role="img" aria-label="Seven numbered steps of a multi-tenant request, with the missing-tenant branch leaving step five"><g class="dg-node"><path class="dg-box" d="M14.5,11.1 L192.8,11.2 Q202.2,10.2 201.1,20.6 L201.6,65.5 Q202.9,74.9 193.6,75.0 L15.3,74.4 Q6.2,75.7 6.0,66.4 L6.3,19.2 Q6.5,11.2 14.6,10.2 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="29" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="33" style="text-anchor:middle;fill:#fff">1</text><text class="dg-t" x="39" y="34" style="text-anchor:start;font-size:13px">Sign in, tenant claim</text><text class="dg-s" x="39" y="49" style="text-anchor:start">tid sealed in a signed token</text><text class="dg-s" x="39" y="64" style="text-anchor:start">15 min, refreshed</text></g><g class="dg-node"><path class="dg-box" d="M15.7,113.0 L193.4,113.7 Q202.4,113.8 201.8,122.5 L201.9,168.8 Q202.7,176.3 192.3,176.5 L15.8,176.9 Q6.2,176.6 6.0,167.8 L5.7,122.2 Q6.2,113.7 15.3,113.8 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="131" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="135" style="text-anchor:middle;fill:#fff">2</text><text class="dg-t" x="39" y="136" style="text-anchor:start;font-size:13px">Gateway resolves tenant</text><text class="dg-s" x="39" y="151" style="text-anchor:start">one lookup, cached 60 s</text><text class="dg-s" x="39" y="166" style="text-anchor:start">plan and status attached</text></g><g class="dg-node"><path class="dg-box" d="M15.6,215.9 L193.3,214.4 Q202.6,215.8 202.7,224.1 L202.4,269.5 Q202.6,279.1 192.6,278.2 L15.6,279.9 Q5.3,279.5 5.8,269.4 L5.6,224.5 Q6.7,214.2 15.2,214.2 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="233" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="237" style="text-anchor:middle;fill:#fff">3</text><text class="dg-t" x="39" y="238" style="text-anchor:start;font-size:13px">Quota check</text><text class="dg-s" x="39" y="253" style="text-anchor:start">token bucket per tenant</text><text class="dg-s" x="39" y="268" style="text-anchor:start">in memory, not SQL</text></g><g class="dg-node"><path class="dg-box" d="M15.4,316.7 L193.7,317.9 Q202.0,317.9 201.7,325.2 L202.2,371.2 Q201.5,380.8 193.2,380.4 L14.2,381.7 Q5.7,381.8 6.7,371.8 L5.9,326.0 Q6.3,317.2 15.1,317.2 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="335" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="339" style="text-anchor:middle;fill:#fff">4</text><text class="dg-t" x="39" y="340" style="text-anchor:start;font-size:13px">Transaction opens</text><text class="dg-s" x="39" y="355" style="text-anchor:start">SET LOCAL app.tenant_id</text><text class="dg-s" x="39" y="370" style="text-anchor:start">one transaction, no longer</text></g><g class="dg-node"><path class="dg-box" d="M15.8,419.0 L192.9,419.4 Q201.5,418.6 202.9,428.0 L202.1,473.1 Q201.8,483.1 192.1,483.2 L15.2,482.2 Q6.2,482.9 6.3,473.7 L6.4,428.4 Q5.1,418.2 15.3,419.8 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="437" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="441" style="text-anchor:middle;fill:#fff">5</text><text class="dg-t" x="39" y="442" style="text-anchor:start;font-size:13px">Row policy filters</text><text class="dg-s" x="39" y="457" style="text-anchor:start">every table, every query</text><text class="dg-s" x="39" y="472" style="text-anchor:start">no tid, no rows</text></g><g class="dg-node"><path class="dg-box" d="M14.6,520.9 L193.2,520.7 Q201.8,520.7 201.8,530.2 L201.6,575.8 Q202.5,584.1 193.1,585.4 L14.7,584.5 Q6.5,584.5 5.4,575.9 L6.4,529.3 Q5.7,520.7 15.6,520.9 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="539" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="543" style="text-anchor:middle;fill:#fff">6</text><text class="dg-t" x="39" y="544" style="text-anchor:start;font-size:13px">Response, then metering</text><text class="dg-s" x="39" y="559" style="text-anchor:start">usage event to a queue</text><text class="dg-s" x="39" y="574" style="text-anchor:start">billed a minute later</text></g><path class="dg-edge" d="M104,75 L104,110"/><path class="dg-edge dg-head" d="M104,110 L100.0,102.0 M104,110 L108.0,102.0" fill="none"/><path class="dg-edge" d="M104,177 L104,212"/><path class="dg-edge dg-head" d="M104,212 L100.0,204.0 M104,212 L108.0,204.0" fill="none"/><path class="dg-edge" d="M104,279 L104,314"/><path class="dg-edge dg-head" d="M104,314 L100.0,306.0 M104,314 L108.0,306.0" fill="none"/><path class="dg-edge" d="M104,381 L104,416"/><path class="dg-edge dg-head" d="M104,416 L100.0,408.0 M104,416 L108.0,408.0" fill="none"/><path class="dg-edge" d="M104,483 L104,518"/><path class="dg-edge dg-head" d="M104,518 L100.0,510.0 M104,518 L108.0,510.0" fill="none"/><path class="dg-edge dg-dash" d="M202,451 L212,451 L212,457" fill="none" style="stroke:#b3423a"/><path class="dg-edge dg-head" d="M215,457.0 L207,453.0 M215,457.0 L207,461.0" fill="none" style="stroke:#b3423a"/><g class="dg-node"><path class="dg-box" d="M225.6,424.4 L428.7,425.3 Q436.7,424.9 435.5,431.3 L436.1,481.4 Q436.6,489.6 428.4,488.6 L225.6,489.3 Q218.6,488.7 217.3,481.6 L218.5,431.6 Q217.7,424.9 224.9,424.8 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-fail-label" x="226" y="438" style="text-anchor:start;fill:#8a4b12">on failure</text><text class="dg-t" x="226" y="453" style="text-anchor:start;font-size:12.5px">No tid in scope</text><text class="dg-s" x="226" y="467" style="text-anchor:start">policy matches nothing</text><text class="dg-s" x="226" y="480" style="text-anchor:start">a 500, never a leak</text></g></svg>
+
+
+<figcaption>Six steps and one guard. Step 5 is where a forgotten tenant becomes a loud 500 instead of a quiet leak, and that is the whole point of putting the policy in the database rather than in the service.</figcaption>
+</figure>
+<ol class="steps">
+  <li><strong>Sign in and claim.</strong> The auth service verifies the password, picks the tenant from the user's memberships, and signs a token that carries <code>tid</code> (tenant id) and <code>role</code>. Fifteen minutes, because a revoked member must lose access quickly.</li>
+  <li><strong>Gateway resolves the tenant.</strong> One lookup of the tenant row gives plan, status and region, cached for 60 seconds. A suspended tenant is cut here, before it costs a database query.</li>
+  <li><strong>Quota check.</strong> A token bucket (a counter that refills at a fixed rate and caps at a burst size) per tenant, held in memory on the gateway. Cheap, and it protects the database from the one customer who scripts against the API.</li>
+  <li><strong>Transaction opens with the tenant set.</strong> The service borrows a connection, starts a transaction and runs <code>SET LOCAL app.tenant_id = 't_8f2'</code>. Local means the setting dies with the transaction, so the next request on that pooled connection starts clean.</li>
+  <li><strong>Row policy filters.</strong> A row-level security policy on every tenant table appends <code>tenant_id = current_setting('app.tenant_id')</code> to every statement. Application code writes ordinary SQL and still cannot read across tenants.</li>
+  <li><strong>Respond, then meter.</strong> The response goes back; a usage event goes to a queue and a consumer folds it into the usage table a minute later. Billing must never sit in the request path.</li>
+</ol>
+<p>What is deliberately not in the path: cross-tenant reporting (a separate read replica and a batch job), search (its own index, filtered by tenant at query time), and file storage (one bucket prefix per tenant, signed URLs that expire in five minutes).</p>
+
+<h2>6. Deep dives</h2>
+<p>Three of them, and each one is a place the design is actually decided rather than described.</p>
+
+<h3>6.1 Isolation model: what one mistake costs</h3>
+<table>
+<thead><tr><th>Model</th><th>Shape</th><th>Cost per tenant a month</th><th>What a bug reaches</th></tr></thead>
+<tbody>
+<tr><td><strong>Pooled</strong></td><td>Shared tables, a <code>tenant_id</code> column on every row</td><td>About $0.15 (400 GB on one primary, split 5,000 ways)</td><td>Every tenant at once</td></tr>
+<tr><td><strong>Bridge</strong></td><td>One schema per tenant, shared database</td><td>About $1 (one schema, one set of indexes per tenant)</td><td>One tenant's data, if the <code>search_path</code> is wrong</td></tr>
+<tr><td><strong>Silo</strong></td><td>One database, key and region per tenant</td><td>About $60 (smallest managed instance, 24x7)</td><td>One tenant, and only that one</td></tr>
+</tbody>
+</table>
+<p>At 5,000 tenants the difference between pooled and silo is $300k a year, which is why nobody starts at the bottom of that table. Start pooled with the tenant column, the policy, and a documented route to move a large customer into its own database. The route is the part candidates skip and the part an enterprise buyer asks about in the first call: export the tenant's rows, stand up the new database, dual-write for a week, compare row counts and checksums, then flip the routing key stored on the tenant row. Because the tenant row already carries a region and a status, the same table can carry a <code>shard</code> field later without touching application code.</p>
+<p>The signal to move: one tenant above about 15% of the primary's writes, or a contract that names a country the shared cluster cannot sit in. Both are business triggers, not technical ones, which is why you say them out loud.</p>
+
+<h3>6.2 The boundary: make the mistake impossible</h3>
+<p>Three layers, and you want all three because each catches what the previous one misses.</p>
+<ol>
+  <li><strong>The token carries it.</strong> <code>tid</code> is signed, so a client cannot forge or edit it. Nothing in the URL, nothing in a header, nothing in a body.</li>
+  <li><strong>The transaction carries it.</strong> <code>SET LOCAL</code> binds the tenant to the transaction, not the connection. A pooled connection handed to the next request has no tenant, so the policy matches nothing.</li>
+  <li><strong>The policy enforces it.</strong> Row-level security (a database feature that appends a filter to every statement on a table) makes the check part of the table, not part of the query.</li>
+</ol>
+<figure class="code"><figcaption>the two lines that turn a policy from documentation into enforcement</figcaption><pre><code>ALTER TABLE document ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON document
+  USING      (tenant_id = current_setting('app.tenant_id')::text)
+  WITH CHECK (tenant_id = current_setting('app.tenant_id')::text);
+
+-- WITH CHECK is the half people forget: it is what stops an INSERT
+-- that writes someone else's tenant_id from being committed.</code></pre></figure>
+<p>Two failure modes decide whether this actually holds. First, the application connects as the table owner, and in Postgres the owner bypasses policies unless you force them; the fix is a separate role that owns nothing, plus <code>FORCE ROW LEVEL SECURITY</code>. Second, a session variable that outlives its request: a connection returned to the pool still holding <code>app.tenant_id = 't_1'</code> will happily serve the next tenant's query. <code>SET LOCAL</code> removes that bug by construction, and a test that borrows a connection twice with no tenant in between proves it in CI rather than in an incident review.</p>
+<p>The last layer is boring and cheap: a lint rule that fails any SQL string containing <code>FROM document</code> without a policy-covered table, and a nightly job that runs the same query as two tenants and compares row counts. If the counts match, you have a bug.</p>
+
+<h3>6.3 The noisy neighbour</h3>
+<p>One tenant with a script can starve everyone sharing the primary, and the mechanism is rarely CPU. It is usually connections and locks.</p>
+<ul>
+  <li><strong>Connections.</strong> 5,000 tenants x 10 pooled connections each would be 50,000, and a Postgres primary falls over well before that. Each service pod holds a fixed pool (say 20), a pooler in front multiplexes them, and the database sees a few hundred connections no matter how many tenants are awake.</li>
+  <li><strong>Quota.</strong> The token bucket in step 3 is per tenant, sized by plan: 20 requests a second on the starter plan, 200 on business. Cheap plans cannot buy a shared outage.</li>
+  <li><strong>Concurrency, not just rate.</strong> A tenant may run 4 document writes at once. Rate limiting alone lets a burst of slow writes hold every connection while staying under the per-second cap.</li>
+  <li><strong>Statement timeouts.</strong> Every transaction gets a 3 second limit and the API gets a 1 second budget. A runaway query dies alone instead of dragging the primary.</li>
+  <li><strong>Fair queueing for background work.</strong> Export and import jobs go to a queue keyed by tenant, and the consumer takes one job per tenant before taking a second from the same one. One 400 GB export then delays itself, not the queue.</li>
+</ul>
+<p>Say the numbers back as a sentence: "starter tenants get 20 requests a second and 4 concurrent writes, so a bad script at 3am slows that tenant down and leaves the other 4,999 alone." That sentence is what separates an SDE-2 answer from a diagram.</p>
+
+<h2>7. What is expected at SDE-2</h2>
+<table>
+<thead><tr><th>An SDE-2 answer must contain</th><th>What makes it strong</th></tr></thead>
+<tbody>
+<tr><td>A tenant id on every row, and one sentence saying the client never supplies it.</td><td>Choosing the model with a price per tenant, and naming the migration path before anyone asks.</td></tr>
+<tr><td>One enforcement point, named: the policy in the database, not a helper function everyone remembers to call.</td><td>Knowing that <code>SET LOCAL</code> exists because connections are pooled, and that a session variable leaks.</td></tr>
+<tr><td>A quota or rate limit per tenant.</td><td>Tying it to plan tiers and to concurrency, and giving the connection arithmetic rather than the word "pooling".</td></tr>
+<tr><td>Usage metering off the request path.</td><td>Saying why: billing in the path turns a queue backlog into a checkout outage.</td></tr>
+<tr><td>Deletion as a real flow, with export first.</td><td>Naming the awkward part: backups and the search index still hold the data, so deletion is a job with a completion record.</td></tr>
+</tbody>
+</table>
+<p>The gap between the two columns is usually one thing: numbers with a reason attached. A mid-level answer says "we rate limit per tenant". A strong answer says "20 a second on starter, because a starter tenant has 8 users and no client of theirs should need more".</p>
+
+<h2>8. How to say it out loud</h2>
+<p>A 45 minute round, minute by minute. Times are for a round where they let you drive; if they interrupt, answer, then come back to the line you were on rather than restarting.</p>
+<table class="script">
+<thead><tr><th>Clock</th><th>What you do</th><th>What you say</th></tr></thead>
+<tbody>
+<tr><td>0:00</td><td>Nothing on the board yet. Repeat the question in one sentence.</td><td>"So: a SaaS product where many customers share our infrastructure and must never see each other's data. I'll design the request path first, then spend most of the time on isolation and on one bad customer."</td></tr>
+<tr><td>0:02</td><td>Ask two questions, then stop asking.</td><td>"Two things change my answer. Will a big customer ever demand their own database, and is data residency in scope? If you don't care, I'll assume documents only and one region."</td></tr>
+<tr><td>0:04</td><td>Top left of the board: numbers, boxed, and left there.</td><td>"5,000 tenants, 40,000 daily users, 700 requests a second at peak, 400 GB. 200 ms reads, 99.95%. I'll come back to these."</td></tr>
+<tr><td>0:06</td><td>Six entity boxes, arrows only where a key lives.</td><td>"Tenant, user, membership, document, usage, audit. One person can sit in two tenants, so membership is its own row and the tenant id never lives on the user."</td></tr>
+<tr><td>0:09</td><td>Four API lines, no bodies yet.</td><td>"Sign in, list, create, patch, plus usage. Notice what is missing: the tenant is in the token, never in the URL. That is the whole security design in one line."</td></tr>
+<tr><td>0:12</td><td>Draw the numbered flow while you talk, 1 to 6, and put the failure arrow on step 5.</td><td>"Token, gateway, quota, transaction, policy, response. If the tenant is missing at step 5 the policy matches nothing, so we get a 500 and not a leak."</td></tr>
+<tr><td>0:18</td><td>Check in, once.</td><td>"That's the shape. Do you want me to go deeper on isolation, or on the noisy neighbour?" Take whichever they pick and spend the next fifteen minutes there.</td></tr>
+<tr><td>0:20</td><td>Isolation table, three rows, price in each row.</td><td>"Pooled, schema per tenant, database per tenant. Fifteen cents, a dollar, sixty dollars. At 5,000 tenants the top row is the only one that fits a startup budget, so pooled with a policy, and here is the route out for a big customer."</td></tr>
+<tr><td>0:26</td><td>Two lines of SQL on the board, then a box for the leaked connection.</td><td>"Enable the policy, add the check. Two ways this fails anyway: the app connects as owner and bypasses it, and a connection goes back to the pool still holding a tenant. SET LOCAL kills the second, FORCE plus a separate role kills the first."</td></tr>
+<tr><td>0:32</td><td>Noisy neighbour: connections first, then quota.</td><td>"50,000 connections is what kills the primary, so a pooler holds it near a few hundred. Then 20 requests a second on starter, 4 concurrent writes, 3 second statement timeout, and a queue that takes one job per tenant."</td></tr>
+<tr><td>0:38</td><td>Failure drill, unprompted.</td><td>"Three failures: the primary dies (replica promotion, 30 seconds, reads degraded), a tenant floods us (quota, then the queue), and someone deploys a query without the policy (the policy still applies, and the nightly two-tenant count check catches the rest)."</td></tr>
+<tr><td>0:41</td><td>Delete and export, briefly, because they always ask.</td><td>"Offboarding is export to a signed link, then a delete job, then a completion record. Backups age out in 30 days, so the honest answer is: gone from the live system in an hour, gone from backups in 30 days."</td></tr>
+<tr><td>0:43</td><td>Close. Name the weak point yourself.</td><td>"The weakest part of this is cross-tenant analytics, which I moved to a replica and a batch job. If I had another ten minutes I'd design the shard routing key, because that's what lets a big customer leave the pool without a rewrite."</td></tr>
+</tbody>
+</table>
+<p>Three habits that carry the whole round. Draw before you speak, so the sentence lands on a box. Put every number on the board and leave it, so you can point back at it. And when they push, say what breaks first rather than defending the diagram.</p>
+
+<h2>9. Likely follow-ups</h2>
+<div class="qa"><p class="q">"What if one user belongs to two tenants?"</p><p class="a">The token carries one tenant at a time, chosen at sign-in, and switching tenants means a new token. Membership rows are the list they choose from, so nothing else in the system has to handle a two-tenant request.</p></div>
+<div class="qa"><p class="q">"How do you prove the isolation actually works?"</p><p class="a">A CI test that runs the same query as two tenants and asserts the row sets are disjoint, plus a test that borrows a pooled connection with no tenant set and expects an error. Two tests, and they fail loudly on the exact bug that leaks.</p></div>
+<div class="qa"><p class="q">"Where does encryption fit?"</p><p class="a">Encryption at rest is the provider's job and you get it for free; the interesting part is per-tenant keys for the customers who ask, which is only affordable in the silo model. Say that, because it is another reason the silo tier exists.</p></div>
+<div class="qa"><p class="q">"How do you delete a tenant's data and prove it?"</p><p class="a">Export first, then a delete job that walks every table by tenant id and writes a completion record with row counts. The search index and object storage are separate steps in the same job, and backups age out on their own schedule, which you state rather than hide.</p></div>
+<div class="qa"><p class="q">"What if the token is stolen?"</p><p class="a">Fifteen minutes of access to one tenant, which is why the expiry is short and why a password change or a member removal bumps a token version on the membership row. The gateway compares that version on every request, so revocation is immediate rather than eventual.</p></div>
+
+<div class="pager"><a class="prev" href="index.html"><span>Back</span>All lessons</a><a class="next" href="refined-ratelimit.html"><span>Next</span>Design a rate limiter</a></div>
+<footer><p>Refined answers, page 1 of 4. Written to be said out loud, not read silently.</p></footer>
+</main>
+</div>
+</body>
+</html>
