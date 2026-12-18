@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a rate limiter: the answer, in the room</title>
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
+<script src="assets/app.js?v=e0298764" defer></script>
+<style>
+figure.diagram svg.dg { max-width: 30rem; }
+figure.diagram.wide svg.dg { max-width: 42rem; }
+.dg .dg-badge { stroke: #fff; stroke-width: 1.5; }
+.script td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 650; }
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Pages</button>
+  <p class="pill">Refined answer</p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Refined answers <span>the same question, answered in the room</span></p>
+<nav class="course" aria-label="Refined answers">
+<details class="mod" open><summary><span class="modn">1</span> Design rounds</summary><ol>
+<li><a href="refined-tenant.html"><span class="num">1</span> Multi-tenant SaaS</a></li>
+<li><a href="refined-ratelimit.html" aria-current="page"><span class="num">2</span> Rate limiter</a></li>
+<li><a href="refined-queue.html"><span class="num">3</span> Job queue</a></li>
+<li><a href="refined-feed.html"><span class="num">4</span> News feed</a></li>
+</ol></details>
+<details class="mod"><summary><span class="modn">2</span> Back to the course</summary><ol>
+<li><a href="index.html"><span class="num">&larr;</span> All 83 lessons</a></li>
+</ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Refined answers &middot; Page 2 of 4 &middot; 45 minute round</p><p class="cando"><strong>You should be able to</strong> pick a counting algorithm and defend it with arithmetic, keep the count correct when twenty servers ask at once, and say exactly what happens when the counter store dies.</p></div>
+<h1>Design a rate limiter</h1>
+<p class="lede">Everyone draws a box marked "Redis" and calls it done. The question is what that box does when twenty gateways hit the same key in the same millisecond.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>What they are really asking</li>
+    <li>Requirements</li>
+    <li>Core entities</li>
+    <li>API</li>
+    <li>High level design</li>
+    <li>Deep dives: the algorithm, the race, the failure</li>
+    <li>What is expected at SDE-2</li>
+    <li>How to say it out loud</li>
+    <li>Likely follow-ups</li>
+  </ol>
+</div>
+
+<h2>1. What they are really asking</h2>
+<p>This question tests whether you can hold two things at once: a small piece of state that must be read and written atomically, and a failure policy you have chosen on purpose rather than discovered in an incident. It is also a cheap way for them to see whether you know what the limiter is protecting, because a limiter that protects nothing is just a 429 generator.</p>
+
+<h2>2. Requirements</h2>
+<h3>Functional</h3>
+<ul>
+  <li><strong>F1.</strong> Decide, per request, whether a caller may proceed, against a limit like "600 requests a minute" (the rule) for a given caller (the key).</li>
+  <li><strong>F2.</strong> Enforce more than one rule at once: a short burst rule and a long daily quota, both checked on the same request.</li>
+  <li><strong>F3.</strong> Refuse with a 429 and tell the caller how much is left and when it refills, so a well-behaved client can back off without guessing.</li>
+  <li><strong>F4.</strong> Change limits per plan without a deploy, and roll a change out to a subset of traffic.</li>
+  <li><strong>F5.</strong> Keep a record of refusals, so abuse is visible and a bad rule is a dashboard rather than a support ticket.</li>
+</ul>
+<h3>Non-functional, with the numbers that drive the design</h3>
+<table>
+<thead><tr><th>Requirement</th><th>Number</th><th>Why that number</th></tr></thead>
+<tbody>
+<tr><td>Throughput</td><td>2,000 decisions a second at peak</td><td>The API peaks at 700 requests a second, and a limiter sits on every request plus internal calls, so budget three times the public rate and round up.</td></tr>
+<tr><td>Added latency</td><td>2 ms p99</td><td>The gateway's total budget is 10 ms and it already spends about 4 on TLS and routing. A limiter that costs 20 ms is a 3% tax on every request in the system.</td></tr>
+<tr><td>Keys</td><td>10,000 active</td><td>5,000 tenants plus a few thousand keys for anonymous IPs. At roughly 120 bytes a key in memory, the whole working set is about 1.2 MB, which is why one Redis instance is plenty and sharding is premature.</td></tr>
+<tr><td>Accuracy</td><td>At most 1% over the limit</td><td>Billing and abuse both tolerate a rounding error; they do not tolerate a caller doubling their allowance at a window boundary. 1% of 600 is 6 requests, which is the size of the error a well-built counter makes.</td></tr>
+<tr><td>Availability</td><td>99.99% for the limiter path</td><td>52 minutes of downtime a year, and even then the API must serve traffic. The limiter's own outage may not become the API's outage, so the failure mode is a decision you make now.</td></tr>
+<tr><td>Consistency</td><td>Exact within one key, eventual across rules</td><td>Two gateways must agree on one caller's remaining budget, or a client can farm requests across pods. Two different rules may be a few seconds stale, because a rule change is not an emergency.</td></tr>
+<tr><td>Clock</td><td>Under 50 ms skew between nodes</td><td>Windows are computed from one clock, not from each server's own, otherwise a node 200 ms ahead refills early and the boundary error comes back.</td></tr>
+</tbody>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+<thead><tr><th>Entity</th><th>Fields</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><strong>Rule</strong></td><td>id, scope (global, plan, route), limit, window_seconds, burst, cost_per_request, enabled</td><td>Configuration, not code. A rule names what it protects, so a 429 can say why.</td></tr>
+<tr><td><strong>Key</strong></td><td>hash, kind (tenant, api_key, ip), last_seen</td><td>The hashed identity the counter is kept under. Never the raw API key, so a Redis dump is not a credential dump.</td></tr>
+<tr><td><strong>Bucket</strong></td><td>key_hash, rule_id, tokens, updated_at</td><td>The mutable state: how much allowance is left right now. Two numbers per key per rule.</td></tr>
+<tr><td><strong>Decision</strong></td><td>request_id, key_hash, rule_id, allowed, remaining, at</td><td>The audit trail. Sampled, append-only, never in the request path.</td></tr>
+<tr><td><strong>Denial</strong></td><td>key_hash, rule_id, count, window_start</td><td>A rollup, so abuse review reads one row per hour rather than a million.</td></tr>
+</tbody>
+</table>
+
+<h2>4. API</h2>
+<p>Two surfaces: the decision the gateway makes on every request, and the configuration that changes the rules. The first one is a function call, not an HTTP call, which is the point.</p>
+<figure class="code"><figcaption>the decision contract, then what the caller sees</figcaption><pre><code>check(key_hash, rule_id, cost = 1, now) -&gt; Decision
+  { "allowed": true,
+    "remaining": 412,
+    "limit": 600,
+    "reset_at": "2026-12-18T11:41:00Z",
+    "retry_after": 0 }
+
+// refused
+  { "allowed": false, "remaining": 0, "limit": 600,
+    "reset_at": "...", "retry_after": 12 }
+
+// on the wire, on every response
+HTTP/1.1 200 OK
+X-RateLimit-Limit: 600
+X-RateLimit-Remaining: 412
+X-RateLimit-Reset: 1766059260
+
+HTTP/1.1 429 Too Many Requests
+Retry-After: 12
+
+PUT /v1/limits/{rule_id}          // admin, audited
+  req   { "limit": 1200, "window_seconds": 60, "burst": 60, "rollout_pct": 10 }
+  res   200 { "rule_id": "plan_business", "version": 7 }</code></pre></figure>
+<ul>
+  <li><code>cost</code> exists because not every request is equal: a search costs 1, an export costs 50. Counting requests instead of work is the most common way a limiter fails to protect anything.</li>
+  <li><code>retry_after</code> is computed from the bucket, not from the window, so a client that obeys it succeeds on the retry.</li>
+  <li>The config call is versioned and takes a rollout percentage, because a wrong limit is an outage and you want to undo it in seconds.</li>
+</ul>
+
+<h2>5. High level design</h2>
+<p>Six steps, and the whole thing lives in front of the service. If a limiter runs inside each service, every new service needs one, and they will disagree.</p>
+<figure class="diagram wide">
+<svg class="dg" viewBox="0 0 440 623" role="img" aria-label="Six numbered steps of a rate limit decision, with the Redis-unreachable branch leaving step four"><g class="dg-node"><path class="dg-box" d="M14.9,11.1 L193.8,10.9 Q202.0,11.2 201.4,20.0 L202.2,66.5 Q201.3,74.6 192.3,75.6 L15.3,74.2 Q6.9,75.8 6.3,66.2 L5.4,19.1 Q6.1,10.2 14.4,10.5 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="29" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="33" style="text-anchor:middle;fill:#fff">1</text><text class="dg-t" x="39" y="34" style="text-anchor:start;font-size:13px">Request hits the gateway</text><text class="dg-s" x="39" y="49" style="text-anchor:start">before any service work</text><text class="dg-s" x="39" y="64" style="text-anchor:start">one place, all routes</text></g><g class="dg-node"><path class="dg-box" d="M14.2,112.9 L192.9,113.6 Q202.0,113.3 202.0,122.3 L201.9,167.6 Q202.9,177.9 193.6,177.4 L14.7,176.5 Q5.6,176.2 6.5,167.8 L6.6,121.8 Q6.8,113.6 14.1,112.5 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="131" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="135" style="text-anchor:middle;fill:#fff">2</text><text class="dg-t" x="39" y="136" style="text-anchor:start;font-size:13px">Build the key</text><text class="dg-s" x="39" y="151" style="text-anchor:start">plan + api key + route</text><text class="dg-s" x="39" y="166" style="text-anchor:start">hashed, no PII in Redis</text></g><g class="dg-node"><path class="dg-box" d="M15.7,214.9 L193.9,214.8 Q201.2,215.2 202.5,223.6 L201.3,269.7 Q202.8,279.5 192.3,278.5 L14.3,278.2 Q6.5,278.4 6.1,269.9 L5.4,224.4 Q5.3,215.3 14.3,214.9 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="233" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="237" style="text-anchor:middle;fill:#fff">3</text><text class="dg-t" x="39" y="238" style="text-anchor:start;font-size:13px">Rule from local cache</text><text class="dg-s" x="39" y="253" style="text-anchor:start">pushed every 5 s</text><text class="dg-s" x="39" y="268" style="text-anchor:start">no network hop</text></g><g class="dg-node"><path class="dg-box" d="M14.5,316.6 L193.8,317.5 Q201.6,317.7 201.5,325.8 L202.6,372.3 Q201.3,381.9 192.5,380.6 L15.5,380.7 Q5.6,380.2 5.3,372.1 L5.5,326.2 Q5.8,316.9 15.8,317.0 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="335" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="339" style="text-anchor:middle;fill:#fff">4</text><text class="dg-t" x="39" y="340" style="text-anchor:start;font-size:13px">Take tokens in one call</text><text class="dg-s" x="39" y="355" style="text-anchor:start">Lua script in Redis</text><text class="dg-s" x="39" y="370" style="text-anchor:start">read, decide, write atomically</text></g><g class="dg-node"><path class="dg-box" d="M15.1,419.7 L192.4,418.4 Q202.7,419.6 201.5,427.4 L202.4,474.8 Q201.5,483.8 193.7,483.2 L14.9,482.3 Q5.2,483.8 5.5,474.4 L5.6,428.6 Q6.2,418.6 14.4,419.4 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="437" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="441" style="text-anchor:middle;fill:#fff">5</text><text class="dg-t" x="39" y="442" style="text-anchor:start;font-size:13px">Allowed or refused</text><text class="dg-s" x="39" y="457" style="text-anchor:start">200 forward, or 429</text><text class="dg-s" x="39" y="472" style="text-anchor:start">with remaining and reset</text></g><g class="dg-node"><path class="dg-box" d="M14.2,520.5 L193.1,521.6 Q202.2,520.6 202.8,529.5 L201.1,575.6 Q201.9,584.2 192.4,584.8 L15.1,584.3 Q5.8,585.7 6.9,576.3 L6.3,530.2 Q5.4,520.2 14.1,521.7 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="539" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="543" style="text-anchor:middle;fill:#fff">6</text><text class="dg-t" x="39" y="544" style="text-anchor:start;font-size:13px">Log the decision</text><text class="dg-s" x="39" y="559" style="text-anchor:start">sampled, async</text><text class="dg-s" x="39" y="574" style="text-anchor:start">abuse review, never blocking</text></g><path class="dg-edge" d="M104,75 L104,110"/><path class="dg-edge dg-head" d="M104,110 L100.0,102.0 M104,110 L108.0,102.0" fill="none"/><path class="dg-edge" d="M104,177 L104,212"/><path class="dg-edge dg-head" d="M104,212 L100.0,204.0 M104,212 L108.0,204.0" fill="none"/><path class="dg-edge" d="M104,279 L104,314"/><path class="dg-edge dg-head" d="M104,314 L100.0,306.0 M104,314 L108.0,306.0" fill="none"/><path class="dg-edge" d="M104,381 L104,416"/><path class="dg-edge dg-head" d="M104,416 L100.0,408.0 M104,416 L108.0,408.0" fill="none"/><path class="dg-edge" d="M104,483 L104,518"/><path class="dg-edge dg-head" d="M104,518 L100.0,510.0 M104,518 L108.0,510.0" fill="none"/><path class="dg-edge dg-dash" d="M202,349 L212,349 L212,355" fill="none" style="stroke:#b3423a"/><path class="dg-edge dg-head" d="M215,355.0 L207,351.0 M215,355.0 L207,359.0" fill="none" style="stroke:#b3423a"/><g class="dg-node"><path class="dg-box" d="M225.4,323.8 L428.1,323.2 Q436.0,323.4 435.7,330.9 L435.2,380.1 Q436.4,387.7 429.4,387.4 L225.5,387.7 Q217.7,387.3 218.7,380.7 L217.9,330.5 Q218.7,323.1 225.2,322.8 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-fail-label" x="226" y="336" style="text-anchor:start;fill:#8a4b12">on failure</text><text class="dg-t" x="226" y="351" style="text-anchor:start;font-size:12.5px">Redis unreachable</text><text class="dg-s" x="226" y="365" style="text-anchor:start">per-pod static limit</text><text class="dg-s" x="226" y="378" style="text-anchor:start">fail open, loudly</text></g></svg>
+
+<figcaption>Six steps and one deliberate hole. Step 4 is a single atomic call, which is what stops twenty gateways from each granting the same 600 requests. The amber branch is the decision most candidates leave unstated: if the counter store is gone, the API still serves, with a crude per-pod limit.</figcaption>
+</figure>
+<ol class="steps">
+  <li><strong>Request hits the gateway.</strong> Nothing has been done yet: no auth token verified, no service called. This is the only place where refusing is free.</li>
+  <li><strong>Build the key.</strong> The plan, the API key and the route are hashed into one short string. Hashing keeps credentials out of the counter store and keeps keys a fixed size.</li>
+  <li><strong>Look up the rule.</strong> Rules live in a config service and are pushed to every gateway every 5 seconds, so the decision needs no network hop. A 5 second staleness window is fine for a limit and not fine for a ban.</li>
+  <li><strong>Take the tokens in one call.</strong> One Lua script (a small program Redis runs server-side, so nothing else can interleave) reads the bucket, refills it by elapsed time, checks the cost, writes it back, and returns the decision.</li>
+  <li><strong>Allow or refuse.</strong> Allowed requests are forwarded with the limit headers attached. Refused requests get a 429 with <code>Retry-After</code> and never touch a service.</li>
+  <li><strong>Log the decision.</strong> Sampled and asynchronous. A limiter that writes a row per request has turned a cheap check into a database workload.</li>
+</ol>
+<p>What sits outside the path: the rule store (read through a cache), the abuse dashboards (fed from the log), and the counter store's own replication (a replica exists so a restart loses seconds, not the working set).</p>
+
+<h2>6. Deep dives</h2>
+<p>Three things decide this design: which algorithm you count with, how you make the count atomic, and what you do when the counter store is unreachable.</p>
+
+<h3>6.1 The algorithm, with the arithmetic</h3>
+<table>
+<thead><tr><th>Algorithm</th><th>State per key</th><th>What it gets wrong</th></tr></thead>
+<tbody>
+<tr><td><strong>Fixed window</strong></td><td>One counter per window</td><td>A caller sends 600 at 11:59:59 and 600 at 12:00:00 and gets 1,200 in one second, double the limit. Cheap, and wrong exactly when traffic is spiky.</td></tr>
+<tr><td><strong>Sliding log</strong></td><td>Every timestamp in the window</td><td>Exact, and unaffordable: 600 timestamps x 10,000 keys is 6M entries, over 100 MB, and each decision walks the list.</td></tr>
+<tr><td><strong>Sliding window counter</strong></td><td>Two counters</td><td>Almost exact: previous window x the fraction still in view, plus this window. Error stays under a few percent, but it cannot express "burst of 60 then 10 a second".</td></tr>
+<tr><td><strong>Token bucket</strong></td><td>Tokens plus a timestamp</td><td>Nothing structural. It is the one that matches how clients actually behave: a burst when a page loads, then a steady trickle.</td></tr>
+</tbody>
+</table>
+<p>Pick the token bucket and do the arithmetic out loud. A limit of 600 a minute becomes a refill rate of 10 tokens a second (600 / 60) with a capacity of 60, which allows a one second burst of 60 and a sustained 10 a second. The bucket refills by elapsed time, not on a timer: <code>tokens = min(capacity, tokens + elapsed_seconds * rate)</code>. A client that spends all 60 at once waits <code>(1 - 0) / 10 = 100 ms</code> for the next single token, and that number is what <code>Retry-After</code> reports. No window boundary exists, so the doubling bug cannot happen.</p>
+<p>The daily quota is a second bucket on the same key with a rate of 86,400 / 86,400 = 1 a second and a capacity of 86,400. Two rules, one script call, both must pass.</p>
+
+<h3>6.2 The race: one atomic call or nothing</h3>
+<p>The naive implementation is four commands: read the bucket, compute, write the bucket, set an expiry. Between the read and the write, every other gateway does the same read, and all of them see the same 60 tokens. At 2,000 requests a second spread over 20 gateways, a popular key sees 100 concurrent decisions a second, and the naive version lets through far more than the limit.</p>
+<figure class="code"><figcaption>the whole decision, in one script, with Redis's clock</figcaption><pre><code>-- KEYS[1] = bucket key, ARGV = capacity, rate, cost, ttl
+local b     = redis.call('HMGET', KEYS[1], 'tokens', 'ts')
+local now   = tonumber(redis.call('TIME')[1])      -- server clock, not the client's
+local tokens = tonumber(b[1]) or tonumber(ARGV[1])  -- start full
+local last   = tonumber(b[2]) or now
+tokens = math.min(tonumber(ARGV[1]), tokens + (now - last) * tonumber(ARGV[2]))
+local cost = tonumber(ARGV[3])
+local allowed = tokens &gt;= cost
+if allowed then tokens = tokens - cost end
+redis.call('HMSET', KEYS[1], 'tokens', tokens, 'ts', now)
+redis.call('EXPIRE', KEYS[1], ARGV[4])              -- idle keys die on their own
+return { allowed and 1 or 0, math.floor(tokens) }</code></pre></figure>
+<p>Four details that separate a working limiter from a demo. The clock comes from Redis, so 20 gateways with 50 ms of skew cannot refill each other's buckets. The expiry is set inside the same script, so a crash cannot leave a key with no TTL and grow memory forever. The key carries a hash tag (<code>{key_hash}</code>) so that in a Redis Cluster the bucket and any rule state land in one slot and the script stays legal. And both rules are evaluated in one round trip, because two round trips at 2 ms each already spends the whole latency budget.</p>
+<p>Rule staleness is the other half: every gateway caches rules for 5 seconds, so a limit change takes up to 5 seconds to reach all of them. That is fine for a limit. It is not fine for a ban, which is why bans live in the auth token and not in the limiter.</p>
+
+<h3>6.3 The failure: fail open, closed, or something in between</h3>
+<p>The counter store is a single point of failure that sits in front of everything, so its outage policy is a design decision, not an implementation detail. Write it as a table and say it out loud.</p>
+<table>
+<thead><tr><th>Endpoint class</th><th>Redis unreachable</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Reads, search, listing</td><td>Fail open, with a per-pod static limit</td><td>A rate limit outage must not become a product outage. Each pod allows total limit / pod count locally, so one caller still cannot take everything.</td></tr>
+<tr><td>Login, password reset</td><td>Fail closed</td><td>These are credential endpoints. Unlimited login attempts is a worse outcome than a 503 for a minute.</td></tr>
+<tr><td>Payments, exports</td><td>Fail closed above a cost threshold</td><td>Both cost real money per call, so the cheaper mistake is refusing.</td></tr>
+</tbody>
+</table>
+<p>Two more things to say while you are here. A 429 with <code>Retry-After: 12</code> sends 10,000 clients back at the same second, so add plus or minus 10% jitter (11 to 13 seconds) and the retry wave spreads over a second instead of landing as a spike. And a single hot key is fine up to roughly 50,000 operations a second on one Redis node, which is 25 times this system's peak, so sharding a counter into four and summing is a change you would only make when the dashboard says so.</p>
+
+<h2>7. What is expected at SDE-2</h2>
+<table>
+<thead><tr><th>An SDE-2 answer must contain</th><th>What makes it strong</th></tr></thead>
+<tbody>
+<tr><td>A named algorithm, and a reason the fixed window is not it.</td><td>The boundary arithmetic: 600 at 11:59:59 plus 600 at 12:00:00 is 1,200 in a second, so the "limit" is really double.</td></tr>
+<tr><td>The decision made in one atomic step, with the word Lua or an equivalent.</td><td>Knowing that read then write is not atomic, and that a client clock makes 20 gateways disagree.</td></tr>
+<tr><td>429 with headers a client can act on.</td><td><code>Retry-After</code> derived from the bucket, plus jitter so the retry wave does not arrive as one spike.</td></tr>
+<tr><td>A stated failure policy.</td><td>Splitting it by endpoint: fail open for reads, closed for login and payments, with the reasoning attached to each.</td></tr>
+<tr><td>Rules as configuration.</td><td>A rollout percentage and a version, because a wrong limit is an outage and the fix has to be seconds.</td></tr>
+</tbody>
+</table>
+<p>The mid-level answer draws the Redis box and stops. The strong answer says what is inside the box, how many round trips it costs, and what happens the minute the box is not there.</p>
+
+<h2>8. How to say it out loud</h2>
+<p>45 minutes. The algorithm comparison is the part they will grade hardest, so do not let it happen by accident in the last ten minutes.</p>
+<table class="script">
+<thead><tr><th>Clock</th><th>What you do</th><th>What you say</th></tr></thead>
+<tbody>
+<tr><td>0:00</td><td>Nothing on the board. One sentence to frame it.</td><td>"A rate limiter is a small piece of state that has to be correct under concurrency, plus a failure policy. I'll do the design first, then spend most of the time on the counter."</td></tr>
+<tr><td>0:02</td><td>Two questions, then stop.</td><td>"What is it protecting: our database, a paid upstream API, or fairness between tenants? And does it sit in the gateway or in each service? I'll assume the gateway and that we are protecting both the database and fairness."</td></tr>
+<tr><td>0:04</td><td>Numbers boxed, top left.</td><td>"2,000 decisions a second at peak, 10,000 active keys, 2 ms added p99, at most 1% over the limit, and the limiter may not take the API down."</td></tr>
+<tr><td>0:06</td><td>Five entity boxes.</td><td>"Rule, key, bucket, decision, denial rollup. The bucket is two numbers: tokens left and when it was last touched."</td></tr>
+<tr><td>0:08</td><td>The decision contract, four lines, then the two headers.</td><td>"One function, five fields back. Allowed, remaining, limit, reset, retry after. That is the API; the rest is config."</td></tr>
+<tr><td>0:10</td><td>Draw the flow 1 to 6 while talking, and put the failure arrow on step 4 immediately, not when asked.</td><td>"Key, rule, one atomic call, allow or refuse, log it. If Redis is gone, we fall back to a per-pod limit, so the API stays up."</td></tr>
+<tr><td>0:16</td><td>Check in once.</td><td>"That's the shape. The interesting part is the counter. Do you want the algorithm comparison or the concurrency problem first?"</td></tr>
+<tr><td>0:18</td><td>Four algorithms as a 2x2 on the board, with the boundary bug drawn as two arrows either side of a line.</td><td>"Fixed window doubles at the boundary: 600 either side of the line is 1,200 in one second. A log is exact and unaffordable: 600 timestamps times 10,000 keys is 100 MB. Sliding counter is close but can't express a burst. Token bucket, 10 a second with a burst of 60, which is how a browser actually behaves."</td></tr>
+<tr><td>0:25</td><td>Draw the race, then the script.</td><td>"Read, compute, write, four commands, and every gateway reads the same 60 tokens. So one Lua script: read, refill by elapsed time, subtract, expire. Clock from Redis, not from the client."</td></tr>
+<tr><td>0:32</td><td>Two rules, one call, and the cluster detail.</td><td>"Burst and daily quota in the same script call, because two round trips is the whole latency budget. The key carries a hash tag so both live in one cluster slot."</td></tr>
+<tr><td>0:35</td><td>Failure table, three rows.</td><td>"Reads fail open with a per-pod limit, login and payments fail closed. And the 429 gets jitter, or 10,000 clients come back at the same second."</td></tr>
+<tr><td>0:40</td><td>Take their follow-ups, answer in two lines, go back to the board.</td><td>Keep pointing at the numbers you boxed at 0:04. When a follow-up lands, answer with the number, then the mechanism.</td></tr>
+<tr><td>0:43</td><td>Close with the weak point.</td><td>"The weak part is the 5 second rule cache: a limit change is not instant. I'd fix that with a version on the rule and a push, but for a limit it isn't worth the complexity. What I'd build next is per-route cost, so an export can't cost the same as a search."</td></tr>
+</tbody>
+</table>
+<p>The habit that wins this round: every time you name a component, say what it costs. Two milliseconds, one round trip, 100 MB of state. The interviewer is checking whether you have ever run one of these.</p>
+
+<h2>9. Likely follow-ups</h2>
+<div class="qa"><p class="q">"Why not a fixed window? It's simpler."</p><p class="a">Because it doubles at the boundary: a caller can spend the full limit in the last second of one window and again in the first second of the next. If the limit is generous enough that doubling does not matter, a fixed window is fine, and I would say so.</p></div>
+<div class="qa"><p class="q">"How do you limit an anonymous caller behind a shared NAT?"</p><p class="a">IP keys are shared by everyone in an office, so they get a much higher limit and only for unauthenticated routes. Once the caller signs in, the key switches to the tenant, which is both fairer and harder to evade.</p></div>
+<div class="qa"><p class="q">"Can you do this without a round trip to Redis?"</p><p class="a">Yes, with a local bucket per pod that syncs every 100 ms. The cost is overshoot: 20 pods each allowing a twentieth of the limit can overshoot by up to 20% for 100 ms. Fine for a soft limit, not fine for a paid upstream.</p></div>
+<div class="qa"><p class="q">"How do you test it?"</p><p class="a">Three ways. An injectable clock so a window boundary can be tested in milliseconds, a load test that asserts the overshoot stays under 1%, and a chaos run that kills Redis and checks that reads still succeed and login still refuses.</p></div>
+<div class="qa"><p class="q">"What if one tenant is 90% of the traffic?"</p><p class="a">Then the limit is doing its job only if it is per tenant; a global limit would let one customer starve the rest. One hot key is still fine: a single Redis node handles roughly 50,000 operations a second, 25 times this peak.</p></div>
+
+<div class="pager"><a class="prev" href="refined-tenant.html"><span>Back</span>Multi-tenant SaaS</a><a class="next" href="refined-queue.html"><span>Next</span>Design a job queue</a></div>
+<footer><p>Refined answers, page 2 of 4. Written to be said out loud, not read silently.</p></footer>
+</main>
+</div>
+</body>
+</html>
