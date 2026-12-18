@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design a news feed: the answer, in the room</title>
+<link rel="stylesheet" href="assets/style.css?v=540f07d4">
+<script src="assets/app.js?v=e0298764" defer></script>
+<style>
+figure.diagram svg.dg { max-width: 30rem; }
+figure.diagram.wide svg.dg { max-width: 42rem; }
+.dg .dg-badge { stroke: #fff; stroke-width: 1.5; }
+.script td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 650; }
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<header class="top"><div class="bar">
+  <a class="brand" href="index.html">ContentOps Copilot</a>
+  <button class="navtoggle" type="button" aria-controls="sidebar" aria-expanded="false" hidden>Pages</button>
+  <p class="pill">Refined answer</p>
+</div></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+<p class="sidebar-title">Refined answers <span>the same question, answered in the room</span></p>
+<nav class="course" aria-label="Refined answers">
+<details class="mod" open><summary><span class="modn">1</span> Design rounds</summary><ol>
+<li><a href="refined-tenant.html"><span class="num">1</span> Multi-tenant SaaS</a></li>
+<li><a href="refined-ratelimit.html"><span class="num">2</span> Rate limiter</a></li>
+<li><a href="refined-queue.html"><span class="num">3</span> Job queue</a></li>
+<li><a href="refined-feed.html" aria-current="page"><span class="num">4</span> News feed</a></li>
+</ol></details>
+<details class="mod"><summary><span class="modn">2</span> Back to the course</summary><ol>
+<li><a href="index.html"><span class="num">&larr;</span> All 83 lessons</a></li>
+</ol></details>
+</nav>
+</aside>
+<main class="wrap">
+<div class="lessonhead"><p class="eyebrow">Refined answers &middot; Page 4 of 4 &middot; 45 minute round</p><p class="cando"><strong>You should be able to</strong> choose where the work happens (write or read) with the arithmetic, keep the timeline in a cache you can size on a napkin, and handle the account with 50 million followers without a special case you cannot explain.</p></div>
+<h1>Design a news feed</h1>
+<p class="lede">A feed is one decision repeated: do the work when someone posts, or when someone reads? Every other choice follows from that one.</p>
+<div class="toc">
+  <p class="eyebrow">On this page</p>
+  <ol>
+    <li>What they are really asking</li>
+    <li>Requirements</li>
+    <li>Core entities</li>
+    <li>API</li>
+    <li>High level design</li>
+    <li>Deep dives: fan-out, the cache, the ranking</li>
+    <li>What is expected at SDE-2</li>
+    <li>How to say it out loud</li>
+    <li>Likely follow-ups</li>
+  </ol>
+</div>
+
+<h2>1. What they are really asking</h2>
+<p>This question tests whether you can trade write cost against read cost using the follower distribution rather than a preference, and whether you can size the resulting cache. The second half is the one that separates people: what you do about the handful of accounts whose one post is bigger than everyone else's whole day.</p>
+
+<h2>2. Requirements</h2>
+<h3>Functional</h3>
+<ul>
+  <li><strong>F1.</strong> When someone posts, it appears in the home timelines (the merged list of everyone you follow) of their followers.</li>
+  <li><strong>F2.</strong> Reading the feed returns a page of 50 items, newest first by default, with a cursor for the next page.</li>
+  <li><strong>F3.</strong> Following and unfollowing takes effect within a few seconds.</li>
+  <li><strong>F4.</strong> A deleted post disappears everywhere, including from cached timelines.</li>
+  <li><strong>F5.</strong> A ranked mode orders by recency plus engagement, and a plain chronological mode exists as a fallback.</li>
+</ul>
+<h3>Non-functional, with the numbers that drive the design</h3>
+<table>
+<thead><tr><th>Requirement</th><th>Number</th><th>Why that number</th></tr></thead>
+<tbody>
+<tr><td>Users</td><td>10M daily active</td><td>At 50 app opens each a day that is the 500M reads below. 10M is also the point where one timeline row per user stops fitting comfortably in a single database, which is why the timelines live in a cache.</td></tr>
+<tr><td>Reads</td><td>500M timeline reads a day, 20,000 a second at peak</td><td>10M users opening the app 50 times a day is 500M. Over 86,400 seconds that is 5,800 a second average, and a 3.5x evening peak gives 20,000.</td></tr>
+<tr><td>Writes</td><td>2M posts a day, 200 a second at peak</td><td>2M over 86,400 is 23 a second. Posting is spikier than reading, so budget 8x the average.</td></tr>
+<tr><td>Fan-out</td><td>400M timeline writes a day, 10,000 a second at peak</td><td>2M posts x 200 followers on average. This is the number that decides fan-out on write is affordable, because it is the same order as the read rate and not a thousand times it.</td></tr>
+<tr><td>Feed latency</td><td>200 ms p99 for the first page</td><td>The first screen has to feel instant. 50 items from a cache plus one batched fetch of 50 posts fits in 200 ms with room for a ranker.</td></tr>
+<tr><td>Cache size</td><td>64 GB for all timelines</td><td>800 ids per user x 8 bytes x 10M users. Two numbers multiplied, which is why a timeline fits in a cache cluster instead of a database.</td></tr>
+<tr><td>Availability</td><td>99.99%, and degrade rather than fail</td><td>52 minutes a year. When ranking or fan-out is unhealthy the feed still serves chronologically from cache, because a worse feed beats an empty screen.</td></tr>
+<tr><td>Fan-out lag</td><td>Under 5 seconds p99</td><td>Five seconds is what a reader tolerates before a post looks missing. It also sets the queue depth alarm: at 10,000 writes a second, 50,000 queued items is five seconds of lag.</td></tr>
+</tbody>
+</table>
+
+<h2>3. Core entities</h2>
+<table>
+<thead><tr><th>Entity</th><th>Fields</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td><strong>User</strong></td><td>id, handle, follower_count, created_at</td><td>follower_count is denormalised on purpose: it is the switch that decides push or pull.</td></tr>
+<tr><td><strong>Follow</strong></td><td>follower_id, followee_id, created_at</td><td>Two indexes, one each way, because fan-out reads the list of followers and the read path needs the list of followees.</td></tr>
+<tr><td><strong>Post</strong></td><td>id, author_id, body, media, created_at, deleted_at</td><td>Written once, read from cache. The id is a time-ordered value, so sorting is free.</td></tr>
+<tr><td><strong>TimelineEntry</strong></td><td>user_id, post_id, score, inserted_at</td><td>In the cache, not the database: one capped list of ids per user. The database only holds a cold copy.</td></tr>
+<tr><td><strong>Engagement</strong></td><td>post_id, likes, comments, shares, updated_at</td><td>Counter rows, updated in the background. The ranker reads these, which is why ranking happens at read time.</td></tr>
+</tbody>
+</table>
+
+<h2>4. API</h2>
+<figure class="code"><figcaption>post, follow, and the two feed reads</figcaption><pre><code>POST /v1/posts
+  req   { "body": "shipped the thing", "media": ["m_1"] }
+  res   201 { "id": "p_01J9...", "created_at": "2026-12-18T11:40:00Z" }
+
+POST /v1/follows        { "followee": "u_88" }        res 204
+DELETE /v1/follows/{id}                                res 204
+DELETE /v1/posts/{id}                                  res 202   // fan-out delete
+
+GET /v1/feed?limit=50&amp;cursor=eyJzIjoxNzY2MDU5fQ
+  res   { "items": [ { "id": "p_01J9...", "author": "u_88",
+                       "body": "...", "likes": 12,
+                       "created_at": "..." } ],
+          "next_cursor": "eyJzIjoxNzY2MDU1fQ" }
+
+GET /v1/feed?rank=chrono&amp;limit=50     // the degraded path, same shape</code></pre></figure>
+<ul>
+  <li>The cursor carries the score of the last item, not an offset. An offset on a feed that changes under you shows duplicates on page two, which is the bug everyone has seen.</li>
+  <li><code>limit</code> is capped at 100. A feed endpoint that accepts 1,000 is a free way to make the cache serve a database query.</li>
+  <li>Delete returns 202 because removal is asynchronous: the post row is tombstoned first, then the fan-out delete runs, and readers filter tombstones until it finishes.</li>
+</ul>
+
+<h2>5. High level design</h2>
+<p>Six steps, and the shape of the answer is that the write path does the expensive part ahead of time, except for the accounts where that is impossible.</p>
+<figure class="diagram wide">
+<svg class="dg" viewBox="0 0 440 623" role="img" aria-label="Six numbered steps of a feed read and write, with the celebrity branch leaving step three"><g class="dg-node"><path class="dg-box" d="M14.1,10.3 L192.8,11.3 Q201.3,10.3 201.5,20.5 L201.4,66.4 Q202.3,74.3 193.1,74.9 L14.8,75.9 Q5.3,74.1 6.8,65.8 L5.5,19.7 Q5.8,11.8 14.5,10.5 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="29" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="33" style="text-anchor:middle;fill:#fff">1</text><text class="dg-t" x="39" y="34" style="text-anchor:start;font-size:13px">Post is written</text><text class="dg-s" x="39" y="49" style="text-anchor:start">row in the posts table</text><text class="dg-s" x="39" y="64" style="text-anchor:start">4 GB a day at this rate</text></g><g class="dg-node"><path class="dg-box" d="M15.2,113.1 L193.8,113.6 Q201.7,112.5 202.6,122.9 L201.2,168.4 Q202.7,177.3 192.5,177.5 L15.4,176.4 Q6.3,176.5 5.2,167.7 L5.7,121.8 Q6.3,113.6 15.8,113.9 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="131" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="135" style="text-anchor:middle;fill:#fff">2</text><text class="dg-t" x="39" y="136" style="text-anchor:start;font-size:13px">Fan-out job queued</text><text class="dg-s" x="39" y="151" style="text-anchor:start">author id, post id</text><text class="dg-s" x="39" y="166" style="text-anchor:start">one job per post</text></g><g class="dg-node"><path class="dg-box" d="M15.9,215.5 L192.7,214.4 Q202.2,215.1 202.3,223.3 L201.4,270.8 Q202.2,279.4 192.3,278.8 L15.7,279.3 Q6.9,278.5 5.9,270.5 L5.9,224.5 Q6.1,214.3 14.3,215.9 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="233" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="237" style="text-anchor:middle;fill:#fff">3</text><text class="dg-t" x="39" y="238" style="text-anchor:start;font-size:13px">Push to each follower</text><text class="dg-s" x="39" y="253" style="text-anchor:start">200 on average</text><text class="dg-s" x="39" y="268" style="text-anchor:start">id into a capped list</text></g><g class="dg-node"><path class="dg-box" d="M14.3,316.4 L192.7,317.4 Q202.6,317.0 202.0,326.5 L201.6,371.8 Q202.2,381.2 192.2,380.3 L14.3,381.4 Q6.3,381.9 6.5,371.6 L6.5,326.9 Q5.7,316.1 14.8,316.6 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="335" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="339" style="text-anchor:middle;fill:#fff">4</text><text class="dg-t" x="39" y="340" style="text-anchor:start;font-size:13px">Celebrity check</text><text class="dg-s" x="39" y="355" style="text-anchor:start">over 100k followers</text><text class="dg-s" x="39" y="370" style="text-anchor:start">skip the push entirely</text></g><g class="dg-node"><path class="dg-box" d="M14.4,418.2 L192.3,419.7 Q201.2,419.2 201.5,427.4 L202.6,473.6 Q201.4,482.9 193.4,483.0 L15.6,482.8 Q6.0,483.4 5.9,474.4 L5.9,427.3 Q5.3,419.5 15.4,419.8 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="437" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="441" style="text-anchor:middle;fill:#fff">5</text><text class="dg-t" x="39" y="442" style="text-anchor:start;font-size:13px">Read the timeline</text><text class="dg-s" x="39" y="457" style="text-anchor:start">800 ids from cache</text><text class="dg-s" x="39" y="472" style="text-anchor:start">hydrate 50 in one call</text></g><g class="dg-node"><path class="dg-box" d="M15.3,521.1 L192.4,521.6 Q201.3,520.9 201.4,529.8 L201.7,575.9 Q202.4,585.1 192.5,585.5 L15.4,585.6 Q5.2,585.2 6.7,575.6 L5.5,530.6 Q5.8,520.8 15.6,520.8 Z" fill="#ffffff" stroke="#16181d"/><circle class="dg-badge" cx="23" cy="539" r="9" fill="#1f5f4f"/><text class="dg-num" x="23" y="543" style="text-anchor:middle;fill:#fff">6</text><text class="dg-t" x="39" y="544" style="text-anchor:start;font-size:13px">Merge, rank, page</text><text class="dg-s" x="39" y="559" style="text-anchor:start">pull celebrities here</text><text class="dg-s" x="39" y="574" style="text-anchor:start">cursor, not offset</text></g><path class="dg-edge" d="M104,75 L104,110"/><path class="dg-edge dg-head" d="M104,110 L100.0,102.0 M104,110 L108.0,102.0" fill="none"/><path class="dg-edge" d="M104,177 L104,212"/><path class="dg-edge dg-head" d="M104,212 L100.0,204.0 M104,212 L108.0,204.0" fill="none"/><path class="dg-edge" d="M104,279 L104,314"/><path class="dg-edge dg-head" d="M104,314 L100.0,306.0 M104,314 L108.0,306.0" fill="none"/><path class="dg-edge" d="M104,381 L104,416"/><path class="dg-edge dg-head" d="M104,416 L100.0,408.0 M104,416 L108.0,408.0" fill="none"/><path class="dg-edge" d="M104,483 L104,518"/><path class="dg-edge dg-head" d="M104,518 L100.0,510.0 M104,518 L108.0,510.0" fill="none"/><path class="dg-edge dg-dash" d="M202,451 L212,451 L212,457" fill="none" style="stroke:#b3423a"/><path class="dg-edge dg-head" d="M215,457.0 L207,453.0 M215,457.0 L207,461.0" fill="none" style="stroke:#b3423a"/><g class="dg-node"><path class="dg-box" d="M224.5,424.5 L428.7,425.4 Q435.8,425.5 435.2,431.5 L436.2,482.0 Q436.0,489.8 428.6,488.4 L224.2,489.0 Q217.6,489.0 217.1,481.1 L217.8,432.5 Q217.6,425.7 225.1,424.8 Z" fill="#fdf3e7" stroke="#8a4b12"/><text class="dg-fail-label" x="226" y="438" style="text-anchor:start;fill:#8a4b12">on failure</text><text class="dg-t" x="226" y="453" style="text-anchor:start;font-size:12.5px">Timeline cache miss</text><text class="dg-s" x="226" y="467" style="text-anchor:start">rebuild from followees</text><text class="dg-s" x="226" y="480" style="text-anchor:start">300 ms, then cache it</text></g></svg>
+
+<figcaption>Six steps and one branch. Steps 2 to 4 are the push: a post is copied into every follower's timeline while nobody is waiting. Step 4 is the exception, and step 6 pays for it at read time. The amber branch is the ordinary cache miss, which costs 300 ms once and then caches.</figcaption>
+</figure>
+<ol class="steps">
+  <li><strong>The post is written.</strong> One row, then a fan-out job. At 2M posts a day that is 4 GB of text, small enough that the posts table is not the problem.</li>
+  <li><strong>The fan-out job is queued.</strong> One job per post, carrying the author and the post id, so the worker can read the follower list itself and retry safely.</li>
+  <li><strong>Push to each follower.</strong> The worker reads the follower ids (cached, since most accounts change followers slowly) and appends the post id to each follower's timeline list, trimming to 800.</li>
+  <li><strong>Check the follower count first.</strong> Above 100k followers the push is skipped and the author is marked as a pull account. One post from a 5M-follower account would otherwise be 5M writes, half the entire cluster's daily write budget in one go.</li>
+  <li><strong>Read the timeline.</strong> One cache read returns up to 800 post ids. The top 50 are fetched in one batched call and the rest stay in the cache.</li>
+  <li><strong>Merge, rank, page.</strong> Posts from pull accounts are fetched separately (a user follows a handful, so it is one small query) and merged in. The ranker scores 50 to 100 candidates, and the page returns with a cursor.</li>
+</ol>
+<p>What is deliberately not in the read path: the posts table (cache first, database only on a miss), the follow graph (cached per user), and engagement counts (cached, updated in the background).</p>
+
+<h2>6. Deep dives</h2>
+
+<h3>6.1 Push, pull, or both: the arithmetic decides</h3>
+<table>
+<thead><tr><th>Model</th><th>Cost per post</th><th>Cost per read</th><th>Where it breaks</th></tr></thead>
+<tbody>
+<tr><td><strong>Push (fan-out on write)</strong></td><td>One write per follower: 200 on average</td><td>One cache read</td><td>A 5M-follower account turns one post into 5M writes, 500 seconds of the whole cluster's write budget.</td></tr>
+<tr><td><strong>Pull (fan-out on read)</strong></td><td>One row</td><td>Read every followee's recent posts and merge: 200 reads per feed open</td><td>20,000 reads a second becomes 4M, and every feed open costs 200 queries. Unaffordable.</td></tr>
+<tr><td><strong>Hybrid</strong></td><td>One write per follower, skipped above a threshold</td><td>One cache read plus a handful of pull queries</td><td>Needs a threshold and a merge, which is the price of both worlds.</td></tr>
+</tbody>
+</table>
+<p>Push is affordable here only because the numbers happen to allow it: 2M posts x 200 followers is 400M writes a day, which is the same order as the 500M reads. If the average follower count were 2,000 instead of 200, push would be 4,000M writes a day and the answer would change. Say that out loud, because it shows the choice was made from the numbers rather than from a blog post.</p>
+<p>The threshold is where the two costs cross. A pull account costs a few extra reads per feed open, roughly 5 ms of merge work for a user who follows 20 of them; a push account costs one write per follower, forever. At 100k followers the push is 100k writes per post, and an account posting 10 times a day is a million writes a day on its own, so that is the line. Below it, push. Above it, pull. In between, either works and you should say so.</p>
+
+<h3>6.2 The timeline cache: sized on a napkin</h3>
+<p>The whole feed fits in a cache, and the arithmetic is two multiplications. 800 post ids per user, 8 bytes per id, 10M users: 64 GB. That is one Redis cluster, and it is why the read path is a single lookup rather than a query.</p>
+<ul>
+  <li><strong>Cap the list at 800.</strong> A feed read is 50 items and a session is maybe 10 pages, so 800 covers a heavy session. Anything older is a database query nobody makes, and an uncapped list would grow with follower count times post rate.</li>
+  <li><strong>Trim on write.</strong> The push trims to 800 as it appends, so memory is bounded by users rather than by history.</li>
+  <li><strong>Hydrate in one call.</strong> 50 ids become 50 keys in one batched get, and the posts cache holds the hot ones. One round trip, not 50.</li>
+  <li><strong>Rebuild on a miss.</strong> A missing list is rebuilt from the followees' recent posts with one indexed query per followee batch, about 300 ms, then written back. That is the amber branch in the diagram and it is why a cache eviction is a slow read rather than an empty feed.</li>
+  <li><strong>Shard by user.</strong> The timeline key is the user id, so the cache shards the same way the read traffic does, and one hot user cannot saturate one node.</li>
+</ul>
+<p>Two cache details that come up as follow-ups. A delete must remove the id from every timeline it reached, which is a fan-out delete and the reason deletes are asynchronous; readers filter tombstoned ids in the meantime. And a celebrity post read by 5M people at once is a cache stampede on one key, so the fetch gets a short lock and a randomised refresh so one request rebuilds it and the rest wait.</p>
+
+<h3>6.3 Ranking at read time, and what it costs</h3>
+<p>Rank at read time, not at write time. A post's engagement changes after it is written, so a score baked in at fan-out is wrong within a minute. The read path already has the 50 to 100 candidate ids, so the ranker is a small function over data it has to fetch anyway.</p>
+<p>The score is deliberately simple to say: recency decayed by age, plus engagement weighted by the reader's past interaction with that author, computed from a cached affinity map. Three inputs, one multiplication each. At 20,000 reads a second, a ranker that costs 2 ms of CPU per read is 40 cores of work, which is why it cannot be a model call and why the affinity map is cached rather than queried.</p>
+<p>Two consequences worth saying. First, ranking needs more candidates than it returns: fetch 100, rank, return 50, because a ranker over exactly 50 has nothing to reorder. Second, keep the chronological path working, because it is both the degraded mode when the ranker is unhealthy and the thing that makes cursor pagination stable when scores change between pages.</p>
+
+<h2>7. What is expected at SDE-2</h2>
+<table>
+<thead><tr><th>An SDE-2 answer must contain</th><th>What makes it strong</th></tr></thead>
+<tbody>
+<tr><td>The push versus pull choice, named, with a reason.</td><td>The arithmetic: 400M fan-out writes against 500M reads, and the sentence saying the answer flips if the average follower count were 10x higher.</td></tr>
+<tr><td>A timeline store, sized.</td><td>800 ids x 8 bytes x 10M users = 64 GB, which is one cache cluster and not a database.</td></tr>
+<tr><td>A special case for accounts with millions of followers.</td><td>A threshold, a reason for it, and what the read path does about the skipped accounts.</td></tr>
+<tr><td>Cursor pagination.</td><td>Knowing that an offset duplicates items when the feed changes, which is the bug every candidate has met in production.</td></tr>
+<tr><td>Deletes that propagate.</td><td>Asynchronous fan-out delete with a tombstone, and the honest note that cached copies are filtered rather than instantly gone.</td></tr>
+</tbody>
+</table>
+<p>The mid-level answer says "fan-out on write with Redis". The strong answer says how many writes that is per day, how big the cache is, and where the model stops working.</p>
+
+<h2>8. How to say it out loud</h2>
+<table class="script">
+<thead><tr><th>Clock</th><th>What you do</th><th>What you say</th></tr></thead>
+<tbody>
+<tr><td>0:00</td><td>One sentence, nothing drawn.</td><td>"A feed is one decision: do the work when someone posts, or when someone reads. Everything else follows, so I'll do that decision first."</td></tr>
+<tr><td>0:02</td><td>Two questions.</td><td>"Ranked or chronological, and is a five second delay in a post appearing acceptable? I'll assume ranked with a chronological fallback, and five seconds of fan-out lag."</td></tr>
+<tr><td>0:04</td><td>Numbers boxed: the three rates first, because they are the argument.</td><td>"10M daily users, 500M reads a day, 2M posts, 200 followers on average, so 400M timeline writes. Reads and fan-out writes are the same order, and that is the whole design."</td></tr>
+<tr><td>0:07</td><td>Five entity boxes, with follower_count underlined.</td><td>"follower_count lives on the user because it is the switch between push and pull. Follow is a table with an index each way."</td></tr>
+<tr><td>0:09</td><td>Four API lines, cursor noted.</td><td>"Post, follow, feed, delete. The cursor carries the score, not an offset, because an offset duplicates items on page two."</td></tr>
+<tr><td>0:11</td><td>Draw the flow 1 to 6 and put the celebrity branch on step 4 immediately.</td><td>"Write the post, queue the fan-out, push the id into every follower's list. Unless the account is huge, and then we skip the push and merge at read time."</td></tr>
+<tr><td>0:17</td><td>Check in.</td><td>"That's the shape. The three things that decide it are fan-out, the cache size and the ranker. Where do you want the depth?"</td></tr>
+<tr><td>0:19</td><td>Three-row table, push versus pull, with the cost per post and per read in each row.</td><td>"Push is 200 writes a post, pull is 200 reads a feed open. At 200 followers push is affordable, at 2,000 it isn't. Hybrid, with a threshold at 100k followers, because that is where a single post becomes a million writes."</td></tr>
+<tr><td>0:27</td><td>The cache sum on the board, three numbers multiplied.</td><td>"800 ids, 8 bytes, 10M users: 64 GB, one cluster. 50 ids hydrate in one batched call, and a miss rebuilds in 300 ms from the followees' recent posts."</td></tr>
+<tr><td>0:33</td><td>Ranking as three inputs and one cost.</td><td>"Recency, engagement, affinity. 2 ms of CPU per read at 20,000 reads a second is 40 cores, so it is a function and not a model call. Fetch 100, return 50."</td></tr>
+<tr><td>0:38</td><td>Deletes and the stampede, briefly.</td><td>"Delete tombstones the post, then fans out a delete; readers filter until it lands. A celebrity post is a stampede on one key, so one request rebuilds and the rest wait."</td></tr>
+<tr><td>0:42</td><td>Close with the weak point.</td><td>"The weakest part is fan-out lag during a spike: 10,000 writes a second means a 50,000-item backlog is five seconds. I'd alarm on that depth. If I had more time I'd design the follow graph cache invalidation, which is where the seconds of staleness actually come from."</td></tr>
+</tbody>
+</table>
+<p>This round is won by the numbers at 0:04. Put the three rates on the board before you draw anything, and refer back to them every time you make a choice, because every choice on this page is downstream of 400M against 500M.</p>
+
+<h2>9. Likely follow-ups</h2>
+<div class="qa"><p class="q">"Why not fan-out on read only? It's simpler."</p><p class="a">Because a feed open would read 200 followees, so 20,000 reads a second becomes 4M queries and every open costs 200 round trips. Push moves that cost to a moment when nobody is waiting.</p></div>
+<div class="qa"><p class="q">"What about a user who follows 5,000 accounts?"</p><p class="a">Their timeline is still 800 ids, built by the same push, so reads are unchanged; the only cost is 5,000 pushes when each of those accounts posts, which is already in the fan-out budget. The problem case is following 5,000 celebrities, which is 5,000 pull queries per open, so cap pull accounts per user at around 100.</p></div>
+<div class="qa"><p class="q">"How does a delete reach every timeline?"</p><p class="a">Tombstone the post first so readers filter it immediately, then run the same fan-out job in delete mode, removing the id from each follower's list. It finishes in seconds at this size, and correctness does not depend on it finishing.</p></div>
+<div class="qa"><p class="q">"How would you rank it properly?"</p><p class="a">Keep the same shape and swap the function: candidates from cache, features from cached engagement and affinity, a small model scoring 100 items in one batch. The architecture does not change, which is why I would not spend the round on the model.</p></div>
+<div class="qa"><p class="q">"What if a cache shard dies?"</p><p class="a">The timelines on it rebuild from the followees' recent posts on the next read, at about 300 ms each, so the feed is slower for a few minutes and never empty. That is why the rebuild path exists in the design rather than as an afterthought.</p></div>
+
+<div class="pager"><a class="prev" href="refined-queue.html"><span>Back</span>Job queue</a><a class="next" href="index.html"><span>Next</span>All lessons</a></div>
+<footer><p>Refined answers, page 4 of 4. Written to be said out loud, not read silently.</p></footer>
+</main>
+</div>
+</body>
+</html>
